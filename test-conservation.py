@@ -227,7 +227,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("gainage : anciennes années gardées",CD(2028)===1&&CD(2027)===1);
 
   // Réglages : hydratation, envoi à Android, sauvegarde et synchro
-  n("show('plans');$('p-sync').click()");ok("Réglages ouverts depuis Plans",n("view")==="set"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
+  n("$('tab-set').click()");ok("Réglages : onglet du menu du bas",n("view")==="set"&&n("$('tab-set').getAttribute('aria-selected')")==="true");
   const H=()=>n("eau().h.join()");ok("eau : 4 rappels de 250 ml au départ",H()==="09:00,11:30,14:30,17:00"&&n("eau().ml")===250&&n("document.querySelectorAll('#set-eau input').length")===4);
   n("$('eau-p').click();document.querySelector('#set-eau [data-x=\"1\"]').click();$('eau-add').click();{const i=$('eau-0');i.value='08:15';i.dispatchEvent(new Event('change',{bubbles:true}))}");
   ok("eau : quantité et heures modifiées",H()==="08:15,14:30,17:00,19:00"&&n("eau().ml")===300,H()+n("eau().ml"));
@@ -238,7 +238,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("réglages et gainage envoyés",(()=>{const s=JSON.stringify(gist);return s.includes("2028-02-29")||(typeof gist==="string"&&atob(gist).includes("2028-02-29"))})(),String(JSON.stringify(gist)).slice(0,200));
   n=await app("new.html");n(FAKE);ok("réglages et gainage gardés à l'ouverture",ls("prepa74-reglages-v1")===pw&&ls("prepa74-gainage-v1")===cw&&n("eau().on")===false&&n("coreDays(2028)")===1);
   {const m=n("(()=>{const l=state(),r=JSON.parse(JSON.stringify(l));delete r.core;delete r.prefs;const a=merge(l,r),b=merge(r,l);return [a,b].every(x=>x.core['2028-02-29']===1&&x.prefs.eau.on===false)})()");ok("synchro avec une ancienne version : réglages et gainage gardés",m)}
-  n("show('set')");n("$('set-sync').click()");ok("Connexion ouverte depuis Réglages",n("view")==="sync"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
+  n("show('set')");n("$('set-sync').click()");ok("Connexion ouverte depuis Réglages",n("view")==="sync"&&n("$('tab-set').getAttribute('aria-selected')")==="true");
   }
 
   // Garmin : faux pont Android, activités fictives le jour des séances

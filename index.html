@@ -297,10 +297,6 @@ button.set-r{cursor:pointer}
 .ps-c{background:var(--pine-soft);border-radius:8px;padding:13px 14px;font-size:1.1rem;display:flex;justify-content:space-between;gap:10px}
 .ps-c[hidden]{display:none}
 .races{display:grid;gap:8px}
-.p-top{display:flex;justify-content:space-between;align-items:center}
-#p-sync{min-height:44px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:22px;padding:0 14px;color:var(--pine);font-weight:600;font-size:1.05rem;cursor:pointer}
-#p-sync svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#p-sync.bad{color:var(--race);border-color:var(--race)}
 
 /* Renfo */
 .r-c{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 16px 0 0;margin-bottom:14px}
@@ -503,7 +499,7 @@ button.set-r{cursor:pointer}
 <section id="v-plans" class="view" aria-label="Plans" hidden><div id="plans-in"></div></section>
 
 <section id="v-set" class="view" aria-label="Réglages" hidden>
-  <button type="button" class="p-back" id="set-back">‹ Plans</button><div class="page-h"><h1>Réglages</h1></div>
+  <div class="page-h"><h1>Réglages</h1></div>
   <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/prepa-trail-74km/releases/download/android-1.5/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.5</a></div>
   <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div>
 </section>
@@ -602,7 +598,8 @@ button.set-r{cursor:pointer}
   <button type="button" class="tab" role="tab" data-v="plan" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Suivi</button>
   <button type="button" class="tab" role="tab" data-v="renfo" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10M2 12h2M20 12h2"/></svg>Renfo</button>
   <button type="button" class="tab" role="tab" data-v="weight" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7.5 11a5 5 0 0 1 9 0zM12 11l1.5-2.5"/></svg>Poids</button>
-  <button type="button" class="tab" role="tab" data-v="plans" id="tab-plans" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Plans</button>
+  <button type="button" class="tab" role="tab" data-v="plans" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Plans</button>
+  <button type="button" class="tab" role="tab" data-v="set" id="tab-set" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg>Réglages</button>
 </nav>
 </div>
 
@@ -1039,7 +1036,7 @@ const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
   document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+v});
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","set","garmin"].includes(v)?"plans":v)));
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","garmin"].includes(v)?"set":v)));
   if(v==="weight")renderWeight();
   if(v==="plans")renderPlans();
   if(v==="renfo")renderRenfo();
@@ -1105,7 +1102,7 @@ function renderPlans(){
   keep();const act=activeId(),box=$("plans-in");
   if(!vp){
     const list=[...PLANS].sort((a,b)=>(b.id===runOf(act).plan)-(a.id===runOf(act).plan));
-    box.innerHTML=`<div class="page-h p-top"><h1>Plans</h1><button type="button" id="p-sync"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg><span>Réglages</span></button></div>`+list.map(p=>{
+    box.innerHTML=`<div class="page-h"><h1>Plans</h1></div>`+list.map(p=>{
       const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=runsOf(p.id).filter(id=>id!==act||isOver(runOf(id))).length;
       const sub=`${TYPE[p.type]} · ${p.weeks.length} semaines${on?"":" · "+(n?"réalisé "+n+" fois":"jamais réalisé")}`;
       const more=on?peek(act,()=>{const t=total();return bar(t)+`<span class="p-l">${cur<0?"Début le "+fmtY(START):`<b>Semaine ${home+1}</b> · ${t.done} séance${pl(t.done)} sur ${t.total}`}</span>`}):"";
@@ -1158,8 +1155,7 @@ function calcStart(){
 if(!RO){
   $("plans-in").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.id==="p-sync")show("set");
-    else if(b.dataset.plan)openPlan(b.dataset.plan);
+    if(b.dataset.plan)openPlan(b.dataset.plan);
     else if(b.dataset.run)openRun(b.dataset.run,"plan");
     else if(b.id==="p-back"){vp&&history.state?.p&&history.state.n?history.back():openPlan(null)}
     else if(b.id==="p-view")openRun("plan:"+vp,"plan");
@@ -1598,7 +1594,7 @@ function pickAct(on){
 }
 function renderGa(){
   const on=gaOn(),d=new Date(ga.at),bad=on&&!!ga.ko;
-  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.5":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);
+  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.5":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
   $("ga-tag").textContent=!on?"Non connecté":gaBusy?"En cours":bad||gaErr?"Erreur":"Connecté";$("ga-tag").className="sy-tag "+(!on?"off":bad||gaErr?"error":"ok");
   $("ga-form").hidden=on&&!bad;$("ga-on").hidden=!on;$("ga-re").hidden=bad;$("ga-re").disabled=gaBusy;
   $("ga-when").hidden=!ga.at;$("ga-when").textContent=ga.at?`${ga.acts.length} activité${pl(ga.acts.length)} · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
@@ -1807,7 +1803,7 @@ const sync=RO?{run(){},schedule(){}}:GitSync({
   onStatus:renderSync
 });
 let syncTag=["Non connecté",false];
-function renderSyncTag(){const b=$("p-sync");if(b)b.classList.toggle("bad",syncTag[1]);$("set-tag").textContent=syncTag[0]+" ›";$("set-tag").classList.toggle("bad",syncTag[1])}
+function renderSyncTag(){$("tab-set").classList.toggle("bad",syncTag[1]||gaOn()&&!!ga.ko);$("set-tag").textContent=syncTag[0]+" ›";$("set-tag").classList.toggle("bad",syncTag[1])}
 function renderSync({state,msg}){
   const at=sync.last(),d=new Date(at),when=at?(dn(d)===TD?"aujourd'hui":fmtY(d))+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
   const on=state!=="off",bad=state==="error";
@@ -1816,7 +1812,7 @@ function renderSync({state,msg}){
   $("sy-off").hidden=on&&(!bad||!!at);$("sy-on").hidden=!on||(bad&&!at);
   $("sy-when").textContent=at?"Dernier envoi : "+when:"Envoi en attente du réseau";
   $("sy-err").hidden=!bad;$("sy-err").textContent=msg||"";
-  $("sy-new").hidden=!bad;$("tab-plans").classList.toggle("bad",bad);syncTag=[$("sy-tag").textContent,bad];renderSyncTag(); // visible depuis tous les menus
+  $("sy-new").hidden=!bad;syncTag=[$("sy-tag").textContent,bad];renderSyncTag(); // visible depuis tous les menus
 }
 if(!RO){
   $("sy-off").addEventListener("submit",async e=>{
@@ -1825,7 +1821,6 @@ if(!RO){
     $("sy-go").disabled=true;await sync.connect(t);$("sy-go").disabled=false;i.value="";
   });
   $("sy-back").onclick=()=>show("set");
-  $("set-back").onclick=()=>show("plans");
   $("set-sync").onclick=()=>show("sync");
   $("set-eau").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;const w=eau();
@@ -1854,7 +1849,7 @@ function renderSet(){
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
     ${w.h.map((h,k)=>`<div class="set-r${off}"><label for="eau-${k}">Rappel ${k+1}</label><div><input type="time" id="eau-${k}" data-h="${k}" value="${h}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${h}">×</button></div></div>`).join("")}
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
-  $("set-apk").hidden=!!(NAT&&NAT.reglerEau);renderSyncTag();renderGa();
+  $("set-apk").hidden=!!(NAT&&NAT.reglerEau);renderGa();
 }
 function redraw(){sendEau();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
