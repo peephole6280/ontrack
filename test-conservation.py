@@ -423,6 +423,16 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   await press();ok("manuel : le clic envoie",log.length>0&&btn()==="vert",[log,btn()]);
   n=await app("new.html");n(FI);n("sync.run=()=>{}");ok("bouton : le vert est gardé à la réouverture",btn()==="vert",btn());
   n("prefs.gap=9;prefs.pace={Semi:300};commit()");ok("bouton : rouge si une allure change",btn()==="rouge");n("prefs.pace={};commit()");ok("bouton : vert si on revient en arrière",btn()==="vert");
+  const look=async()=>{log=[];n("show('plan');show('week')");await wait(200)},was=ev.slice(),K0=()=>n("Object.keys(icu.by)[0]");
+  await press();await look();ok("vérification : tout est là, vert, sans rien envoyer",btn()==="vert"&&!log.length,[btn(),log]);
+  ev=ev.filter(e=>!e.external_id);await look();ok("vérification : tout supprimé dans Intervals.icu, rouge, rien n'est envoyé",btn()==="rouge"&&!log.length,[btn(),log]);
+  n=await app("new.html");n(FI);n("sync.run=()=>{}");ok("vérification : le rouge est gardé hors ligne",btn()==="rouge");
+  await press();ok("vérification : un clic recrée tout",btn()==="vert"&&E7()===W7(),[E7(),W7()]);
+  ev=ev.filter(e=>e.external_id!==K0());await look();ok("vérification : une seule séance supprimée, rouge",btn()==="rouge");await press();
+  {const e=ev.find(e=>e.external_id===K0()),d=e.start_date_local;e.start_date_local="2027-12-01T00:00:00";await look();ok("vérification : séance déplacée là-bas, rouge",btn()==="rouge");e.start_date_local=d}
+  await look();ok("vérification : remise en place, vert",btn()==="vert");
+  im="net";await look();ok("vérification : hors ligne, la couleur ne change pas",btn()==="vert");im="500";await look();ok("vérification : panne là-bas, la couleur ne change pas",btn()==="vert");im="";
+  ev=ev.filter(e=>!e.external_id);n("dispatchEvent(new Event('online'))");await wait(200);ok("vérification : au retour du réseau",btn()==="rouge");await press();
   ok("intervals : ta séance personnelle n'a pas bougé",ev.some(e=>e.id===1&&e.name==="perso"&&!e.external_id));
   ok("intervals : plus de message d'allure",!/À compléter|Renseigne ton allure|Règle l'allure/.test(n("document.documentElement.innerHTML")));
   n("$('ic-stop').click()");ok("intervals : déconnexion",ls("prepa74-intervals")===null&&n("$('ic-tag').textContent")==="Non connecté");localStorage.clear();

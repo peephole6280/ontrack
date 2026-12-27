@@ -1200,6 +1200,7 @@ function step(st){
   nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,r:vr,n:(history.state?.n||0)+1});
 }
 function show(v){
+  if(v==="week")icuCheck();
   if(v===view){if(v==="plans"&&vp)openPlan(null);if(v==="renfo"&&vs)openSerie(null);window.scrollTo(0,0);return}
   vp=vs=null;if(v==="week"&&vw!==home){step({v,w:home});vw=home;moving=null;renderWeek()}else step({v,w:vw});
   display(v);window.scrollTo(0,0);
@@ -2149,10 +2150,21 @@ async function icuRun(send){
   }
   icuBusy=false;renderIcu();
 }
+// Lecture seule : les séances envoyées sont-elles toujours au bon jour dans Intervals.icu ? Sans réseau, on garde la dernière réponse connue.
+async function icuCheck(){
+  if(RO||!icu.key||!icu.by||icu.ko||icuBusy)return;
+  const {key,at}=icu,same=()=>icu.key===key&&icu.at===at&&!icuBusy; // un envoi entre-temps rend cette lecture périmée
+  try{
+    const [from,to]=icuDays(),ev=await icuCall(`/events?oldest=${dkey(from)}&newest=${dkey(to)}&category=WORKOUT`);if(!same())return;
+    icu.miss=icuWant().some(x=>!x.done&&!ev.some(e=>e.external_id===x.id&&String(e.start_date_local).slice(0,10)===x.day));
+    icuErr="";
+  }catch(e){if((e?.http!==401&&e?.http!==403)||!same())return;icu.ko=true;icuErr="Clé refusée. Colle une nouvelle clé."}
+  icuSave();renderIcu();
+}
 function renderSend(){
   if(RO)return;const b=$("wk-send");
   b.hidden=view!=="week"||LOCK||!icuWant().length;if(b.hidden)return;
-  const ok=!!icu.key&&!icu.ko&&!icuErr&&icuSame();
+  const ok=!!icu.key&&!icu.ko&&!icu.miss&&!icuErr&&icuSame();
   b.classList.toggle("ok",ok);b.disabled=icuBusy;
   b.setAttribute("aria-label",icuBusy?"Envoi en cours":(ok?"Séances envoyées à Garmin":"Séances à envoyer à Garmin")+". Toucher pour envoyer");
 }
@@ -2195,15 +2207,15 @@ function reread(){
   apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
-addEventListener("online",()=>sync.run());
+addEventListener("online",()=>{sync.run();icuCheck()});
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible")return;
   // Appli restée ouverte jusqu'au lendemain : le jour en cours et les séances manquées doivent suivre
   if(new Date().toDateString()!==today.toDateString()&&!P){location.reload();return}
-  reread();sync.run();gaLoad();foLoad();
+  reread();sync.run();icuCheck();gaLoad();foLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();gaLoad();foLoad();
+renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();icuCheck();gaLoad();foLoad();
 </script>
 
 <script>
