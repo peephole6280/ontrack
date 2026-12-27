@@ -56,13 +56,13 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   window.gist=null;
   // Faux GitHub : gist = contenu du fichier, ver = version ; refuse une écriture faite sur une version dépassée
   window.ver=1;window.puts=0;window.mode="";window.race=null;
-  n(`fetch=async(u,o={})=>{const P=parent,R=(s,j)=>({ok:s<300,status:s,json:async()=>j});
+  const FAKE=`fetch=async(u,o={})=>{const P=parent,R=(s,j)=>({ok:s<300,status:s,json:async()=>j});
     if(P.mode==="net")throw new TypeError("x");if(P.mode==="401")return R(401);
     if(o.method==="PUT"){const b=JSON.parse(o.body);if(P.mode==="403")return R(403);if(b.branch!=="donnees")return R(500);
       if(P.race){P.gist=P.race;P.race=null;P.ver++}
       if((b.sha||0)!==(P.gist==null?0:P.ver))return R(409);P.gist=atob(b.content);P.ver++;P.puts++;return R(200,{})}
-    return P.gist==null?R(404):R(200,{sha:P.ver,content:btoa(P.gist).replace(/(.{60})/g,"$1\\n")})}`);
-  const T=Date.now();
+    return P.gist==null?R(404):R(200,{sha:P.ver,content:btoa(P.gist).replace(/(.{60})/g,"$1\\n")})}`;n(FAKE);
+  var T=Date.now();
   // Ce téléphone a saisi le 29 hors connexion ; l'autre appareil a enregistré le 30 plus tard, et une ancienne version sans dates
   n("weights={'2026-12-28':71.5,'2026-12-29':71.2};done={1:{thu:1}};commit()");
   gist=J({app:"prepa74",plan:5,updatedAt:T+9e6,mods:{3:{thu:70}},tt:{},swaps:{},done:{0:{wed:1}},weights:{"2026-12-30":71},stamps:{"weights/2026-12-30":T+9e6}});
@@ -90,6 +90,50 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const full=n("JSON.stringify(Object.entries(flat(state())).sort())");
   n("mods={};done={};weights={};tt={};swaps={};stamps={};updatedAt=0;seen=flat(state());store()");await n("sync.run()");
   ok("GitHub : nouveau téléphone, tout revient",n("JSON.stringify(Object.entries(flat(state())).sort())")===full&&full.length>100,full);
+
+  // Plusieurs réalisations : démarrer, saisir, revenir, reprendre
+  mode="";gist=null;n("location.hash='';swaps={};tt={0:['mon','tue','thu']};mods={3:{thu:70}};vw=1;setDone('thu',[80,12,30]);commit()");
+  const base=n("JSON.stringify([done,tt,mods,swaps])"),wBase=n("JSON.stringify(weights)");
+  n("startRun('trail-74','2028-01-03','sat')");
+  ok("nouvelle réalisation : vide et modifiable",n("JSON.stringify([done,tt,mods,swaps])")==="[{},{},{},{}]"&&!n("LOCK"));
+  ok("nouvelle réalisation : dates et jour de course",n("dkey(dn(monday(26)))+W[26].raceDay+baseLayout(26)[5]")==="2028-07-03satsat",n("dkey(dn(monday(26)))+W[26].raceDay+baseLayout(26)"));
+  n("vw=0;setDone('thu',[60,9,0])");
+  ok("nouvelle réalisation : l'ancienne est intacte",J(["faites","teletravail","mods","echanges"].map(k=>JSON.parse(ls("prepa74-"+k+"-v1"))))===base,base);
+  ok("poids communs à toutes les réalisations",n("JSON.stringify(weights)")===wBase);
+  const run=n("vr");n("openRun('base','week')");
+  ok("ancienne réalisation : consultée, non modifiable",n("JSON.stringify([done,tt,mods,swaps])")===base&&n("LOCK")&&!n("document.querySelector('.check,.day-b,.edit')")&&n("document.querySelector('.site').hidden"));
+  ok("ancienne réalisation : plan figé",n("!!runs.base.snap&&!!runs.base.closed"));
+  await n("sync.run()");g=JSON.parse(gist);
+  ok("GitHub : les deux réalisations sont envoyées",J([g.done,g.tt,g.mods,g.swaps])===base&&g.data[run].done[0].thu[1]===9&&g.runs[run].start==="2028-01-03",g);
+  const all=n("JSON.stringify(Object.entries(flat(state())).sort())"),tok=ls("prepa74-github");
+  localStorage.clear();localStorage.setItem("prepa74-github",tok);
+  n=await app("new.html");n(FAKE);
+  await n("sync.run()");
+  ok("nouveau téléphone : toutes les réalisations reviennent",n("JSON.stringify(Object.entries(flat(state())).sort())")===all&&n("vr")===run,[n("vr"),run]);
+  n=await app("new.html");
+  ok("réouverture : réalisation en cours affichée",n("vr")===run&&n("done[0].thu[1]")===9);
+  n("openRun('plan:trail-74','plan')");n("weights['2027-03-01']=69;commit()");
+  ok("aperçu d'un plan : rien n'est ajouté ni perdu",n("LOCK&&PREVIEW")&&JSON.parse(ls("prepa74-realisations-v1")).data[run].done[0].thu[1]===9&&J(JSON.parse(ls("prepa74-faites-v1")))===J(JSON.parse(base)[0]));
+  n("resumeRun('base')");
+  ok("reprise de l'ancienne réalisation",n("JSON.stringify([done,tt,mods,swaps])")===base&&!n("LOCK")&&n("activeId()")==="base"&&JSON.parse(ls("prepa74-realisations-v1")).data[run].done[0].thu[1]===9);
+
+  // Menu Plans au doigt, avec le bouton retour
+  const at=()=>n("[view,vp,vr].join()"),back=async()=>{n("goBack()");await wait(120)};
+  n("show('week');show('plans');document.querySelector('[data-plan]').click()");const p1=at();
+  n(`document.querySelector('[data-run="${run}"]').click()`);const p2=at(),bar1=!n("$('run-bar').hidden");
+  await back();const p3=at();await back();const p4=at();await back();const p5b=at();
+  ok("menu Plans : ouverture et retour",J([p1,p2,p3,p4,p5b])===J(["plans,trail-74,base","plan,,"+run,"plans,trail-74,base","plans,,base","week,,base"])&&bar1&&n("$('run-bar').hidden"),[p1,p2,p3,p4,p5b,bar1]);
+  n("show('plans');document.querySelector('[data-plan]').click();$('p-start').click()");
+  const d=v=>{n("$('ps-d').value='"+v+"';calcStart()");return n("$('ps-ok').disabled+'|'+$('ps-s').textContent+'|'+$('ps-w').textContent")};
+  const ds=[d("2028-07-02"),d("2028-07-05"),d("2020-01-05"),d("")];
+  ok("démarrage : dates vérifiées",/^false\|Lun. 27 décembre 2027\|.*archivé/.test(ds[0])&&ds.slice(1).every(x=>x.startsWith("true")),ds);
+  await back();ok("démarrage : retour ferme sans rien démarrer",!n("$('psheet').open")&&n("vr")==="base");
+
+  // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
+  const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
+  localStorage.clear();o=await app("old.html");const A=JSON.parse(o(dump));localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump));
+  const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
 
   // Deuxième fenêtre ouverte
   const f2=document.createElement("iframe");f2.src="new.html";document.body.append(f2);await new Promise(r=>f2.onload=r);

@@ -1,0 +1,48 @@
+{
+  "id": "trail-74",
+  "type": "trail",
+  "name": "Trail 74 km",
+  "phases": [
+    {"from": 1, "to": 4, "name": "Vers les 3 h"},
+    {"from": 5, "to": 12, "name": "Vers les 5 h"},
+    {"from": 13, "to": 20, "name": "Vers les 6 h"},
+    {"from": 21, "to": 24, "name": "Verneuil"},
+    {"from": 25, "to": 27, "name": "Affûtage"}
+  ],
+  "goals": [
+    {"week": 3, "what": "3 h", "note": "Sortie longue · premier palier"},
+    {"week": 11, "what": "5 h", "note": "Week-end choc · deux footings la veille"},
+    {"week": 19, "what": "6 h", "note": "Week-end choc · deux footings la veille"},
+    {"week": 22, "what": "30 km", "place": "Verneuil", "note": "Week-end choc · 850 m D+ · 5 sem. avant le 74"},
+    {"week": 27, "what": "74 km", "note": "Objectif : finir · ≈ 500 m D+"}
+  ],
+  "weeks": [
+    {"t": "C", "ef": 75, "q": "2×12' All. 21k r3'", "r": 150},
+    {"t": "C", "ef": 75, "q": "VMA : 2×(8×30\"/30\") r3'", "r": 135},
+    {"t": "C", "ef": 80, "q": "5×1 000 m All. 10k r1'30", "r": 180},
+    {"t": "A", "ef": 60, "q": "Côtes 5×500 m", "r": 90},
+    {"t": "C", "ef": 80, "q": "3×10' All. 21k r3'", "r": 180},
+    {"t": "C", "ef": 85, "q": "VMA : 2×(10×30\"/30\") r3'", "r": 150},
+    {"t": "C", "ef": 85, "q": "6×1 000 m All. 10k r1'30", "r": 210},
+    {"t": "A", "ef": 60, "q": "Côtes 6×500 m", "r": 90},
+    {"t": "C", "ef": 85, "q": "3×12' All. 21k r3'", "r": 240},
+    {"t": "C", "ef": 90, "q": "VMA : 2×(12×30\"/30\") r3'", "r": 180},
+    {"t": "C", "choc": true, "longDay": "sun", "mon": "Vélo 45'", "tue": "40' dont 4×3' All. 21k", "wed": "EF 45'", "thu": "EF 45'", "sat": "Footing 45' le matin + 45' le soir", "r": 300},
+    {"t": "Rc", "mon": "Vélo 45' souple + renfo 20'", "tue": "Repos", "wed": "EF 45'", "thu": "EF 45'", "sat": "Sortie 1 h 15 souple"},
+    {"t": "C", "ef": 90, "q": "2×20' All. 21k r3'", "r": 210},
+    {"t": "C", "ef": 95, "q": "VMA : 2×(14×30\"/30\") r3'", "r": 180},
+    {"t": "C", "ef": 95, "q": "7×1 000 m All. 10k r1'30", "r": 270},
+    {"t": "A", "ef": 60, "q": "Côtes 8×500 m", "r": 90},
+    {"t": "C", "ef": 100, "q": "3×15' All. 21k r3'", "r": 270},
+    {"t": "C", "ef": 105, "q": "VMA : 2×(16×30\"/30\") r3'", "r": 180},
+    {"t": "C", "choc": true, "longDay": "sun", "mon": "Vélo 45'", "tue": "40' dont 4×3' All. 21k", "wed": "EF 45'", "thu": "EF 45'", "sat": "Footing 1 h le matin + 45' le soir", "r": 360},
+    {"t": "Rc", "mon": "Vélo 45' souple + renfo 20'", "tue": "Repos", "wed": "EF 45'", "thu": "EF 45'", "sat": "Sortie 1 h 30 souple"},
+    {"t": "C", "ef": 90, "q": "8×1 000 m All. 10k r1'30", "r": 150},
+    {"t": "R", "race": "Verneuil 30 km", "raceDay": "sun", "choc": true, "mon": "Vélo 45'", "tue": "40' dont 4×3' All. 21k", "wed": "EF 45'", "thu": "EF 45'", "sat": "Fartlek 1 h le matin + footing 45' l'après-midi", "raceMin": 210, "short": "30 km"},
+    {"t": "C", "ef": 100, "q": "3×10' All. 21k r3'", "r": 180, "postRace": true},
+    {"t": "Rc", "mon": "Vélo 45' souple + renfo 20'", "tue": "Repos", "wed": "EF 45'", "thu": "EF 1 h", "sat": "Sortie 1 h 30 souple"},
+    {"t": "T", "ef": 75, "q": "5×1 000 m All. tempo r1'30", "r": 210},
+    {"t": "T", "ef": 60, "q": "4×1 000 m All. tempo r1'30", "r": 90},
+    {"t": "R", "race": "74 km", "final": true, "raceDay": "sun", "mon": "Vélo 45' facile + renfo 15'", "tue": "35' dont 3×3' All. 21k", "wed": "EF 40'", "thu": "EF 30'", "sat": "15' décrassage + 4 lignes droites", "raceMin": 540, "short": "74 km"}
+  ]
+}

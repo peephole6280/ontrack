@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f6b4f">
-<meta name="description" content="Plan d'entraînement de 27 semaines vers le trail de 74 km du 4 juillet 2027.">
+<meta name="description" content="Plans d'entraînement running et trail.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>Prépa Trail 74 km 2027</title>
+<title>On Track</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -227,6 +227,30 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .sy input{font-size:1.15rem;min-height:52px;box-sizing:border-box;width:100%}
 .sy a,.sy .link-btn{justify-self:center;font-size:1.05rem;min-height:40px;display:grid;place-items:center}
 .sy .btn{min-height:48px;font-size:1.1rem}
+.site[hidden],#done-sec[hidden]{display:none}
+.run-bar{max-width:648px;margin:calc(10px + env(safe-area-inset-top,0px)) 16px 0;background:var(--light);color:var(--light-ink);border-radius:10px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;font-weight:600;font-size:1.1rem}
+@media(min-width:680px){.run-bar{margin-inline:auto}}
+.run-bar[hidden],.run-bar [hidden]{display:none}
+.run-bar .link-btn{font-size:1.1rem;min-height:40px}
+.p-c{width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;margin-bottom:14px;cursor:pointer}
+.p-c.on{border:2px solid var(--pine)}
+.p-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.p-n{font-family:var(--f-display);font-size:1.9rem;line-height:1.1}
+.p-r{font-size:1.2rem}
+.p-pc{font-family:var(--f-display);font-weight:700;font-size:1.9rem;line-height:1;color:var(--pine);white-space:nowrap}
+.p-t{font-weight:600;font-size:1rem;padding:4px 11px;border-radius:20px;background:var(--pine);color:var(--surface);white-space:nowrap}
+.p-l{font-size:1.1rem;color:var(--muted)}
+.p-l b{color:var(--ink)}
+.p-chev{color:var(--pine);font-size:2rem;line-height:1}
+.p-back{background:none;border:0;padding:12px 8px 4px 0;color:var(--pine);font-weight:600;font-size:1.15rem;cursor:pointer}
+.p-lab{font-size:1.45rem;margin:20px 0 10px}
+.p-act{display:grid;gap:12px;margin-top:20px}
+.p-ghost{min-height:52px;width:100%;border:1px solid var(--pine);border-radius:10px;color:var(--pine);font-weight:700;font-size:1.15rem;background:none;cursor:pointer}
+.go:disabled{opacity:.4}
+.ps-l{display:grid;gap:8px;font-weight:600;font-size:1.1rem;text-align:left}
+.ps-l input{font-size:1.25rem;min-height:54px;font-weight:400}
+.ps-c{background:var(--pine-soft);border-radius:8px;padding:13px 14px;font-size:1.1rem;display:flex;justify-content:space-between;gap:10px}
+.ps-c[hidden]{display:none}
 .races{display:grid;gap:8px}
 .race-row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
 .race-row .km{font-family:var(--f-display);font-size:1.6rem;font-weight:700;line-height:1}
@@ -299,6 +323,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 
 <div lang="fr">
 
+<div class="run-bar" id="run-bar" hidden><span id="rb-t"></span><button type="button" class="link-btn" id="rb-go">Plan en cours</button><button type="button" class="p-ghost" id="rb-re">Reprendre ce plan</button></div>
 <section id="v-week" class="view" aria-label="Semaine">
   <header class="top">
     <div class="top-row">
@@ -318,15 +343,10 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 </section>
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
-  <div class="page-h"><span class="eyebrow">27 semaines · 28 déc. 2026 → 4 juil. 2027</span><h1>Le plan</h1></div>
+  <div class="page-h"><span class="eyebrow" id="pl-sub"></span><h1 id="pl-name"></h1></div>
   <div class="sec" id="done-sec" style="margin-top:0" role="group" aria-label="Avancement du plan"></div>
   <details class="fold" id="f-goals"><summary>Objectifs</summary>
-    <div class="races">
-      <div class="race-row"><span class="km">3 h</span><span class="when">Sam. 16 janvier 2027<br><span class="dim">Sortie longue · premier palier</span></span><span class="gap">S3</span></div>
-      <div class="race-row"><span class="km">5 h</span><span class="when">Dim. 14 mars 2027<br><span class="dim">Week-end choc · deux footings la veille</span></span><span class="gap">S11</span></div>
-      <div class="race-row"><span class="km">6 h</span><span class="when">Dim. 9 mai 2027<br><span class="dim">Week-end choc · deux footings la veille</span></span><span class="gap">S19</span></div>
-      <div class="race-row"><span class="km">30 km</span><span class="when">Dim. 30 mai 2027 · Verneuil<br><span class="dim">Week-end choc · 850 m D+ · 5 sem. avant le 74</span></span><span class="gap">S22</span></div>
-      <div class="race-row final"><span class="km">74 km</span><span class="when">Dim. 4 juillet 2027<br><span class="dim">Objectif : finir · ≈ 500 m D+</span></span><span class="gap">S27</span></div>
+    <div class="races" id="goals">
     </div>
   </details>
   <details class="fold" id="f-chart"><summary>Profil</summary>
@@ -336,7 +356,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
       <span><i class="sw" style="background:var(--taper)"></i>Affûtage</span>
       <span><i class="sw" style="background:var(--race)"></i>Course (durée estimée)</span>
     </div>
-    <div class="chart-box"><svg id="chart" viewBox="0 0 750 280" role="img" aria-label="Durée de la sortie longue sur 27 semaines, de 2 h 30 début janvier à 6 h le 9 mai, avec Verneuil (30 km) et le 74 km"></svg></div>
+    <div class="chart-box"><svg id="chart" viewBox="0 0 750 280" role="img"></svg></div>
   </details>
   <details class="fold" id="f-weeks"><summary>Semaines</summary>
     <div id="plan-list"></div>
@@ -364,6 +384,8 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
   <div class="w-rem" id="w-rem" hidden><label for="rem-h">Rappel</label><input type="time" id="rem-h" required><button type="button" class="rf" id="rem-on" role="checkbox" aria-label="Rappel du matin"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button></div>
 </section>
 
+<section id="v-plans" class="view" aria-label="Plans" hidden><div id="plans-in"></div></section>
+
 <section id="v-sync" class="view" aria-label="Connexion" hidden>
   <div class="page-h"><h1>Connexion</h1></div>
   <div class="w-box sy">
@@ -373,7 +395,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
         <label for="sy-t">Jeton GitHub</label>
         <input id="sy-t" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
         <button type="submit" class="go" id="sy-go">Connecter</button>
-        <a href="https://github.com/settings/tokens/new?description=Trail%2074&amp;scopes=public_repo" target="_blank" rel="noopener">Créer un jeton</a>
+        <a href="https://github.com/settings/tokens/new?description=On%20Track&amp;scopes=public_repo" target="_blank" rel="noopener">Créer un jeton</a>
       </form>
       <div id="sy-on" hidden>
         <p id="sy-when"></p>
@@ -382,6 +404,17 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
       </div>
   </div>
 </section>
+
+<dialog id="psheet" class="sheet" aria-labelledby="ps-t">
+  <form method="dialog" id="ps-form">
+    <div class="sh-head"><h2 id="ps-t"></h2></div>
+    <label class="ps-l">Date de la course<input type="date" id="ps-d" required></label>
+    <div class="ps-c" id="ps-c"><span>Début du plan</span><b id="ps-s"></b></div>
+    <p class="sy-err" id="ps-w" role="alert"></p>
+    <button type="submit" class="go" id="ps-ok">Démarrer</button>
+    <button type="button" class="link-btn" id="ps-no">Annuler</button>
+  </form>
+</dialog>
 
 <dialog id="wsheet" class="sheet" aria-labelledby="ws-t">
   <form method="dialog" id="ws-form">
@@ -407,59 +440,29 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 
 <nav class="tabs" role="tablist" aria-label="Navigation">
   <button type="button" class="tab" role="tab" data-v="week" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semaine</button>
-  <button type="button" class="tab" role="tab" data-v="plan" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Plan</button>
+  <button type="button" class="tab" role="tab" data-v="plan" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Suivi</button>
   <button type="button" class="tab" role="tab" data-v="weight" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M7.5 11a5 5 0 0 1 9 0zM12 11l1.5-2.5"/></svg>Poids</button>
+  <button type="button" class="tab" role="tab" data-v="plans" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Plans</button>
   <button type="button" class="tab" role="tab" data-v="sync" id="tab-sync" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.02A4 4 0 0 1 17.5 19zM12 16v-5M9.8 13l2.2-2.2 2.2 2.2"/></svg>Connexion</button>
 </nav>
 </div>
 
 <script>
 const RO=false; // true dans lecture/index.html (page générée par build-lecture.py) : plan de base, rien n'est modifiable ni enregistré
-const PHASES=[
- {from:1,to:4,name:"Vers les 3 h"},
- {from:5,to:12,name:"Vers les 5 h"},
- {from:13,to:20,name:"Vers les 6 h"},
- {from:21,to:24,name:"Verneuil"},
- {from:25,to:27,name:"Affûtage"}
-];
-// t: C charge, A allégée, R course, Rc récupération, T affûtage. ef/r en minutes. longDay : jour de la sortie longue si ce n'est pas le samedi.
-const W=[
- {t:"C",ef:75,q:"2×12' All. 21k r3'",r:150},
- {t:"C",ef:75,q:"VMA : 2×(8×30\"/30\") r3'",r:135},
- {t:"C",ef:80,q:"5×1 000 m All. 10k r1'30",r:180},
- {t:"A",ef:60,q:"Côtes 5×500 m",r:90},
- {t:"C",ef:80,q:"3×10' All. 21k r3'",r:180},
- {t:"C",ef:85,q:"VMA : 2×(10×30\"/30\") r3'",r:150},
- {t:"C",ef:85,q:"6×1 000 m All. 10k r1'30",r:210},
- {t:"A",ef:60,q:"Côtes 6×500 m",r:90},
- {t:"C",ef:85,q:"3×12' All. 21k r3'",r:240},
- {t:"C",ef:90,q:"VMA : 2×(12×30\"/30\") r3'",r:180},
- {t:"C",choc:true,longDay:"sun",mon:"Vélo 45'",tue:"40' dont 4×3' All. 21k",wed:"EF 45'",thu:"EF 45'",sat:"Footing 45' le matin + 45' le soir",r:300},
- {t:"Rc",mon:"Vélo 45' souple + renfo 20'",tue:"Repos",wed:"EF 45'",thu:"EF 45'",sat:"Sortie 1 h 15 souple"},
- {t:"C",ef:90,q:"2×20' All. 21k r3'",r:210},
- {t:"C",ef:95,q:"VMA : 2×(14×30\"/30\") r3'",r:180},
- {t:"C",ef:95,q:"7×1 000 m All. 10k r1'30",r:270},
- {t:"A",ef:60,q:"Côtes 8×500 m",r:90},
- {t:"C",ef:100,q:"3×15' All. 21k r3'",r:270},
- {t:"C",ef:105,q:"VMA : 2×(16×30\"/30\") r3'",r:180},
- {t:"C",choc:true,longDay:"sun",mon:"Vélo 45'",tue:"40' dont 4×3' All. 21k",wed:"EF 45'",thu:"EF 45'",sat:"Footing 1 h le matin + 45' le soir",r:360},
- {t:"Rc",mon:"Vélo 45' souple + renfo 20'",tue:"Repos",wed:"EF 45'",thu:"EF 45'",sat:"Sortie 1 h 30 souple"},
- {t:"C",ef:90,q:"8×1 000 m All. 10k r1'30",r:150},
- {t:"R",race:"Verneuil 30 km",raceDay:"sun",choc:true,mon:"Vélo 45'",tue:"40' dont 4×3' All. 21k",wed:"EF 45'",thu:"EF 45'",sat:"Fartlek 1 h le matin + footing 45' l'après-midi"},
- {t:"C",ef:100,q:"3×10' All. 21k r3'",r:180,postRace:true},
- {t:"Rc",mon:"Vélo 45' souple + renfo 20'",tue:"Repos",wed:"EF 45'",thu:"EF 1 h",sat:"Sortie 1 h 30 souple"},
- {t:"T",ef:75,q:"5×1 000 m All. tempo r1'30",r:210},
- {t:"T",ef:60,q:"4×1 000 m All. tempo r1'30",r:90},
- {t:"R",race:"74 km",final:true,raceDay:"sun",mon:"Vélo 45' facile + renfo 15'",tue:"35' dont 3×3' All. 21k",wed:"EF 40'",thu:"EF 30'",sat:"15' décrassage + 4 lignes droites"}
-];
+// Plans : un fichier par plan dans plans/*.json, recopiés ici par build-lecture.py. Sans dates : elles viennent de la réalisation.
+// type : "trail" (règles de placement ci-dessous). "running" aura ses propres règles.
+// weeks : t = C charge, A allégée, R course, Rc récupération, T affûtage. ef/r en minutes. longDay : jour de la sortie longue si ce n'est pas le samedi.
+const PLANS=/*PLANS*/[{"id":"trail-74","type":"trail","name":"Trail 74 km","phases":[{"from":1,"to":4,"name":"Vers les 3 h"},{"from":5,"to":12,"name":"Vers les 5 h"},{"from":13,"to":20,"name":"Vers les 6 h"},{"from":21,"to":24,"name":"Verneuil"},{"from":25,"to":27,"name":"Affûtage"}],"goals":[{"week":3,"what":"3 h","note":"Sortie longue · premier palier"},{"week":11,"what":"5 h","note":"Week-end choc · deux footings la veille"},{"week":19,"what":"6 h","note":"Week-end choc · deux footings la veille"},{"week":22,"what":"30 km","place":"Verneuil","note":"Week-end choc · 850 m D+ · 5 sem. avant le 74"},{"week":27,"what":"74 km","note":"Objectif : finir · ≈ 500 m D+"}],"weeks":[{"t":"C","ef":75,"q":"2×12' All. 21k r3'","r":150},{"t":"C","ef":75,"q":"VMA : 2×(8×30\"/30\") r3'","r":135},{"t":"C","ef":80,"q":"5×1 000 m All. 10k r1'30","r":180},{"t":"A","ef":60,"q":"Côtes 5×500 m","r":90},{"t":"C","ef":80,"q":"3×10' All. 21k r3'","r":180},{"t":"C","ef":85,"q":"VMA : 2×(10×30\"/30\") r3'","r":150},{"t":"C","ef":85,"q":"6×1 000 m All. 10k r1'30","r":210},{"t":"A","ef":60,"q":"Côtes 6×500 m","r":90},{"t":"C","ef":85,"q":"3×12' All. 21k r3'","r":240},{"t":"C","ef":90,"q":"VMA : 2×(12×30\"/30\") r3'","r":180},{"t":"C","choc":true,"longDay":"sun","mon":"Vélo 45'","tue":"40' dont 4×3' All. 21k","wed":"EF 45'","thu":"EF 45'","sat":"Footing 45' le matin + 45' le soir","r":300},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 45'","sat":"Sortie 1 h 15 souple"},{"t":"C","ef":90,"q":"2×20' All. 21k r3'","r":210},{"t":"C","ef":95,"q":"VMA : 2×(14×30\"/30\") r3'","r":180},{"t":"C","ef":95,"q":"7×1 000 m All. 10k r1'30","r":270},{"t":"A","ef":60,"q":"Côtes 8×500 m","r":90},{"t":"C","ef":100,"q":"3×15' All. 21k r3'","r":270},{"t":"C","ef":105,"q":"VMA : 2×(16×30\"/30\") r3'","r":180},{"t":"C","choc":true,"longDay":"sun","mon":"Vélo 45'","tue":"40' dont 4×3' All. 21k","wed":"EF 45'","thu":"EF 45'","sat":"Footing 1 h le matin + 45' le soir","r":360},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 45'","sat":"Sortie 1 h 30 souple"},{"t":"C","ef":90,"q":"8×1 000 m All. 10k r1'30","r":150},{"t":"R","race":"Verneuil 30 km","raceDay":"sun","choc":true,"mon":"Vélo 45'","tue":"40' dont 4×3' All. 21k","wed":"EF 45'","thu":"EF 45'","sat":"Fartlek 1 h le matin + footing 45' l'après-midi","raceMin":210,"short":"30 km"},{"t":"C","ef":100,"q":"3×10' All. 21k r3'","r":180,"postRace":true},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 1 h","sat":"Sortie 1 h 30 souple"},{"t":"T","ef":75,"q":"5×1 000 m All. tempo r1'30","r":210},{"t":"T","ef":60,"q":"4×1 000 m All. tempo r1'30","r":90},{"t":"R","race":"74 km","final":true,"raceDay":"sun","mon":"Vélo 45' facile + renfo 15'","tue":"35' dont 3×3' All. 21k","wed":"EF 40'","thu":"EF 30'","sat":"15' décrassage + 4 lignes droites","raceMin":540,"short":"74 km"}]}]/*FIN*/;
 const LBL={C:"Charge",A:"Allégée",R:"Course",Rc:"Récup",T:"Affûtage"};
 const lbl=w=>w.choc?"Week-end choc":LBL[w.t];
 const rday=w=>w.t==="R"?(w.raceDay||"sat"):null;
-const START=new Date(2026,11,28);
 const DAY=864e5;
 const fmtH=m=>{const h=Math.floor(m/60),mm=m%60;return h?h+" h"+(mm?" "+String(mm).padStart(2,"0"):""):mm+" min"};
 const fmtD=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
-const monday=i=>new Date(START.getTime()+i*7*DAY);
+const dn=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY),dnDate=n=>{const d=new Date(n*DAY);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n); // en jours de calendrier : le changement d'heure ne décale rien
+const monday=i=>addD(START,i*7);
+const span=i=>PREVIEW?"":fmtD(monday(i))+" → "+fmtD(addD(monday(i),6));
 const longSrc=w=>w.longDay||"sat";
 const minsOf=t=>{const h=/(\d+) h(?: (\d+))?/.exec(t);if(h)return +h[1]*60+(+h[2]||0);const m=/(\d+)'/.exec(t);return m?+m[1]:null};
 const $=id=>document.getElementById(id);
@@ -502,7 +505,7 @@ function slotInfo(w,src){
 // Modifications de l'utilisateur : ordre des jours (échanges) et durées (EF ou sortie longue), par semaine
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"],DLBL={mon:"lun.",tue:"mar.",wed:"mer.",thu:"jeu.",fri:"ven.",sat:"sam.",sun:"dim."};
 const WEEK=[["LUN",0],["MAR",1],["MER",2],["JEU",3],["VEN",4],["SAM",5],["DIM",6]];
-const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan"};
+const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1"};
 // Application Android (window.Natif) : elle garde sa propre copie des saisies, sauvegardée sur le compte Google.
 // Elle est reprise au démarrage si le navigateur interne n'a rien ou est en retard.
 const NAT=!RO&&window.Natif||null;
@@ -521,42 +524,77 @@ const load=(k,d)=>{
   }catch(e){}
   return d;
 };
-let order=load(K.order,{}),mods=load(K.mods,{}),tt=load(K.tt,{}),swaps=load(K.sw,{}),done=load(K.done,{}),weights=load(K.w,{}),stamps=load(K.st,{}),updatedAt=+load(K.at,0);
+let order=load(K.order,{}),mods=load(K.mods,{}),tt=load(K.tt,{}),swaps=load(K.sw,{}),done=load(K.done,{}),weights=load(K.w,{}),stamps=load(K.st,{}),updatedAt=+load(K.at,0),{runs={},data={}}=load(K.runs,{});
 if(!RO)try{
   const n=SNAP+new Date().toISOString().slice(0,10),c={};
   Object.values(K).forEach(k=>{const v=localStorage.getItem(k);if(v!=null)c[k]=v});
   if(updatedAt&&!localStorage.getItem(n)){localStorage.setItem(n,JSON.stringify(c));snaps().slice(7).forEach(k=>localStorage.removeItem(k))}
   navigator.storage?.persist?.().catch(()=>{}); // demande au navigateur de ne pas faire le ménage dans ces données
 }catch(e){}
+// Réalisations : une par plan démarré. runs[id] = {plan, start, day: jour de la course, at: démarrée le, closed: archivée le, snap: plan figé}.
+// « base » est la première (74 km, 28 décembre 2026) : ses saisies gardent leurs clés d'origine. Celles des autres sont dans data[id].
+// mods, tt, swaps et done sont toujours ceux de la réalisation affichée (vr).
+const RUN0={plan:"trail-74",start:"2026-12-28"},none=()=>({mods:{},tt:{},swaps:{},done:{}});
+let D={base:{mods,tt,swaps,done},...data},vr="base",W,PHASES,PL,START,cur,home,LOCK=false,PREVIEW=false;
+const today=new Date();today.setHours(0,0,0,0);
+const TD=dn(today),runOf=id=>runs[id]||(id==="base"?RUN0:null),planOf=r=>r&&(r.snap||PLANS.find(p=>p.id===r.plan));
+const runIds=()=>["base",...Object.keys(runs).filter(x=>x!=="base")].filter(id=>planOf(runOf(id)));
+const dateOf=t=>{const [y,m,d]=t.split("-");return new Date(y,m-1,d)};
+const endOf=r=>dn(dateOf(r.start))+planOf(r).weeks.length*7-1,isOver=r=>TD>endOf(r);
+// Une seule réalisation en cours : la dernière démarrée ou reprise. Les autres sont en consultation seule.
+const activeId=()=>{const a=runIds(),o=a.filter(id=>!runOf(id).closed);return (o.length?o:a).sort((x,y)=>(runOf(y).at||0)-(runOf(x).at||0))[0]};
+const keep=()=>{if(!PREVIEW)D[vr]={mods,tt,swaps,done}};
+// Change la réalisation affichée. « plan:<id> » : aperçu d'un plan, sans dates ni saisies.
+function use(id,fresh){
+  if(!fresh)keep();
+  vr=id;PREVIEW=id.startsWith("plan:");
+  const run=PREVIEW?{plan:id.slice(5),start:"2001-01-01"}:runOf(id);
+  PL=planOf(run);PHASES=PL.phases;START=dateOf(run.start);
+  W=PL.weeks.map((w,i)=>run.day&&i===PL.weeks.length-1?{...w,raceDay:run.day}:w);
+  ({mods,tt,swaps,done}=PREVIEW?none():D[id]||(D[id]=none()));
+  LOCK=PREVIEW||id!==activeId();
+  cur=PREVIEW?-1:Math.floor((TD-dn(START))/7);home=Math.min(Math.max(cur,0),W.length-1);
+}
+const known=id=>!!id&&(id.startsWith("plan:")?PLANS.some(p=>p.id===id.slice(5)):!!planOf(runOf(id)));
+// Lit une autre réalisation sans changer ce qui est affiché.
+function peek(id,f){const v=vr;if(id===v)return f();use(id);try{return f()}finally{use(v)}}
 let warned=false;
-function store(){if(RO)return;try{localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(mods));localStorage.setItem(K.tt,JSON.stringify(tt));localStorage.setItem(K.sw,JSON.stringify(swaps));localStorage.setItem(K.done,JSON.stringify(done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
+function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
-const PLAN=5;
+const PLAN=6;
 function migrate(d){
   // Plan 3 : départ au 28 déc. (anciennes modifs abandonnées). Plan 4 : courses recalées, seules les semaines 1 et 2 restent identiques.
   const v=d.plan||1;
   if(v>=PLAN)return d;
   const keep=o=>v<3?{}:Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k<2));
-  // Plan 5 : semaines 23 et 24 inversées.
+  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations, rien à convertir.
+  if(v===5)return {...d,plan:PLAN};
   const sw=o=>{const r={...o};delete r[22];delete r[23];if(o[22])r[23]=o[22];if(o[23])r[22]=o[23];return r};
   const o4=v<4?keep(d.order):d.order||{},m4=v<4?keep(d.mods):d.mods||{};
   return {...d,plan:PLAN,order:sw(o4),mods:sw(m4)};
 }
+// Chaque saisie a sa propre date (stamps), suppression comprise : deux appareils se complètent au lieu de s'écraser.
+const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
 // Numéro de plan perdu mais données récentes présentes : elles sont déjà à jour, surtout ne pas les migrer.
 const planV=+load(K.plan,[done,weights,stamps].some(o=>Object.keys(o).length)?PLAN:1);
-if(!RO&&planV<PLAN){const m=migrate({plan:planV,order,mods});order=m.order;mods=m.mods;store();try{localStorage.setItem(K.plan,String(PLAN))}catch(e){}}
-// Chaque saisie a sa propre date (stamps), suppression comprise : deux appareils se complètent au lieu de s'écraser.
-const state=()=>({app:"prepa74",plan:PLAN,updatedAt,order,mods,tt,swaps,done,weights,stamps});
+if(!RO&&planV<PLAN){const m=migrate({plan:planV,order,mods});order=m.order||{};mods=D.base.mods=m.mods||{};store();try{localStorage.setItem(K.plan,String(PLAN))}catch(e){}}
 function flat(d){
-  const f={};
-  for(const g of ["tt","swaps","weights"])for(const k in d[g]||{})f[g+"/"+k]=JSON.stringify(d[g][k]);
-  for(const g of ["mods","done"])for(const i in d[g]||{})for(const k in d[g][i])f[g+"/"+i+"/"+k]=JSON.stringify(d[g][i][k]);
+  const f={},add=(o,p)=>{
+    for(const g of ["tt","swaps"])for(const k in o[g]||{})f[p+g+"/"+k]=JSON.stringify(o[g][k]);
+    for(const g of ["mods","done"])for(const i in o[g]||{})for(const k in o[g][i])f[p+g+"/"+i+"/"+k]=JSON.stringify(o[g][i][k]);
+  };
+  add(d,"");
+  for(const g of ["weights","runs"])for(const k in d[g]||{})f[g+"/"+k]=JSON.stringify(d[g][k]);
+  for(const id in d.data||{})add(d.data[id],"data/"+id+"/");
   return f;
 }
 function unflat(f){
-  const d={mods:{},tt:{},swaps:{},done:{},weights:{}};
-  for(const p in f){const [g,i,k]=p.split("/"),v=JSON.parse(f[p]);if(k)(d[g][i]||(d[g][i]={}))[k]=v;else d[g][i]=v}
+  const d={...none(),weights:{},runs:{},data:{}};
+  for(const p in f){
+    const a=p.split("/"),o=a[0]==="data"?d.data[a[1]]||(d.data[a[1]]=none()):d,[g,i,k]=a[0]==="data"?a.slice(2):a,v=JSON.parse(f[p]);
+    if(k)(o[g][i]||(o[g][i]={}))[k]=v;else o[g][i]=v;
+  }
   return d;
 }
 // Pour chaque saisie, la plus récente gagne. Sans date, une saisie présente d'un seul côté est gardée.
@@ -571,7 +609,12 @@ function merge(a,b){
 }
 const canon=d=>JSON.stringify([d.plan||1,Object.entries(flat(d)).sort(),Object.entries(d.stamps||{}).sort()]);
 let seen=flat(state());
-function apply(d){({mods,tt,swaps,done,weights,stamps,updatedAt}=d);seen=flat(state())}
+function apply(d){
+  const was=vr===activeId();
+  ({weights,stamps,updatedAt}=d);runs=d.runs||{};
+  D={base:{mods:d.mods||{},tt:d.tt||{},swaps:d.swaps||{},done:d.done||{}},...d.data};
+  use(was||!known(vr)?activeId():vr,true);vw=Math.min(vw,W.length-1);seen=flat(state());
+}
 // Strava n'est plus utilisé : ses accès et ses copies sont effacés de l'appareil.
 if(!RO)try{Object.keys(localStorage).filter(k=>k.startsWith("prepa74-strava")).forEach(k=>localStorage.removeItem(k))}catch(e){}
 const SITES=["mon","tue","thu","fri"],SNAME={mon:"lundi",tue:"mardi",thu:"jeudi",fri:"vendredi"};
@@ -643,10 +686,8 @@ function commit(){
   store();drawChart();renderDone();sync.schedule();
 }
 
-const today=new Date();today.setHours(0,0,0,0);
-const cur=Math.floor((today-START)/(7*DAY));
-const home=Math.min(Math.max(cur,0),W.length-1);
-let vw=home; 
+use(activeId());
+let vw=home;
 let moving=null; // {i, k} : séance dont on choisit le nouveau jour
 const LETTER=["L","M","Me","J","V","S","D"],DAYNAME=["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"];
 const open=new Set();
@@ -666,7 +707,8 @@ function renderWeek(){
   const i=vw,w=W[i],m=monday(i);
   $("wk-phase").textContent=phaseOf(i).name;
   $("wk-name").textContent="Semaine "+(i+1);
-  $("wk-dates").textContent=fmtD(m)+" → "+fmtD(new Date(m.getTime()+6*DAY));
+  $("wk-dates").textContent=span(i);
+  const ro=RO||LOCK;document.querySelector(".site").hidden=ro;renderBar();
   const ch=$("wk-type");ch.className="chip "+(w.choc?"R":w.t);ch.textContent=lbl(w);
   const km=kmOf(i);$("wk-km").hidden=!km;$("wk-km").textContent=fmtKm(km);
   $("prev").disabled=i===0;$("next").disabled=i===W.length-1;
@@ -682,16 +724,16 @@ function renderWeek(){
   const out=["mon","tue","thu"].filter(x=>!lay.includes(x)&&!effSlot(w,i,x).rest).map(x=>x==="mon"?"vélo":x==="thu"?"EF "+fmtH(effSlot(w,i,x).ef):effSlot(w,i,x).what);
   if(out.length)tips.push((kindOf(w)==="race"?"Retiré pour garder des jambes fraîches avant "+(w.choc?"le week-end choc":"la course")+" : ":"Retiré faute de jour disponible : ")+out.join(" ; ")+".");
   if(!customDays(i)&&lay[6]==="mon")tips.push("Vélo le dimanche, faute d'autre jour disponible.");
-  $("site-tip").hidden=RO||!tips.length;$("site-tip").textContent=tips.join(" ");
-  $("wk-swap").hidden=!customDays(i);
+  $("site-tip").hidden=ro||!tips.length;$("site-tip").textContent=tips.join(" ");
+  $("wk-swap").hidden=ro||!customDays(i);
   $("days").innerHTML=lay.map((src,k)=>{
     const s=src?daySlot(i,src):null,free=!s||s.rest;
     if(free)return "";
-    const date=new Date(m.getTime()+k*DAY),isToday=date.getTime()===today.getTime();
+    const date=addD(m,k),isToday=date.getTime()===today.getTime();
     const cls="day"+(s?.race?" race":"")+(isDone(i,src)?" done":"")+(isToday?" today":"");
-    const top=`<b class="d-day">${WEEK[k][0]}</b><span class="d-dt">${fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
+    const top=`<b class="d-day">${WEEK[k][0]}</b><span class="d-dt">${PREVIEW?"":fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
     const day=WEEK[k][0].toLowerCase();
-    const canEdit=!s.fixed&&!RO,isOpen=canEdit&&open.has(i+"-"+src);
+    const canEdit=!s.fixed&&!ro,isOpen=canEdit&&open.has(i+"-"+src);
     return `<li class="${cls}" data-src="${src}" data-k="${k}">
       <div class="d-main">
         <div class="d-row">
@@ -703,7 +745,7 @@ function renderWeek(){
             </button>
             ${resLine(i,src)}
           </div>
-          ${RO?"":`<div class="d-act">
+          ${ro?"":`<div class="d-act">
             ${s.fixed?"":`<button type="button" class="day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}">${LETTER[k]}</button>`}
             <button type="button" class="check" aria-pressed="${isDone(i,src)}" aria-label="Valider la séance de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
           </div>`}
@@ -732,7 +774,7 @@ const fmtS=m=>m<60?m+"'":fmtH(m);
 const fmtKm=x=>x.toLocaleString("fr-FR",{maximumFractionDigits:x<100?1:0})+" km";
 // Avancement d'une semaine, en trois parties : course, vélo, renfo. Une séance n'est manquée qu'une fois sa semaine terminée : d'ici là, elle peut être rattrapée.
 function stats(i){
-  const z=()=>({done:0,missed:0,total:0,min:0,km:0}),r={run:z(),bike:z(),renfo:z()},over=monday(i+1).getTime()-DAY/2<today.getTime();
+  const z=()=>({done:0,missed:0,total:0,min:0,km:0}),r={run:z(),bike:z(),renfo:z()},over=TD>=dn(monday(i+1));
   const add=(o,ok)=>{o.total++;if(ok)o.done++;else if(over)o.missed++};
   layout(i).forEach(src=>{
     if(!src||slotInfo(W[i],src).rest)return;
@@ -751,8 +793,20 @@ const SP_ICON={
   bike:'<circle cx="5.5" cy="16" r="3.7"/><circle cx="18.5" cy="16" r="3.7"/><path d="M5.5 16l3.8-7h6l3.2 7M9.3 9l3.2 7h-7M12.5 16l2.8-7L14.4 6H17M7.8 6.8h3"/>',
   renfo:'<path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10M2 12h2M20 12h2"/>'
 };
+function renderHead(){
+  const n=W.length,y=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}),cap=t=>t.replace(/^./,c=>c.toUpperCase());
+  $("pl-name").textContent=PL.name;
+  $("pl-sub").textContent=n+" semaines"+(PREVIEW?"":" · "+y(START)+" → "+y(addD(monday(n-1),6)));
+  $("goals").innerHTML=PL.goals.map(g=>{
+    const w=W[g.week-1],d=addD(monday(g.week-1),DAYS.indexOf(rday(w)||longSrc(w)));
+    const when=[PREVIEW?"":cap(d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"long",year:"numeric"})),g.place].filter(Boolean).join(" · ");
+    return `<div class="race-row${w.final?" final":""}"><span class="km">${g.what}</span><span class="when">${when?when+"<br>":""}<span class="dim">${g.note}</span></span><span class="gap">S${g.week}</span></div>`;
+  }).join("");
+}
 function renderDone(){
+  renderHead();
   if(RO)return;
+  $("done-sec").hidden=PREVIEW;
   const all=W.map((w,i)=>stats(i));
   $("done-sec").innerHTML=[["run","Course"],["bike","Vélo"],["renfo","Renfo"]].map(([k,name])=>{
     const t=all.reduce((a,x)=>{for(const f in a)a[f]+=x[k][f];return a},{done:0,missed:0,total:0,min:0,km:0}),next=t.total-t.done-t.missed,pc=t.done/t.total*100;
@@ -771,9 +825,9 @@ function renderPlan(){
   $("plan-list").innerHTML=PHASES.map(p=>{
     let rows="";
     for(let n=p.from;n<=p.to;n++){
-      const i=n-1,m=monday(i),p=RO?null:stats(i).run;
+      const i=n-1,p=RO||PREVIEW?null:stats(i).run;
       const cnt=p&&(i<=cur||p.done||p.min||p.km)?`<span class="pw-c"><span class="ok">${p.done}/${p.total} séances</span>${p.missed?`<span class="ko">${p.missed} manquée${pl(p.missed)}</span>`:""}<span class="km">${fmtH(p.min)} · ${fmtKm(p.km)}</span></span>`:"";
-      rows+=`<button type="button" class="pw ${W[i].choc?"R":W[i].t}${i===cur?" now":""}" data-i="${i}"><span class="pw-n">Semaine ${n}</span><span class="pw-d">${fmtD(m)} → ${fmtD(new Date(m.getTime()+6*DAY))}</span>${cnt}</button>`;
+      rows+=`<button type="button" class="pw ${W[i].choc?"R":W[i].t}${i===cur?" now":""}" data-i="${i}"><span class="pw-n">Semaine ${n}</span><span class="pw-d">${span(i)}</span>${cnt}</button>`;
     }
     return `<div class="phase"><h2>${p.name}</h2><div class="pw-list">${rows}</div></div>`;
   }).join("");
@@ -781,21 +835,23 @@ function renderPlan(){
 
 // Vue affichée. Chaque changement d'onglet ou ouverture de semaine ajoute une étape à l'historique :
 // le bouton retour (téléphone ou navigateur) revient à l'étape précédente, à la même hauteur de page.
-let view="week";
+let view="week",vp=null; // vp : plan ouvert dans le menu Plans
 const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
   document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+v});
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===v));
   if(v==="weight")renderWeight();
+  if(v==="plans")renderPlans();
+  renderBar();
 }
 // Ajoute une étape.
 function step(st){
-  nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,n:(history.state?.n||0)+1});
+  nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,r:vr,n:(history.state?.n||0)+1});
 }
 function show(v){
-  if(v===view){if(v==="week")goWeek(home);window.scrollTo(0,0);return} // onglet Semaine touché deux fois : semaine en cours
-  step({v,w:vw});
+  if(v===view){if(v==="week")goWeek(home);if(v==="plans"&&vp)openPlan(null);window.scrollTo(0,0);return} // onglet Semaine touché deux fois : semaine en cours
+  vp=null;step({v,w:vw});
   display(v);window.scrollTo(0,0);
 }
 function goWeek(i){
@@ -806,15 +862,17 @@ function goWeek(i){
 // Semaine précédente / suivante : même étape, le retour ramène donc à la vue d'où l'on venait.
 function turnWeek(d){
   const i=vw+d;if(i<0||i>=W.length)return;
-  vw=i;nav("replaceState",{v:"week",w:vw,n:history.state?.n||0});renderWeek();
+  vw=i;nav("replaceState",{v:"week",w:vw,r:vr,n:history.state?.n||0});renderWeek();
 }
 addEventListener("popstate",e=>{
   const st=e.state;if(!st?.v)return;
-  if(st.w!==vw){vw=st.w;renderWeek()}
+  vp=st.p||null;
+  if(st.r!==vr&&known(st.r)){use(st.r);vw=st.w;moving=null;redraw()}
+  else if(st.w!==vw){vw=Math.min(st.w,W.length-1);renderWeek()}
   display($("v-"+st.v)?st.v:"plan");window.scrollTo(0,st.y||0);
 });
 try{history.scrollRestoration="manual"}catch(e){}
-nav("replaceState",{v:"week",w:vw,n:0});
+nav("replaceState",{v:"week",w:vw,r:vr,n:0});
 // Bouton retour de l'application Android : ferme la saisie ouverte, sinon revient d'une étape. Faux : plus rien à remonter, l'app se ferme.
 function goBack(){
   const d=document.querySelector("dialog[open]");if(d){d.close();return true}
@@ -826,6 +884,98 @@ function setMod(src,v){
   if(v==null)delete m[src];else m[src]=v;
   if(!Object.keys(m).length)delete mods[vw];
   commit();
+}
+
+// Menu Plans : liste, détail d'un plan, démarrage et reprise
+const TYPE={trail:"Trail",running:"Running"};
+const total=()=>W.reduce((a,w,i)=>{const r=stats(i);a.done+=r.run.done;a.missed+=r.run.missed;a.total+=r.run.total;a.km+=r.run.km;return a},{done:0,missed:0,total:0,km:0});
+const bar=t=>`<div class="done-bar" aria-hidden="true"><i class="ok" style="width:${t.done/t.total*100}%"></i><i class="ko" style="width:${t.missed/t.total*100}%"></i></div>`;
+// Réalisations d'un plan, de la plus récente à la plus ancienne. Une réalisation archivée sans aucune séance validée n'est pas montrée (la première l'est toujours).
+const runsOf=p=>runIds().filter(id=>runOf(id).plan===p&&(id===activeId()||id==="base"||Object.keys(D[id]?.done||{}).length)).sort((a,b)=>runOf(b).start.localeCompare(runOf(a).start));
+const status=id=>{const r=runOf(id);return isOver(r)?"Terminé":id===activeId()?"En cours":"Archivé"};
+function renderBar(){
+  const b=$("run-bar");if(RO||!b)return;
+  b.hidden=!LOCK||!(view==="week"||view==="plan");if(b.hidden)return;
+  $("rb-t").textContent=PL.name+" · "+(PREVIEW?"aperçu":status(vr).toLowerCase());
+  $("rb-re").hidden=PREVIEW||isOver(runOf(vr));
+}
+function renderPlans(){
+  keep();const act=activeId(),box=$("plans-in");
+  if(!vp){
+    const list=[...PLANS].sort((a,b)=>(b.id===runOf(act).plan)-(a.id===runOf(act).plan));
+    box.innerHTML=`<div class="page-h"><h1>Plans</h1></div>`+list.map(p=>{
+      const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=runsOf(p.id).filter(id=>id!==act||isOver(runOf(id))).length;
+      const sub=`${TYPE[p.type]} · ${p.weeks.length} semaines${on?"":" · "+(n?"réalisé "+n+" fois":"jamais réalisé")}`;
+      const more=on?peek(act,()=>{const t=total();return bar(t)+`<span class="p-l">${cur<0?"Début le "+fmtD(START):`<b>Semaine ${home+1}</b> · ${t.done} séance${pl(t.done)} sur ${t.total}`}</span>`}):"";
+      return `<button type="button" class="p-c${on?" on":""}" data-plan="${p.id}"><span class="p-h"><b class="p-n">${p.name}</b>${on?'<span class="p-t">En cours</span>':'<span class="p-chev" aria-hidden="true">›</span>'}</span><span class="p-l">${sub}</span>${more}</button>`;
+    }).join("");
+    return;
+  }
+  const p=PLANS.find(x=>x.id===vp),ids=runsOf(vp),my=d=>d.toLocaleDateString("fr-FR",{month:"short",year:"numeric"}).replace(/^./,c=>c.toUpperCase());
+  box.innerHTML=`<button type="button" class="p-back" id="p-back">‹ Plans</button><div class="page-h"><h1>${p.name}</h1></div><p class="p-l">${TYPE[p.type]} · ${p.weeks.length} semaines</p>`
+    +(ids.length?`<h2 class="p-lab">Réalisations</h2>`:"")
+    +ids.map(id=>peek(id,()=>{const t=total(),pc=Math.round(t.done/t.total*100);
+      return `<button type="button" class="p-c${id===act?" on":""}" data-run="${id}"><span class="p-h"><b class="p-r">${my(START)} → ${my(addD(monday(W.length-1),6))}</b><span class="p-pc">${pc} %</span></span><span class="p-l">${status(id)} · ${t.done} séance${pl(t.done)} sur ${t.total} · ${fmtKm(t.km)}</span>${bar(t)}</button>`})).join("")
+    +`<div class="p-act"><button type="button" class="go" id="p-start">${ids.length?"Démarrer à nouveau":"Démarrer ce plan"}</button><button type="button" class="p-ghost" id="p-view">Voir les semaines</button></div>`;
+}
+function openPlan(id){if(id===vp)return;vp=id;step({v:"plans",w:vw,p:id});renderPlans();window.scrollTo(0,0)}
+// Affiche une réalisation (ou un aperçu) dans les écrans habituels
+function openRun(id,v){
+  use(id);vw=home;moving=null;open.clear();vp=null;
+  step({v,w:vw});redraw();display(v);window.scrollTo(0,0);
+}
+// Archive la réalisation en cours : ses saisies restent, et son plan est figé tel qu'il a été suivi.
+function archive(){const a=activeId(),r=runOf(a);if(!r.closed)runs[a]={...r,closed:Date.now(),snap:planOf(r)}}
+function startRun(plan,start,day){
+  archive();
+  const id="r"+Date.now().toString(36);
+  runs[id]={plan,start,day,at:Date.now()};D[id]=none();
+  use(id);commit();openRun(id,"week");
+}
+function resumeRun(id){
+  if(id!==activeId())archive();
+  const {closed,snap,...r}=runOf(id);runs[id]={...r,at:Date.now()};
+  use(id);commit();openRun(id,"week");
+}
+// Date de course choisie -> lundi de départ. La course tombe un samedi ou un dimanche.
+function planStart(p,v){
+  if(!v)return null;
+  const d=dateOf(v),wd=(d.getDay()+6)%7;
+  if(dn(d)<=TD)return {err:"Choisis une date à venir."};
+  if(wd<5)return {err:"La course doit tomber un samedi ou un dimanche."};
+  const s=addD(d,-wd-(p.weeks.length-1)*7);
+  return {start:dkey(dn(s)),day:DAYS[wd],date:s,week:Math.floor((TD-dn(s))/7)+1};
+}
+function calcStart(){
+  const p=PLANS.find(x=>x.id===vp),c=planStart(p,$("ps-d").value),a=runOf(activeId());
+  $("ps-ok").disabled=!c||!!c.err;
+  $("ps-c").hidden=!c||!!c.err;$("ps-s").textContent=c?.date?c.date.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"long",year:"numeric"}).replace(/^./,x=>x.toUpperCase()):"";
+  const w=[c?.err,c?.week>1?`Tu commencerais en semaine ${c.week}.`:"",c&&!c.err&&!isOver(a)?planOf(a).name+" sera archivé, avec tes saisies.":""].filter(Boolean);
+  $("ps-w").hidden=!w.length;$("ps-w").textContent=w.join(" ");
+}
+if(!RO){
+  $("plans-in").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.plan)openPlan(b.dataset.plan);
+    else if(b.dataset.run)openRun(b.dataset.run,"plan");
+    else if(b.id==="p-back"){vp&&history.state?.p&&history.state.n?history.back():openPlan(null)}
+    else if(b.id==="p-view")openRun("plan:"+vp,"plan");
+    else if(b.id==="p-start"){
+      const p=PLANS.find(x=>x.id===vp),last=p.weeks[p.weeks.length-1],mon=addD(today,(8-(today.getDay()||7))%7||7);
+      $("ps-t").textContent="Démarrer : "+p.name;
+      $("ps-d").min=dkey(TD+1);$("ps-d").value=dkey(dn(mon)+(p.weeks.length-1)*7+DAYS.indexOf(last.raceDay||"sun"));
+      calcStart();$("psheet").showModal();
+    }
+  });
+  $("ps-d").addEventListener("input",calcStart);
+  $("ps-form").addEventListener("submit",e=>{
+    e.preventDefault();const p=PLANS.find(x=>x.id===vp),c=planStart(p,$("ps-d").value);if(!c||c.err)return;
+    $("psheet").close();startRun(p.id,c.start,c.day);
+  });
+  $("ps-no").addEventListener("click",()=>$("psheet").close());
+  $("psheet").addEventListener("click",e=>{if(e.target===$("psheet"))$("psheet").close()});
+  $("rb-go").addEventListener("click",()=>openRun(activeId(),view));
+  $("rb-re").addEventListener("click",()=>resumeRun(vr));
 }
 
 // Événements : semaine
@@ -925,8 +1075,7 @@ if(!RO){
   $("sh-head").addEventListener("touchend",e=>{if(sy!==null&&e.changedTouches[0].clientY-sy>50)closeSheet();sy=null},{passive:true});
 }
 // Poids : weights["2026-12-28"] = 72.4, une valeur par jour. Les jours sont comptés en numéros (dn) pour éviter les changements d'heure.
-const dn=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY),dnDate=n=>{const d=new Date(n*DAY);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
-const dkey=n=>new Date(n*DAY).toISOString().slice(0,10),TD=dn(today);
+const dkey=n=>new Date(n*DAY).toISOString().slice(0,10);
 const fmtKg=x=>x.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmtDelta=x=>{const r=Math.round(x*10)/10;return (r>0?"+":r<0?"−":"")+fmtKg(Math.abs(r))+" kg"};
 let calM=new Date(today.getFullYear(),today.getMonth(),1),wRange=30,wDay=null,wPts=[];
@@ -1043,18 +1192,18 @@ function drawChart(){
     if(p.from>1)el("line",{x1:x0,x2:x0,y1:8,y2:B,class:"c-sep"});
     el("text",{x:x0+4,y:22,class:"c-phase"},p.name.toUpperCase());
   });
-  const raceMin={"Verneuil 30 km":210,"74 km":540};
   W.forEach((w,i)=>{
     const x=L+i*bw+2,wd=bw-4,s=effSlot(w,i,longSrc(w));
     let m=s.long??s.ef??75,cls={C:"c-load",A:"c-lightw",T:"c-taper",Rc:"c-lightw"}[w.t];
     if(w.t==="R"){
-      m=raceMin[w.race];cls="c-race";
+      m=w.raceMin;cls="c-race";
       const nb=W[i+1]?.r||0; // au-dessus de la barre suivante si elle est plus haute
-      el("text",{x:x+wd/2,y:y(Math.max(m,nb))-6,"text-anchor":w.final?"end":"middle",class:"c-racelbl"},w.race.replace("Verneuil ",""));
+      el("text",{x:x+wd/2,y:y(Math.max(m,nb))-6,"text-anchor":w.final?"end":"middle",class:"c-racelbl"},w.short||w.race);
     }
     el("rect",{x,y:y(m),width:wd,height:B-y(m),rx:1.5,class:cls+" c-bar"}).addEventListener("click",()=>goWeek(i));
   });
-  PHASES.forEach(p=>{const d=monday(p.from-1);el("text",{x:L+(p.from-1)*bw,y:B+20,class:"c-axis"},"S"+p.from);el("text",{x:L+(p.from-1)*bw,y:B+39,class:"c-axis"},fmtD(d))});
+  PHASES.forEach(p=>{const d=monday(p.from-1);el("text",{x:L+(p.from-1)*bw,y:B+20,class:"c-axis"},"S"+p.from);el("text",{x:L+(p.from-1)*bw,y:B+39,class:"c-axis"},PREVIEW?"":fmtD(d))});
+  svg.setAttribute("aria-label","Durée de la sortie longue sur "+W.length+" semaines");
 }
 
 // Copie des saisies sur GitHub : un fichier dans une branche à part (l'app n'est pas republiée à chaque envoi).
@@ -1136,11 +1285,11 @@ if(!RO){
   $("sy-stop").addEventListener("click",()=>sync.disconnect());
   $("sy-new").addEventListener("click",()=>{sync.disconnect();$("sy-t").focus()});
 }
-function redraw(){renderWeek();drawChart();renderDone();renderWeight()}
+function redraw(){renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
-  apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0)});redraw();
+  apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
 addEventListener("online",()=>sync.run());

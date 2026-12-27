@@ -1,7 +1,7 @@
 {
-  "name": "Prépa Trail 74 km 2027",
-  "short_name": "Prépa 74",
-  "description": "Plan d'entraînement de 27 semaines vers le trail de 74 km du 4 juillet 2027.",
+  "name": "On Track",
+  "short_name": "On Track",
+  "description": "Plans d'entraînement running et trail.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",

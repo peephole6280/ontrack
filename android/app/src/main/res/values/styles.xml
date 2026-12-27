@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fond">#f3f5f2</color>
-    <color name="pin">#2f6b4f</color>
+    <color name="pin">#1b3f30</color>
     <bool name="clair">true</bool>
     <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>

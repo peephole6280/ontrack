@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="Trail 74"
+        android:label="On Track"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/App"
         android:allowBackup="true"
