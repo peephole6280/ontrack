@@ -1,6 +1,6 @@
 // Hors ligne : la page et ses fichiers sont gardés en cache.
 // La page est d'abord demandée au réseau pour recevoir les mises à jour du plan, puis lue en cache sans réseau.
-const VERSION = "prepa74-v78";
+const VERSION = "prepa74-v79";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -25,7 +25,11 @@ self.addEventListener("fetch", e => {
     if (url.pathname.includes("/lecture/")) return; // ancienne page en lecture seule, supprimée : ne pas garder son erreur 404 à la place de l'app
     e.respondWith(
       fetch(req, { cache: "no-store" })
-        .then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put("./index.html", copy)); return res; })
+        .then(res => {
+          // Adresse disparue ou site en panne : garder et montrer la dernière page valable, jamais l'erreur
+          if (!res.ok) return caches.match("./index.html").then(hit => hit || res);
+          const copy = res.clone(); caches.open(VERSION).then(c => c.put("./index.html", copy)); return res;
+        })
         .catch(() => caches.match("./index.html"))
     );
     return;
