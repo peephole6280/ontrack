@@ -392,35 +392,37 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
     if(m==="POST"){b.forEach(x=>P.ev.push({...x,id:++P.eid}));return R(200)}
     if(/bulk-delete/.test(u)){P.ev=P.ev.filter(e=>!b.some(x=>x.id===e.id));return R(200)}
     Object.assign(P.ev.find(e=>e.id==u.split("/").pop()),b);return R(200)}`;n(FI);
-  const run=async()=>{log=[];await n("icuRun(true)")},mine=()=>ev.filter(e=>e.external_id),W7=()=>n("JSON.stringify(icuWant().map(x=>[x.id,x.day,x.name]).sort())"),E7=()=>J(mine().map(e=>[e.external_id,e.start_date_local.slice(0,10),e.name]).sort()),btn=()=>n("$('wk-send').textContent"),press=async()=>{log=[];n("$('wk-send').click()");await wait(250)};
+  const run=async()=>{log=[];await n("icuRun(true)")},mine=()=>ev.filter(e=>e.external_id),W7=()=>n("JSON.stringify(icuWant().map(x=>[x.id,x.day,x.name]).sort())"),E7=()=>J(mine().map(e=>[e.external_id,e.start_date_local.slice(0,10),e.name]).sort()),btn=()=>n("$('wk-send').disabled?'envoi':$('wk-send').classList.contains('ok')?'vert':'rouge'"),press=async()=>{log=[];n("$('wk-send').click()");await wait(250)};
   await run();ok("intervals : rien sans clé",!log.length&&!mine().length);
   n("prefs.pace={'10k':285,Semi:300,Marathon:320};runs.base={...runOf('base'),start:dkey(TD+7-(new Date(TD*864e5).getUTCDay()+6)%7)};use('base');vw=home;commit();show('plan');show('week')"); // plan qui commence lundi prochain : toute la semaine est à venir
-  ok("bouton : en haut à droite de la semaine en cours",btn()==="→ Garmin"&&!n("$('wk-send').hidden")&&n("$('wk-send').getBoundingClientRect().right>300&&$('wk-send').getBoundingClientRect().top<40"));
+  ok("bouton : en haut à droite de la semaine en cours",btn()==="rouge"&&!n("$('wk-send').hidden")&&n("$('wk-send').getBoundingClientRect().right>300&&$('wk-send').getBoundingClientRect().top<40"));
   n("goWeek(3)");ok("bouton : absent des autres semaines",n("$('wk-send').hidden"));n("show('week')");
   await press();ok("bouton : sans clé, ouvre la connexion",n("view")==="icu"&&!log.length);
   n("$('ic-k').value=' cle ';$('ic-form').requestSubmit()");await wait(200);
   ok("intervals : clé vérifiée, rien n'est envoyé",!log.length&&!mine().length&&n("$('ic-tag').textContent")==="Connecté",log);
   n("show('week')");await press();
-  ok("bouton : toute la semaine est envoyée, au bon jour",mine().length>=6&&E7()===W7()&&btn()==="Envoyé ✓",[E7(),W7(),n("icuErr")]);
+  ok("bouton : toute la semaine est envoyée, au bon jour",mine().length>=6&&E7()===W7()&&btn()==="vert",[E7(),W7(),n("icuErr")]);
   ok("intervals : clé jamais dans les saisies ni la page",!/"cle"|prepa74-intervals/.test(n("JSON.stringify(state())"))&&n("$('ic-k').value")===""&&!Object.values(n("K")).includes("prepa74-intervals"));
-  await wait(3100);ok("bouton : redevient cliquable",btn()==="→ Garmin"&&!n("$('wk-send').disabled"),btn());
-  const n0=mine().length;await press();ok("bouton : chaque clic renvoie tout, sans doublon",log.length===n0&&log.every(x=>/^PUT/.test(x))&&mine().length===n0&&btn()==="Envoyé ✓",log);await wait(3100);
+  ok("bouton : vert et toujours cliquable",btn()==="vert"&&!n("$('wk-send').disabled"),btn());
+  const n0=mine().length;await press();ok("bouton : chaque clic renvoie tout, sans doublon",log.length===n0&&log.every(x=>/^PUT/.test(x))&&mine().length===n0&&btn()==="vert",log);
   n("vw=home;swapDays(layout(vw).indexOf('mon'),layout(vw).indexOf('wed'))");log=[];await wait(3000);
-  ok("manuel : un changement n'envoie rien",!log.length&&btn()==="→ Garmin",[log,btn()]);
-  const n1=mine().length;await press();ok("bouton : séance déplacée au nouveau jour, sans doublon",log.length>0&&E7()===W7()&&mine().length===n1&&!log.some(x=>/^POST|delete/.test(x))&&btn()==="Envoyé ✓",[log,E7(),W7()]);
+  ok("manuel : un changement n'envoie rien, le bouton passe au rouge",!log.length&&btn()==="rouge",[log,btn()]);
+  const n1=mine().length;await press();ok("bouton : séance déplacée au nouveau jour, sans doublon",log.length>0&&E7()===W7()&&mine().length===n1&&!log.some(x=>/^POST|delete/.test(x))&&btn()==="vert",[log,E7(),W7()]);
   n("prefs.pace={...prefs.pace,Semi:310};commit()");await press();ok("bouton : allure changée, fractionné mis à jour",mine().some(e=>/5:05-5:15\/km Pace/.test(e.description)),log);
   n("prefs.pace={};commit()");await press();ok("intervals : sans allure, le fractionné part sans cible et sans message",mine().some(e=>/All\. Semi/.test(e.name)&&!/Pace/.test(e.description))&&n("icuErr")===""&&n("$('ic-tag').textContent")==="Connecté");
   n("done={0:{thu:1}};mods={0:{thu:33}};commit()");await press();ok("intervals : séance validée laissée telle quelle",log.length>0&&!log.includes("PUT vents/"+mine().find(e=>e.name==="EF 1 h 15").id)&&mine().some(e=>e.name==="EF 1 h 15"),log);
-  n("done={};mods={};swaps={};tt={0:['mon']};commit()");await press();ok("bouton : séance retirée du plan, retirée du calendrier",mine().length<n1&&E7()===W7()&&btn()==="Envoyé ✓",[E7(),W7()]);
+  n("done={};mods={};swaps={};tt={0:['mon']};commit()");await press();ok("bouton : séance retirée du plan, retirée du calendrier",mine().length<n1&&E7()===W7()&&btn()==="vert",[E7(),W7()]);
   ev.push({id:900,external_id:"ontrack-base-1-tue",category:"WORKOUT",start_date_local:n("dkey(dn(monday(0))+8)")+"T00:00:00",name:"suivante"});n("tt={};commit()");await press();ok("intervals : autre semaine non touchée",ev.some(e=>e.id===900)&&mine().length===n1+1);
-  n("tt={0:['mon']};commit()");im="net";await press();ok("bouton : hors ligne",btn()==="Hors ligne");
-  im="500";await press();ok("bouton : panne signalée",btn()==="Erreur"&&/erreur 500/.test(n("$('ic-err').textContent")));
-  im="401";await press();ok("bouton : clé refusée",btn()==="Clé refusée");im="";await press();ok("bouton : clé refusée, on peut en coller une autre",n("view")==="icu"&&!n("$('ic-form').hidden"));
-  n("$('ic-k').value='cle';$('ic-form').requestSubmit()");await wait(200);n("show('week')");await press();ok("intervals : reprise",btn()==="Envoyé ✓",n("icuErr"));
+  n("tt={0:['mon']};commit()");im="net";await press();ok("bouton : hors ligne",btn()==="rouge");
+  im="500";await press();ok("bouton : panne signalée",btn()==="rouge"&&/erreur 500/.test(n("$('ic-err').textContent")));
+  im="401";await press();ok("bouton : clé refusée",btn()==="rouge");im="";await press();ok("bouton : clé refusée, on peut en coller une autre",n("view")==="icu"&&!n("$('ic-form').hidden"));
+  n("$('ic-k').value='cle';$('ic-form').requestSubmit()");await wait(200);n("show('week')");await press();ok("intervals : reprise",btn()==="vert",n("icuErr"));
   // état laissé par l'ancienne version, qui envoyait toute seule
   n("localStorage.setItem('prepa74-intervals',JSON.stringify({key:'cle',at:1,n:6,sent:Object.fromEntries(icuWant().map(x=>[x.id,JSON.stringify(icuBody(x))]))}))");
-  log=[];n=await app("new.html");n(FI);n("sync.run=()=>{}");await wait(3000);ok("manuel : ouvrir l'appli n'envoie rien et le bouton attend un clic",!log.length&&btn()==="→ Garmin",[log,btn()]);
-  await press();ok("manuel : le clic envoie",log.length>0&&btn()==="Envoyé ✓",[log,btn()]);
+  log=[];n=await app("new.html");n(FI);n("sync.run=()=>{}");await wait(3000);ok("manuel : ouvrir l'appli n'envoie rien et le bouton attend un clic",!log.length&&btn()==="rouge",[log,btn()]);
+  await press();ok("manuel : le clic envoie",log.length>0&&btn()==="vert",[log,btn()]);
+  n=await app("new.html");n(FI);n("sync.run=()=>{}");ok("bouton : le vert est gardé à la réouverture",btn()==="vert",btn());
+  n("prefs.gap=9;prefs.pace={Semi:300};commit()");ok("bouton : rouge si une allure change",btn()==="rouge");n("prefs.pace={};commit()");ok("bouton : vert si on revient en arrière",btn()==="vert");
   ok("intervals : ta séance personnelle n'a pas bougé",ev.some(e=>e.id===1&&e.name==="perso"&&!e.external_id));
   ok("intervals : plus de message d'allure",!/À compléter|Renseigne ton allure|Règle l'allure/.test(n("document.documentElement.innerHTML")));
   n("$('ic-stop').click()");ok("intervals : déconnexion",ls("prepa74-intervals")===null&&n("$('ic-tag').textContent")==="Non connecté");localStorage.clear();

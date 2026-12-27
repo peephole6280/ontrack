@@ -20,7 +20,7 @@
 :root{
   --bg:#f3f5f2; --surface:#ffffff; --ink:#1b2420; --muted:#5d6b64; --line:#d8ded9;
   --pine:#2f6b4f; --pine-soft:#e2eee7; --light:#e9edf3; --light-ink:#45607f;
-  --race:#d9541e; --race-soft:#fbe6dc; --taper:#7a5ea8; --taper-soft:#eee8f6; --bike:#2a6690; --bike-soft:#e1edf6; --core:#14766f; --core-soft:#ddf0ee;
+  --ko:#b3261e; --ko-soft:#fbe9e7; --race:#d9541e; --race-soft:#fbe6dc; --taper:#7a5ea8; --taper-soft:#eee8f6; --bike:#2a6690; --bike-soft:#e1edf6; --core:#14766f; --core-soft:#ddf0ee;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -29,11 +29,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111614; --surface:#18201c; --ink:#e4ebe6; --muted:#97a69e; --line:#2c3732;
   --pine:#6fbf95; --pine-soft:#1f3329; --light:#1d2530; --light-ink:#9db6d3;
-  --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}}
+  --ko:#ff8a7a; --ko-soft:#3a1a17; --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111614; --surface:#18201c; --ink:#e4ebe6; --muted:#97a69e; --line:#2c3732;
   --pine:#6fbf95; --pine-soft:#1f3329; --light:#1d2530; --light-ink:#9db6d3;
-  --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}
+  --ko:#ff8a7a; --ko-soft:#3a1a17; --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}
 
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
@@ -65,10 +65,11 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wk-title{text-align:center;display:grid;gap:2px;min-width:0}
 .wk-title h1{font-size:2rem}
 .mine .nav-btn{display:none}
-#wk-send{position:absolute;right:0;top:14px;min-height:44px;padding:0 14px;font-size:1.05rem;background:var(--surface);z-index:1}
-#wk-send.ok{background:var(--pine-soft)}
-#wk-send.bad{color:var(--race);border-color:var(--race)}
-.mine .top-row{padding-right:132px}
+#wk-send{position:absolute;right:0;top:14px;width:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:10px;color:var(--ko);background:var(--ko-soft);border:1.5px solid;z-index:1}
+#wk-send[hidden]{display:none}
+#wk-send.ok{color:var(--pine);background:var(--pine-soft)}
+#wk-send:disabled{opacity:.45}
+.mine .top-row{padding-right:64px}
 .mine .top-row{display:block}
 .mine .wk-title{text-align:left}
 .mine .top-meta{justify-content:flex-start}
@@ -479,7 +480,7 @@ button.set-r{cursor:pointer}
 <section id="v-week" class="view mine" aria-label="Semaine">
   <button type="button" class="p-back" id="wk-back" hidden></button>
   <header class="top">
-    <button type="button" class="btn" id="wk-send" hidden></button>
+    <button type="button" class="btn" id="wk-send" hidden><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.2 6.6 9 2.5h6l.8 4.1M8.2 17.4 9 21.5h6l.8-4.1"/><circle cx="12" cy="12" r="6.6"/><path d="M12 15V9.2M9.5 11.6 12 9.1l2.5 2.5"/></svg></button>
     <div class="top-row">
       <button type="button" class="nav-btn" id="prev" aria-label="Semaine précédente">‹</button>
       <div class="wk-title"><span class="eyebrow" id="wk-phase"></span><h1 id="wk-name"></h1><span class="wk-dates" id="wk-dates"></span></div>
@@ -2029,7 +2030,7 @@ function GitSync({repo,branch,file,store:SK,getLocal,merge,same,onRemote,onStatu
 }
 
 const IK="prepa74-intervals";
-let icu={},icuErr="",icuBusy=false,icuOk=0;
+let icu={},icuErr="",icuBusy=false;
 if(!RO)try{icu=JSON.parse(localStorage.getItem(IK))||{}}catch(e){}
 const sync=RO?{run(){},schedule(){}}:GitSync({
   repo:REPO,branch:"donnees",file:"donnees.json",store:"prepa74-github",
@@ -2111,6 +2112,8 @@ function icuWant(){
     return layout(i).flatMap((src,k)=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})):[])});
 }
 const icuBody=x=>({category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})});
+// Vert si chaque séance à venir est partie telle quelle au dernier appui, et si aucune séance envoyée pour un jour à venir n'a été retirée. « by » : envoyé par un appui.
+const icuSame=()=>{const w=icuWant(),by=icu.by;return !!by&&w.every(x=>x.done||by[x.id]===JSON.stringify(icuBody(x)))&&Object.entries(by).every(([k,h])=>w.some(x=>x.id===k)||JSON.parse(h).start_date_local.slice(0,10)<dkey(TD))};
 async function icuCall(path,method="GET",body){
   const r=await fetch(ICU+path,{method,cache:"no-store",headers:{Authorization:"Basic "+btoa("API_KEY:"+icu.key),...(body?{"Content-Type":"application/json"}:{})},body:body&&JSON.stringify(body)});
   if(!r.ok)throw {http:r.status};
@@ -2136,8 +2139,7 @@ async function icuRun(send){
       }
       if(add.length)await icuCall("/events/bulk","POST",add);
       if(del.length)await icuCall("/events/bulk-delete","PUT",del);
-      if(icu.key===key)icu={key,at:Date.now()};
-      clearTimeout(icuOk);icuOk=setTimeout(()=>{icuOk=0;renderSend()},3000);
+      if(icu.key===key)icu={key,at:Date.now(),by:Object.fromEntries(want.filter(x=>!x.done).map(x=>[x.id,JSON.stringify(icuBody(x))]))};
     }else if(icu.key===key)delete icu.ko;
     icuSave();
   }catch(e){
@@ -2150,10 +2152,9 @@ async function icuRun(send){
 function renderSend(){
   if(RO)return;const b=$("wk-send");
   b.hidden=view!=="week"||LOCK||!icuWant().length;if(b.hidden)return;
-  const ok=!!icuOk&&!icuBusy&&!icuErr,bad=!icuBusy&&(!!icuErr||!!icu.ko);
-  b.textContent=icuBusy?"Envoi…":icu.ko?"Clé refusée":icuErr==="Hors ligne."?"Hors ligne":icuErr?"Erreur":ok?"Envoyé ✓":"→ Garmin";
-  b.setAttribute("aria-label",icuBusy||bad||ok?b.textContent:"Envoyer les séances de la semaine à Garmin");
-  b.className="btn"+(ok?" ok":bad?" bad":"");b.disabled=icuBusy;
+  const ok=!!icu.key&&!icu.ko&&!icuErr&&icuSame();
+  b.classList.toggle("ok",ok);b.disabled=icuBusy;
+  b.setAttribute("aria-label",icuBusy?"Envoi en cours":(ok?"Séances envoyées à Garmin":"Séances à envoyer à Garmin")+". Toucher pour envoyer");
 }
 function renderIcu(){
   if(RO)return;const on=!!icu.key,d=new Date(icu.at||0),bad=on&&(!!icuErr||!!icu.ko),t=!on?"Non connecté":icuBusy?"En cours":icuErr==="Hors ligne."?"Hors ligne":bad?"Erreur":"Connecté";
