@@ -379,10 +379,14 @@ const rday=w=>w.t==="R"?(w.raceDay||"sat"):null;
 const DAY=864e5;
 const fmtH=m=>{const h=Math.floor(m/60),mm=m%60;return h?h+" h"+(mm?" "+String(mm).padStart(2,"0"):""):mm+" min"};
 const fmtD=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
+// Même date, avec l'année quand ce n'est pas l'année en cours. fmtR : période, l'année n'est répétée que si elle change.
+const yr=d=>d.getFullYear()===new Date().getFullYear()?"":" "+d.getFullYear();
+const fmtY=d=>fmtD(d)+yr(d);
+const fmtR=(a,b)=>a.getFullYear()===b.getFullYear()?fmtD(a)+" → "+fmtY(b):`${fmtD(a)} ${a.getFullYear()} → ${fmtD(b)} ${b.getFullYear()}`;
 const dn=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY),dnDate=n=>{const d=new Date(n*DAY);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
 const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n); // en jours de calendrier : le changement d'heure ne décale rien
 const monday=i=>addD(START,i*7);
-const span=i=>PREVIEW?"":fmtD(monday(i))+" → "+fmtD(addD(monday(i),6));
+const span=i=>PREVIEW?"":fmtR(monday(i),addD(monday(i),6));
 const longSrc=w=>w.longDay||"sat";
 const minsOf=t=>{const h=/(\d+) h(?: (\d+))?/.exec(t);if(h)return +h[1]*60+(+h[2]||0);const m=/(\d+)'/.exec(t);return m?+m[1]:null};
 const $=id=>document.getElementById(id);
@@ -826,7 +830,7 @@ function renderPlans(){
     box.innerHTML=`<div class="page-h"><h1>Plans</h1></div>`+list.map(p=>{
       const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=runsOf(p.id).filter(id=>id!==act||isOver(runOf(id))).length;
       const sub=`${TYPE[p.type]} · ${p.weeks.length} semaines${on?"":" · "+(n?"réalisé "+n+" fois":"jamais réalisé")}`;
-      const more=on?peek(act,()=>{const t=total();return bar(t)+`<span class="p-l">${cur<0?"Début le "+fmtD(START):`<b>Semaine ${home+1}</b> · ${t.done} séance${pl(t.done)} sur ${t.total}`}</span>`}):"";
+      const more=on?peek(act,()=>{const t=total();return bar(t)+`<span class="p-l">${cur<0?"Début le "+fmtY(START):`<b>Semaine ${home+1}</b> · ${t.done} séance${pl(t.done)} sur ${t.total}`}</span>`}):"";
       return `<button type="button" class="p-c${on?" on":""}" data-plan="${p.id}"><span class="p-h"><b class="p-n">${p.name}</b>${on?'<span class="p-t">En cours</span>':'<span class="p-chev" aria-hidden="true">›</span>'}</span><span class="p-l">${sub}</span>${more}</button>`;
     }).join("");
     return;
@@ -1008,11 +1012,11 @@ function weightList(){
 function renderWeight(){
   if(RO)return;
   const l=weightList(),last=l.at(-1),has=weights[dkey(TD)]!=null;
-  const day=n=>n===TD?"Aujourd'hui":n===TD-1?"Hier":fmtD(dnDate(n));
+  const day=n=>n===TD?"Aujourd'hui":n===TD-1?"Hier":fmtY(dnDate(n));
   let sums="";
   if(l.length>1){
     const ref=[...l].reverse().find(p=>p.n<=last.n-30)||l[0];
-    sums=`<div class="sums"><span>Moyenne 7 jours<b>${fmtKg(last.avg)} kg</b></span><span>Depuis le ${fmtD(dnDate(ref.n))}<b>${fmtDelta(last.avg-ref.avg)}</b></span></div>`;
+    sums=`<div class="sums"><span>Moyenne 7 jours<b>${fmtKg(last.avg)} kg</b></span><span>Depuis le ${fmtY(dnDate(ref.n))}<b>${fmtDelta(last.avg-ref.avg)}</b></span></div>`;
   }
   $("w-now").innerHTML=(last?`<p><span>${day(last.n)}</span><b>${fmtKg(last.v)} kg</b></p>`:"")+
     `<button type="button" class="${has?"btn":"go"}" id="w-add"${has?' style="min-height:48px;font-size:1.1rem"':""}>${has?"Modifier":"Saisir mon poids du jour"}</button>`+sums;
@@ -1043,27 +1047,27 @@ function drawWeight(l){
   const st=[.5,1,2,5,10,20].find(x=>(hi-lo)/x<=5)||50;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
   const L=42,R=w-10,T=12,B=H-30,x=n=>L+(n-n0)/(TD-n0)*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
   for(let v=lo;v<=hi+1e-6;v+=st){el("line",{x1:L,x2:R,y1:y(v),y2:y(v),class:"c-grid"});el("text",{x:L-8,y:y(v)+5,"text-anchor":"end",class:"c-axis"},v.toLocaleString("fr-FR",{minimumFractionDigits:st<1?1:0}))}
-  [n0,Math.round((n0+TD)/2),TD].forEach((n,k)=>el("text",{x:x(n),y:H-6,"text-anchor":["start","middle","end"][k],class:"c-axis"},fmtD(dnDate(n))));
+  [n0,Math.round((n0+TD)/2),TD].forEach((n,k)=>el("text",{x:x(n),y:H-6,"text-anchor":["start","middle","end"][k],class:"c-axis"},fmtY(dnDate(n))));
   p.forEach(q=>el("circle",{cx:x(q.n),cy:y(q.v),r:p.length>60?2.5:4,class:"w-dot"}));
   // Pas de trait à travers un trou de plus d'une semaine
   el("path",{class:"w-line",d:p.map((q,k)=>(k&&q.n-p[k-1].n<=7?"L":"M")+x(q.n).toFixed(1)+" "+y(q.avg).toFixed(1)).join("")});
   const e=p.at(-1);if(e)el("circle",{cx:x(e.n),cy:y(e.avg),r:5,class:"w-end"});
   wPts=p.map(q=>({...q,x:x(q.n)}));
   const cross=el("line",{y1:T,y2:B,class:"w-cross",visibility:"hidden"});svg.cross=cross;
-  svg.setAttribute("aria-label",`Poids du ${fmtD(dnDate(n0))} au ${fmtD(today)} ; chaque valeur est dans le calendrier ci-dessous`);
+  svg.setAttribute("aria-label",`Poids du ${fmtY(dnDate(n0))} au ${fmtD(today)} ; chaque valeur est dans le calendrier ci-dessous`);
   $("w-rg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===wRange));
 }
 function pointWeight(cx){
   const svg=$("w-svg"),t=$("w-tip"),b=svg.getBoundingClientRect(),px=cx-b.left;if(!wPts.length)return;
   const q=wPts.reduce((a,c)=>Math.abs(c.x-px)<Math.abs(a.x-px)?c:a);
   svg.cross.setAttribute("x1",q.x);svg.cross.setAttribute("x2",q.x);svg.cross.setAttribute("visibility","visible");
-  t.innerHTML=`<span>${fmtD(dnDate(q.n))}</span><b>${fmtKg(q.v)} kg</b><span>moy. ${fmtKg(q.avg)}</span>`;t.hidden=false;
+  t.innerHTML=`<span>${fmtY(dnDate(q.n))}</span><b>${fmtKg(q.v)} kg</b><span>moy. ${fmtKg(q.avg)}</span>`;t.hidden=false;
   t.style.left=(q.x>b.width/2?q.x-t.offsetWidth-10:q.x+10)+"px";
 }
 function openWeight(n){
   const l=weightList(),v=weights[dkey(n)],near=[...l].reverse().find(p=>p.n<=n)||l[0],kg=Math.round((v??near?.v??70)*10);
   wDay=n;
-  $("ws-t").textContent=n===TD?"Aujourd'hui":dnDate(n).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase());
+  $("ws-t").textContent=n===TD?"Aujourd'hui":dnDate(n).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())+yr(dnDate(n));
   $("ws-del").hidden=v==null;
   $("wsheet").showModal();
   colSet($("w-kg"),Math.floor(kg/10)-30);colSet($("w-hg"),kg%10);
@@ -1135,7 +1139,7 @@ const sync=RO?{run(){},schedule(){}}:GitSync({
   onStatus:renderSync
 });
 function renderSync({state,msg}){
-  const at=sync.last(),d=new Date(at),when=at?(dn(d)===TD?"aujourd'hui":fmtD(d))+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+  const at=sync.last(),d=new Date(at),when=at?(dn(d)===TD?"aujourd'hui":fmtY(d))+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
   const on=state!=="off",bad=state==="error";
   $("sy-tag").textContent={off:"Non connecté",ok:"À jour",net:"Hors ligne",error:"Erreur"}[state];
   $("sy-tag").className="sy-tag "+state;

@@ -117,6 +117,8 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("resumeRun('base')");
   ok("reprise de l'ancienne réalisation",n("JSON.stringify([done,tt,mods,swaps])")===base&&!n("LOCK")&&n("activeId()")==="base"&&JSON.parse(ls("prepa74-realisations-v1")).data[run].done[0].thu[1]===9);
 
+  const an=new Date().getFullYear(),dt=(y,m,d)=>`new Date(${y},${m},${d})`;
+  ok("année affichée hors année en cours",n(`[fmtR(${dt(an,2,1)},${dt(an,2,7)}),fmtR(${dt(an-1,2,1)},${dt(an-1,2,7)}),fmtR(${dt(an,11,28)},${dt(an+1,0,3)}),fmtY(${dt(an-1,11,29)})].join("|")`)===`1 mars → 7 mars|1 mars → 7 mars ${an-1}|28 déc. ${an} → 3 janv. ${an+1}|29 déc. ${an-1}`);
   // Menu Plans au doigt, avec le bouton retour
   const at=()=>n("[view,vp,vr].join()"),back=async()=>{n("goBack()");await wait(120)};
   n("show('week');show('plans');document.querySelector('[data-plan]').click()");const p1=at();
@@ -131,7 +133,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
 
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
-  localStorage.clear();o=await app("old.html");const A=JSON.parse(o(dump));localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump));
+  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
 
