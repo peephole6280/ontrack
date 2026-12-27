@@ -168,6 +168,20 @@ button.set-r{cursor:pointer}
 .set-add{justify-content:center;color:var(--bike)}
 .set-off{opacity:.45}
 .set-r[hidden]{display:none}
+.set-r .u{color:var(--muted);font-size:1.05rem}
+.al b{min-width:78px;font-variant-numeric:tabular-nums}
+.al b.no{color:var(--muted)}
+.al b.ro{color:var(--muted);margin-right:48px}
+.al .set-h small{font-size:1.05rem;font-weight:500;color:var(--muted);font-family:var(--f-body,inherit)}
+.al .q{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.stp{display:grid;gap:7px;margin:14px 0 4px;padding-top:14px;border-top:1px solid var(--line);font-size:1.1rem;font-weight:600}
+.stp p{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:0 12px;margin:0;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.stp p b{font-family:var(--f-display);font-size:1.3rem;white-space:nowrap}
+.stp p i{font-style:normal;color:var(--muted);font-size:1rem}
+.stp p.v{background:var(--pine-soft);border-color:var(--pine)}
+.stp div{display:grid;gap:7px;border-left:4px solid var(--pine);padding-left:10px}
+.stp div>span{color:var(--pine);font-weight:700}
+.day.done .stp p.v{background:var(--surface)}
 #rem-r{border-top:1px solid var(--line)}
 .tog{width:58px;height:34px;border-radius:17px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .tog:after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
@@ -532,6 +546,7 @@ button.set-r{cursor:pointer}
 <section id="v-set" class="view" aria-label="Réglages" hidden>
   <div class="page-h"><h1>Réglages</h1></div>
   <div class="fo">
+    <details class="fold" id="f-al"><summary>Allures</summary><div class="al" id="set-al"></div></details>
     <details class="fold" id="f-notif"><summary>Notifications</summary><div>
       <div id="set-kg" hidden><h2 class="set-h">Poids</h2>
         <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel du poids"></button></div>
@@ -542,8 +557,27 @@ button.set-r{cursor:pointer}
       </div>
       <h2 class="set-h">Hydratation</h2><div id="set-eau"></div>
     </div></details>
-    <details class="fold" id="f-conn"><summary>Connexion</summary><div><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div></details>
+    <details class="fold" id="f-conn"><summary>Connexion</summary><div><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button><button type="button" class="set-r" id="set-icu">Intervals.icu<span class="dim" id="set-itag"></span></button></div></details>
     <a id="set-apk" href="#" target="_blank" rel="noopener" hidden>Installer l'application 1.6</a>
+  </div>
+</section>
+
+<section id="v-icu" class="view" aria-label="Intervals.icu" hidden>
+  <button type="button" class="p-back" id="ic-back">‹ Réglages</button><div class="page-h"><h1>Intervals.icu</h1></div>
+  <div class="w-box sy">
+    <p class="sy-h"><b>Séances vers Garmin</b><span class="sy-tag" id="ic-tag"></span></p>
+    <p class="sy-err" id="ic-err" role="alert" hidden></p>
+    <form id="ic-form">
+      <label for="ic-k">Clé Intervals.icu</label>
+      <input id="ic-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit" class="go" id="ic-go">Connecter</button>
+      <a href="https://intervals.icu/settings" target="_blank" rel="noopener">Trouver ma clé</a>
+    </form>
+    <div class="sy" id="ic-on" hidden>
+      <p id="ic-when"></p>
+      <button type="button" class="btn" id="ic-re">Actualiser</button>
+      <button type="button" class="link-btn" id="ic-stop">Déconnecter</button>
+    </div>
   </div>
 </section>
 
@@ -651,7 +685,7 @@ const RO=false; // mode lecture seule, plus utilisé
 // Plans : un fichier par plan dans plans/*.json, recopiés ici par build-plans.py. Sans dates : elles viennent de la réalisation.
 // type : "trail" (règles de placement ci-dessous). "running" aura ses propres règles.
 // weeks : t = C charge, A allégée, R course, Rc récupération, T affûtage. ef/r en minutes. longDay : jour de la sortie longue si ce n'est pas le samedi.
-const PLANS=/*PLANS*/[{"id":"trail-74","type":"trail","name":"Trail 74 km","phases":[{"from":1,"to":4,"name":"Vers les 3 h"},{"from":5,"to":12,"name":"Vers les 5 h"},{"from":13,"to":20,"name":"Vers les 6 h"},{"from":21,"to":24,"name":"Verneuil"},{"from":25,"to":27,"name":"Affûtage"}],"goals":[{"week":3,"what":"3 h","note":"Sortie longue · premier palier"},{"week":11,"what":"5 h","note":"Week-end choc · deux footings la veille"},{"week":19,"what":"6 h","note":"Week-end choc · deux footings la veille"},{"week":22,"what":"30 km","place":"Verneuil","note":"Week-end choc · 850 m D+ · 5 sem. avant le 74"},{"week":27,"what":"74 km","note":"Objectif : finir · ≈ 500 m D+"}],"weeks":[{"t":"C","ef":75,"q":"2×12' All. 21k r3'","r":150},{"t":"C","ef":75,"q":"VMA : 2×(8×30\"/30\") r3'","r":135},{"t":"C","ef":80,"q":"5×1 000 m All. 10k r1'30","r":180},{"t":"A","ef":60,"q":"Côtes 5×500 m","r":90},{"t":"C","ef":80,"q":"3×10' All. 21k r3'","r":180},{"t":"C","ef":85,"q":"VMA : 2×(10×30\"/30\") r3'","r":150},{"t":"C","ef":85,"q":"6×1 000 m All. 10k r1'30","r":210},{"t":"A","ef":60,"q":"Côtes 6×500 m","r":90},{"t":"C","ef":85,"q":"3×12' All. 21k r3'","r":240},{"t":"C","ef":90,"q":"VMA : 2×(12×30\"/30\") r3'","r":180},{"t":"C","choc":true,"longDay":"sun","mon":"Vélo 45'","tue":"40' dont 4×3' All. 21k","wed":"EF 45'","thu":"EF 45'","sat":"Footing 45' le matin + 45' le soir","r":300},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 45'","sat":"Sortie 1 h 15 souple"},{"t":"C","ef":90,"q":"2×20' All. 21k r3'","r":210},{"t":"C","ef":95,"q":"VMA : 2×(14×30\"/30\") r3'","r":180},{"t":"C","ef":95,"q":"7×1 000 m All. 10k r1'30","r":270},{"t":"A","ef":60,"q":"Côtes 8×500 m","r":90},{"t":"C","ef":100,"q":"3×15' All. 21k r3'","r":270},{"t":"C","ef":105,"q":"VMA : 2×(16×30\"/30\") r3'","r":180},{"t":"C","choc":true,"longDay":"sun","mon":"Vélo 45'","tue":"40' dont 4×3' All. 21k","wed":"EF 45'","thu":"EF 45'","sat":"Footing 1 h le matin + 45' le soir","r":360},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 45'","sat":"Sortie 1 h 30 souple"},{"t":"C","ef":90,"q":"8×1 000 m All. 10k r1'30","r":150},{"t":"R","race":"Verneuil 30 km","raceDay":"sun","choc":true,"mon":"Vélo 45'","tue":"40' dont 4×3' All. 21k","wed":"EF 45'","thu":"EF 45'","sat":"Fartlek 1 h le matin + footing 45' l'après-midi","raceMin":210,"short":"30 km"},{"t":"C","ef":100,"q":"3×10' All. 21k r3'","r":180,"postRace":true},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 1 h","sat":"Sortie 1 h 30 souple"},{"t":"T","ef":75,"q":"5×1 000 m All. tempo r1'30","r":210},{"t":"T","ef":60,"q":"4×1 000 m All. tempo r1'30","r":90},{"t":"R","race":"74 km","final":true,"raceDay":"sun","mon":"Vélo 45' facile + renfo 15'","tue":"35' dont 3×3' All. 21k","wed":"EF 40'","thu":"EF 30'","sat":"15' décrassage + 4 lignes droites","raceMin":540,"short":"74 km"}]}]/*FIN*/;
+const PLANS=/*PLANS*/[{"id":"trail-74","type":"trail","name":"Trail 74 km","phases":[{"from":1,"to":4,"name":"Vers les 3 h"},{"from":5,"to":12,"name":"Vers les 5 h"},{"from":13,"to":20,"name":"Vers les 6 h"},{"from":21,"to":24,"name":"Verneuil"},{"from":25,"to":27,"name":"Affûtage"}],"goals":[{"week":3,"what":"3 h","note":"Sortie longue · premier palier"},{"week":11,"what":"5 h","note":"Week-end choc · deux footings la veille"},{"week":19,"what":"6 h","note":"Week-end choc · deux footings la veille"},{"week":22,"what":"30 km","place":"Verneuil","note":"Week-end choc · 850 m D+ · 5 sem. avant le 74"},{"week":27,"what":"74 km","note":"Objectif : finir · ≈ 500 m D+"}],"weeks":[{"t":"C","ef":75,"q":"2×12' All. Semi r3'","r":150},{"t":"C","ef":75,"q":"2×(8×30\"/30\") r3'","r":135},{"t":"C","ef":80,"q":"5×1000 All. 10k r1'30","r":180},{"t":"A","ef":60,"q":"5×Côte","r":90},{"t":"C","ef":80,"q":"3×10' All. Semi r3'","r":180},{"t":"C","ef":85,"q":"2×(10×30\"/30\") r3'","r":150},{"t":"C","ef":85,"q":"6×1000 All. 10k r1'30","r":210},{"t":"A","ef":60,"q":"6×Côte","r":90},{"t":"C","ef":85,"q":"3×12' All. Semi r3'","r":240},{"t":"C","ef":90,"q":"2×(12×30\"/30\") r3'","r":180},{"t":"C","choc":true,"longDay":"sun","mon":"Vélo 45'","tue":"40' dont 4×3' All. Semi r2'","wed":"EF 45'","thu":"EF 45'","sat":"Footing 45' le matin + 45' le soir","r":300},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 45'","sat":"Sortie 1 h 15 souple"},{"t":"C","ef":90,"q":"2×20' All. Semi r3'","r":210},{"t":"C","ef":95,"q":"2×(14×30\"/30\") r3'","r":180},{"t":"C","ef":95,"q":"7×1000 All. 10k r1'30","r":270},{"t":"A","ef":60,"q":"8×Côte","r":90},{"t":"C","ef":100,"q":"3×15' All. Semi r3'","r":270},{"t":"C","ef":105,"q":"2×(16×30\"/30\") r3'","r":180},{"t":"C","choc":true,"longDay":"sun","mon":"Vélo 45'","tue":"40' dont 4×3' All. Semi r2'","wed":"EF 45'","thu":"EF 45'","sat":"Footing 1 h le matin + 45' le soir","r":360},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 45'","sat":"Sortie 1 h 30 souple"},{"t":"C","ef":90,"q":"8×1000 All. 10k r1'30","r":150},{"t":"R","race":"Verneuil 30 km","raceDay":"sun","choc":true,"mon":"Vélo 45'","tue":"40' dont 4×3' All. Semi r2'","wed":"EF 45'","thu":"EF 45'","sat":"Fartlek 1 h le matin + footing 45' l'après-midi","raceMin":210,"short":"30 km"},{"t":"C","ef":100,"q":"3×10' All. Semi r3'","r":180,"postRace":true},{"t":"Rc","mon":"Vélo 45' souple + renfo 20'","tue":"Repos","wed":"EF 45'","thu":"EF 1 h","sat":"Sortie 1 h 30 souple"},{"t":"T","ef":75,"q":"5×1000 All. Tempo r1'30","r":210},{"t":"T","ef":60,"q":"4×1000 All. Tempo r1'30","r":90},{"t":"R","race":"74 km","final":true,"raceDay":"sun","mon":"Vélo 45' facile + renfo 15'","tue":"35' dont 3×3' All. Semi r2'","wed":"EF 40'","thu":"EF 30'","sat":"15' décrassage + 4 lignes droites","raceMin":540,"short":"74 km"}]}]/*FIN*/;
 const LBL={C:"Charge",A:"Allégée",R:"Course",Rc:"Récup",T:"Affûtage"};
 const lbl=w=>w.choc?"Week-end choc":LBL[w.t];
 const rday=w=>w.t==="R"?(w.raceDay||"sat"):null;
@@ -698,8 +732,8 @@ function slotInfo(w,src){
   if(/^EF/.test(what)){const m=minsOf(what);return {kind:"EF · endurance",what:fmtH(m),ef:m}}
   if(src==="mon")return {kind:"Vélo + renfo",what};
   if(/décrassage/.test(what))return {kind:"Décrassage",what};
-  if(/Côtes/.test(what))return {kind:"Qualité · côtes",what};
-  if(/^VMA/.test(what))return {kind:"Qualité · VMA",what:what.replace(/^VMA : /,"")};
+  if(/×Côte/.test(what))return {kind:"Qualité · côtes",what};
+  if(/30"\/30"/.test(what))return {kind:"Qualité · VMA",what};
   if(/Fartlek/.test(what))return {kind:"Qualité · fartlek",what};
   if(/dont/.test(what))return {kind:"Activation",what};
   return {kind:"Qualité · fractionné",what};
@@ -899,7 +933,7 @@ function commit(){
   const f=flat(state());
   for(const p of new Set([...Object.keys(f),...Object.keys(seen)]))if(f[p]!==seen[p])stamps[p]=updatedAt;
   seen=f;
-  store();drawChart();renderDone();sync.schedule();
+  store();drawChart();renderDone();sync.schedule();icuSoon();
   sendTele();
 }
 
@@ -910,11 +944,51 @@ const LETTER=["L","M","Me","J","V","S","D"],DAYNAME=["lundi","mardi","mercredi",
 const open=new Set();
 const phaseOf=i=>PHASES.find(p=>i+1>=p.from&&i+1<=p.to);
 
+// Allures de l'utilisateur, en secondes par km. Tempo est toujours au milieu entre Semi et Marathon.
+const PACES=["5k","10k","Semi","Tempo","Marathon","EF"],PACE0={"5k":270,"10k":285,Semi:300,Marathon:320,EF:390};
+const paceOf=n=>{const p=prefs.pace||{};return n==="Tempo"?p.Semi&&p.Marathon?Math.round((p.Semi+p.Marathon)/2):0:p[n]||0},paceGap=()=>prefs.gap??5;
+const fmtPace=s=>(s/60|0)+":"+String(s%60).padStart(2,"0");
+const paceRange=(n,sep)=>{const s=paceOf(n),g=paceGap();return !s?"":g?fmtPace(s-g)+sep+fmtPace(s+g):fmtPace(s)};
+const fmtEff=s=>s<60?s+'"':(s/60|0)+"'"+(s%60?String(s%60).padStart(2,"0"):"");
+// Étapes d'un fractionné, lues dans son nom : répétitions × effort, All. + allure, r + récup. Sans unité, l'effort est en mètres.
+// {l: libellé, s: secondes ou m: mètres, lap: jusqu'au bouton Lap (s = durée estimée), p: allure, k: type Garmin} ou {n: répétitions, of: étapes}
+function effortsOf(q){
+  let m,x;
+  if(m=/^(\d+)×Côte$/.exec(q))x=[{n:+m[1],of:[{l:"Montée",s:150,lap:1,k:"interval"},{l:"Descente",s:180,lap:1,k:"recovery"}]}];
+  else if(m=/^(\d+)×\((\d+)×(\d+)"\/(\d+)"\) r(\d+)'$/.exec(q)){
+    x=[];for(let j=0;j<+m[1];j++){if(j)x.push({l:"Récup",s:m[5]*60,k:"recovery"});x.push({n:+m[2],of:[{l:"Vite",s:+m[3],k:"interval"},{l:"Récup",s:+m[4],k:"recovery"}]})}
+  }else if(m=/(\d+)×(\d+)('?) All\. (\w+) r(\d+)'(\d*)$/.exec(q)){
+    if(!PACES.includes(m[4]))return null;
+    x=[{n:+m[1],of:[{l:"Vite",...(m[3]?{s:m[2]*60}:{m:+m[2]}),p:m[4],k:"interval"},{l:"Récup",s:m[5]*60+ +m[6],k:"recovery"}]}];
+  }else return null;
+  return [{l:"Échauffement",s:900,lap:1,k:"warmup"},...x,{l:"Récupération",s:600,lap:1,k:"cooldown"}];
+}
+function stepList(id){
+  const [i,src]=id.split("-"),s=effSlot(W[i],+i,src),st=s.ef==null&&s.long==null&&effortsOf(s.what);if(!st)return "";
+  const one=x=>x.lap?`<p><span>${x.l}</span><i>jusqu'à Lap</i></p>`:x.k==="interval"?`<p class="v"><span>${x.m||fmtEff(x.s)}</span><b>${x.p?paceRange(x.p," – ")||"–:––":""}</b></p>`:`<p><span>${x.l}</span><b>${fmtEff(x.s)}</b></p>`;
+  return `<section class="stp" aria-label="Étapes">${st.map(x=>x.n?`<div><span>${x.n} fois</span>${x.of.map(one).join("")}</div>`:one(x)).join("")}</section>`;
+}
+// Séance au format d'Intervals.icu. need : allure à régler avant de pouvoir l'envoyer. null : séance qui ne s'envoie pas.
+function workout(i,src){
+  const s=effSlot(W[i],i,src),t=x=>(x>=3600?(x/3600|0)+"h":"")+(x%3600>=60?(x%3600/60|0)+"m":"")+(x%60?x%60+"s":"");
+  if(s.rest||s.race||s.fixed)return null;
+  if(s.ef!=null)return {type:"Run",name:"EF "+fmtH(s.ef),text:`- EF ${t(s.ef*60)} intensity=active`};
+  if(src==="mon"){const m=minsOf(cells(W[i]).mon.split(" + ")[0]);return m?{type:"Ride",indoor:true,name:"Vélo "+fmtH(m),text:`- Vélo ${t(m*60)} intensity=active`}:null}
+  const st=s.long==null&&effortsOf(s.what);if(!st)return null;
+  let need="";
+  const one=x=>{
+    const p=x.p?paceRange(x.p,"-"):"";if(x.p&&!p)need=x.p;
+    return `- ${x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
+  };
+  const text=st.map(x=>x.n?`\n${x.n}x\n${x.of.map(one).join("\n")}\n`:one(x)).join("\n").replace(/\n{3,}/g,"\n\n");
+  return {type:"Run",name:s.what,text,need,paced:/ Pace/.test(text)};
+}
+
 function editor(id,s){
   const isLong=s.long!=null,isEf=s.ef!=null;
   const val=isLong?s.long:isEf?s.ef:60;
   const label=isLong?"Durée de la sortie longue":isEf?"Durée de l'EF":"Remplacer par une EF de";
-  return `<form class="edit"><label for="m-${id}">${label} (minutes)</label><div class="edit-row">
+  return stepList(id)+`<form class="edit"><label for="m-${id}">${label} (minutes)</label><div class="edit-row">
     <input id="m-${id}" name="min" type="number" inputmode="numeric" min="10" max="600" step="5" value="${val}" required>
     <button type="submit" class="btn solid">${isLong||isEf?"Enregistrer":"Passer en EF"}</button>
     ${s.was?'<button type="button" class="link-btn" data-undo>Revenir à la séance prévue</button>':""}</div></form>`;
@@ -1103,13 +1177,14 @@ const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
   document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+(v==="one"?"week":v)});
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","garmin"].includes(v)?"set":v==="one"?from:v)));
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","garmin","icu"].includes(v)?"set":v==="one"?from:v)));
   renderMode();
   if(v==="weight"){renderWeight();foLoad()}
   if(v==="plans")renderPlans();
   if(v==="renfo")renderRenfo();
   if(v==="set")renderSet();
   if(v==="garmin")renderGa();
+  if(v==="icu")renderIcu();
   renderBar();
 }
 function renderMode(){
@@ -1951,6 +2026,9 @@ function GitSync({repo,branch,file,store:SK,getLocal,merge,same,onRemote,onStatu
   };
 }
 
+const IK="prepa74-intervals";
+let icu={},icuErr="",icuBusy=false,icuAgain=false,icuT=0;
+if(!RO)try{icu=JSON.parse(localStorage.getItem(IK))||{}}catch(e){}
 const sync=RO?{run(){},schedule(){}}:GitSync({
   repo:REPO,branch:"donnees",file:"donnees.json",store:"prepa74-github",
   getLocal:state,
@@ -1960,7 +2038,7 @@ const sync=RO?{run(){},schedule(){}}:GitSync({
   onStatus:renderSync
 });
 let syncTag=["Non connecté",false];
-function renderSyncTag(){$("tab-set").classList.toggle("bad",syncTag[1]||gaOn()&&!!ga.ko);$("set-tag").textContent=syncTag[0]+" ›";$("set-tag").classList.toggle("bad",syncTag[1])}
+function renderSyncTag(){$("tab-set").classList.toggle("bad",syncTag[1]||gaOn()&&!!ga.ko||!!icu.key&&!!icuErr);$("set-tag").textContent=syncTag[0]+" ›";$("set-tag").classList.toggle("bad",syncTag[1])}
 function renderSync({state,msg}){
   const at=sync.last(),d=new Date(at),when=at?(dn(d)===TD?"aujourd'hui":fmtY(d))+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
   const on=state!=="off",bad=state==="error";
@@ -1999,6 +2077,86 @@ if(!RO){
 const hm=t=>+t.slice(0,2)*60+ +t.slice(3),mh=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const eau=()=>({on:true,ml:250,...prefs.eau,h:[...(prefs.eau?.h||["09:00","11:30","14:30","17:00"])]});
 function setEau(w){w.h=[...new Set(w.h)].sort();prefs.eau=w;commit();sendEau();renderSet()}
+// Réglages › Allures. − et + : 1 s, en continu si on reste appuyé.
+function renderPaces(){
+  const q=(n,d,l)=>`<button type="button" class="q" data-p="${n}" data-d="${d}" aria-label="${l}">${d<0?"−":"+"}</button>`;
+  $("set-al").innerHTML=`<h2 class="set-h">Allures <small>min/km</small></h2>`+PACES.map(n=>{const s=paceOf(n),v=s?fmtPace(s):"–:––";
+    return `<div class="set-r"><span>${n}</span><div>${n==="Tempo"?`<b class="ro" id="al-Tempo">${v}</b>`:q(n,-1,n+" : plus rapide")+`<b id="al-${n}"${s?"":' class="no"'}>${v}</b>`+q(n,1,n+" : plus lent")}</div></div>`}).join("")
+    +`<h2 class="set-h">Fractionné</h2><div class="set-r"><span>Intervalle</span><div>${q("gap",-1,"Intervalle : moins")}<b id="al-gap">± ${paceGap()} s</b>${q("gap",1,"Intervalle : plus")}</div></div>`;
+}
+function stepPace(n,d){
+  if(n==="gap")prefs.gap=Math.min(30,Math.max(0,paceGap()+d));
+  else{const s=paceOf(n);prefs.pace={...prefs.pace,[n]:s?Math.min(900,Math.max(120,s+d)):PACE0[n]};$("al-"+n).textContent=fmtPace(paceOf(n));$("al-"+n).className=""}
+  const t=paceOf("Tempo");$("al-gap").textContent=`± ${paceGap()} s`;$("al-Tempo").textContent=t?fmtPace(t):"–:––";
+}
+if(!RO){
+  const box=$("set-al");let tm=0,held=false,dirty=false;
+  const stop=()=>{clearTimeout(tm);clearInterval(tm);tm=0;if(dirty){dirty=false;commit();renderWeek()}};
+  box.addEventListener("pointerdown",e=>{const b=e.target.closest(".q");held=false;if(!b)return;clearTimeout(tm);tm=setTimeout(()=>{held=true;tm=setInterval(()=>{dirty=true;stepPace(b.dataset.p,+b.dataset.d)},70)},450)});
+  for(const ev of ["pointerup","pointercancel","pointerleave"])box.addEventListener(ev,stop);
+  box.addEventListener("contextmenu",e=>{if(e.target.closest(".q"))e.preventDefault()});
+  box.addEventListener("click",e=>{const b=e.target.closest(".q");if(!b)return;if(held){held=false;return}stepPace(b.dataset.p,+b.dataset.d);commit();renderWeek()});
+}
+
+// Intervals.icu : envoie les séances des 7 prochains jours, qu'il transmet à Garmin Connect.
+// La clé et l'état restent sur cet appareil : ni dans state(), ni sur GitHub. Seules les séances créées ici (external_id « ontrack-… ») sont modifiées ou supprimées.
+const ICU="https://intervals.icu/api/v1/athlete/0";
+const icuSave=()=>{try{icu.key?localStorage.setItem(IK,JSON.stringify(icu)):localStorage.removeItem(IK)}catch(e){}};
+function icuWant(){
+  const id=activeId(),r=runOf(id);if(r.closed)return [];
+  return peek(id,()=>W.flatMap((w,i)=>{const n0=dn(monday(i));if(n0+6<TD||n0>TD+6)return [];
+    return layout(i).flatMap((src,k)=>{const n=n0+k,o=src&&n>=TD&&n<=TD+6&&workout(i,src);
+      return o?[{id:`ontrack-${id}-${i}-${src}`,day:dkey(n),done:isDone(i,src),...o}]:[]})}));
+}
+async function icuCall(path,method="GET",body){
+  const r=await fetch(ICU+path,{method,cache:"no-store",headers:{Authorization:"Basic "+btoa("API_KEY:"+icu.key),...(body?{"Content-Type":"application/json"}:{})},body:body&&JSON.stringify(body)});
+  if(!r.ok)throw {http:r.status};
+  return method==="GET"?r.json():null;
+}
+function icuSoon(){if(RO||!icu.key)return;clearTimeout(icuT);icuT=setTimeout(icuRun,2500)}
+async function icuRun(){
+  if(RO||!icu.key)return;if(icuBusy){icuAgain=true;return}
+  icuBusy=true;icuErr="";renderIcu();const key=icu.key,sent={...icu.sent};
+  try{
+    const want=icuWant(),ok=want.filter(x=>!x.need),need=[...new Set(want.filter(x=>x.need&&!x.done).map(x=>x.need))];
+    const mine=(await icuCall(`/events?oldest=${dkey(TD-7)}&newest=${dkey(TD+60)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-"));
+    const add=[],del=[],seenId=new Set();
+    for(const e of mine){
+      const x=want.find(x=>x.id===e.external_id),day=String(e.start_date_local).slice(0,10);
+      if(seenId.has(e.external_id)||!x||x.need&&!x.done){if(day>=dkey(TD))del.push({id:e.id});continue}
+      seenId.add(x.id);
+    }
+    for(const x of ok){
+      if(x.done)continue; // séance déjà validée : on n'y touche plus
+      const e=mine.find(e=>e.external_id===x.id),b={category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})},h=JSON.stringify(b);
+      if(!e)add.push(b);else if(sent[x.id]!==h||String(e.start_date_local).slice(0,10)!==x.day)await icuCall("/events/"+e.id,"PUT",b);
+      sent[x.id]=h;
+    }
+    if(add.length)await icuCall("/events/bulk","POST",add);
+    if(del.length)await icuCall("/events/bulk-delete","PUT",del);
+    if(ok.some(x=>x.paced&&!x.done)&&!(await icuCall("/sport-settings/Run")).threshold_pace)icuErr="Renseigne ton allure seuil (Threshold pace) de course dans les réglages d'Intervals.icu : sans elle, la montre ne reçoit pas les allures.";
+    else if(need.length)icuErr=`Règle l'allure ${need.join(" et ")} dans Réglages › Allures pour envoyer tous les fractionnés.`;
+    if(icu.key===key){const ids=new Set(want.map(x=>x.id));icu={key,at:Date.now(),n:ok.length,sent:Object.fromEntries(Object.entries(sent).filter(([k])=>ids.has(k)))};icuSave()}
+  }catch(e){
+    icuErr=e?.http===401||e?.http===403?"Clé refusée. Colle une nouvelle clé.":e?.http?`Intervals.icu a refusé l'envoi (erreur ${e.http}).`:"Hors ligne : l'envoi reprendra tout seul.";
+    if(icu.key===key){icu.ko=e?.http===401||e?.http===403;icuSave()}
+  }
+  icuBusy=false;renderIcu();if(icuAgain){icuAgain=false;icuSoon()}
+}
+function renderIcu(){
+  if(RO)return;const on=!!icu.key,d=new Date(icu.at||0),t=!on?"Non connecté":icuBusy?"En cours":icuErr?/^Hors/.test(icuErr)?"Hors ligne":/^R/.test(icuErr)?"À compléter":"Erreur":"Connecté";
+  $("set-itag").textContent=t+" ›";$("set-itag").classList.toggle("bad",on&&!!icuErr);
+  $("ic-tag").textContent=t;$("ic-tag").className="sy-tag "+(!on?"off":icuErr?"error":"ok");
+  $("ic-form").hidden=on&&!icu.ko;$("ic-on").hidden=!on;$("ic-re").disabled=icuBusy;
+  $("ic-err").hidden=!on||!icuErr;$("ic-err").textContent=icuErr;
+  $("ic-when").hidden=!icu.at;$("ic-when").textContent=icu.at?`${icu.n} séance${pl(icu.n)} sur 7 jours · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
+  renderSyncTag();
+}
+if(!RO){
+  $("set-icu").onclick=()=>show("icu");$("ic-back").onclick=()=>show("set");$("ic-re").onclick=()=>icuRun();
+  $("ic-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ic-k").value.replace(/[^\x21-\x7e]/g,"");if(!t)return;$("ic-k").value="";icu={key:t};icuErr="";icuSave();icuRun()});
+  $("ic-stop").onclick=()=>{icu={};icuErr="";icuSave();renderIcu()};
+}
 // Jours de télétravail à venir de la réalisation en cours : le téléphone choisit l'heure du rappel de poids sans que l'appli soit ouverte
 function teleDays(){
   const id=activeId(),r=runOf(id),t=(id===vr?tt:D[id]?.tt)||{},n0=dn(dateOf(r.start)),out=[];
@@ -2008,6 +2166,7 @@ function teleDays(){
 function sendTele(){if(NAT&&NAT.joursTele)NAT.joursTele(teleDays().join(","))}
 function sendEau(){if(NAT&&NAT.reglerEau){const w=eau();NAT.reglerEau(w.on,w.h.join(","),w.ml)}}
 function renderSet(){
+  renderPaces();renderIcu();
   const w=eau(),off=w.on?"":" set-off";
   $("set-eau").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="eau-on" role="switch" aria-checked="${w.on}" aria-label="Rappels d'eau"></button></div>
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
@@ -2015,22 +2174,22 @@ function renderSet(){
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
   $("set-apk").hidden=!!(NAT&&NAT.garminLire&&!OLD);renderGa();
 }
-function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
+function redraw(){icuSoon();sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
   apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
-addEventListener("online",()=>sync.run());
+addEventListener("online",()=>{sync.run();icuSoon()});
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible")return;
   // Appli restée ouverte jusqu'au lendemain : le jour en cours et les séances manquées doivent suivre
   if(new Date().toDateString()!==today.toDateString()&&!P){location.reload();return}
-  reread();sync.run();gaLoad();foLoad();
+  reread();sync.run();icuSoon();gaLoad();foLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();gaLoad();foLoad();
+renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();icuSoon();gaLoad();foLoad();
 </script>
 
 <script>

@@ -355,6 +355,62 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("history.back()");await wait(120);ok("retour : semaine d'où l'on vient",at()==="one12plan"&&n("$('wk-name').textContent")==="Semaine 13",at());localStorage.clear();
   }
 
+  // Allures, noms et envoi vers un faux Intervals.icu
+  {
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
+  const Q=n("JSON.stringify([...new Set(W.map((w,i)=>cells(w).tue).filter(x=>x&&x!=='Repos'))])");
+  ok("noms : toutes les séances de qualité sont comprises",JSON.parse(Q).length>15&&n(Q+".filter(q=>!effortsOf(q)).length")===0,n(Q+".filter(q=>!effortsOf(q))"));
+  ok("noms : plus de mètres ni de 21k",!/\d m\b|21k|VMA|tempo/.test(Q),Q);
+  n("show('set');$('f-al').open=true");const tap=(p,d)=>n(`$('set-al').querySelector('[data-p="${p}"][data-d="${d}"]').click()`);
+  ok("allures : vides au départ",n("$('al-5k').textContent+$('al-Tempo').textContent")==="–:–––:––"&&n("workout(0,'tue').need")==="Semi");
+  tap("Semi",1);ok("tempo : attend les deux allures",n("$('al-Semi').textContent+$('al-Tempo').textContent")==="5:00–:––");
+  tap("Marathon",1);ok("tempo : milieu entre semi et marathon",n("$('al-Tempo').textContent")==="5:10"&&!n("!!$('set-al').querySelector('[data-p=Tempo]')"));
+  for(let k=0;k<4;k++)tap("Marathon",1);ok("tempo : recalculé",n("$('al-Marathon').textContent+$('al-Tempo').textContent")==="5:245:12");
+  n("var b=$('set-al').querySelector('[data-p=\"10k\"][data-d=\"1\"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");await wait(800);n("b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));b.click()");
+  const v10=n("paceOf('10k')");ok("allures : appui long en continu",v10>285&&v10<300&&n("$('al-10k').textContent===fmtPace(paceOf('10k'))"),v10);
+  n("prefs.pace={...prefs.pace,'10k':285};commit()");tap("gap",1);ok("intervalle : ± 6 s",n("paceRange('10k','-')")==="4:39-4:51");tap("gap",-1);
+  ok("allures : gardées et synchronisées",JSON.parse(ls("prepa74-reglages-v1")).pace["10k"]===285&&n("state().prefs.pace.Semi")===300&&n("migrate(JSON.parse(JSON.stringify(state()))).prefs.gap")===5);
+  const T=q=>n(`(()=>{const o=W[0].q;W[0].q=${J(q)};try{return workout(0,'tue').text}finally{W[0].q=o}})()`);
+  ok("étapes : 1000",T("5×1000 All. 10k r1'30")==="- Échauffement 15m press lap intensity=warmup\n\n5x\n- Vite 1km 4:40-4:50/km Pace intensity=interval\n- Récup 1m30s intensity=recovery\n\n- Récupération 10m press lap intensity=cooldown",T("5×1000 All. 10k r1'30"));
+  const v=T("2×(8×30\"/30\") r3'");ok("étapes : 30/30 sans allure",(v.match(/\n8x\n- Vite 30s intensity=interval\n- Récup 30s intensity=recovery\n/g)||[]).length===2&&/\n\n- Récup 3m intensity=recovery\n\n8x/.test(v)&&!/Pace|\n\n\n/.test(v),v);
+  const c=T("5×Côte");ok("étapes : côtes tout en Lap",(c.match(/press lap/g)||[]).length===4&&!/Pace|km/.test(c)&&/\n5x\n/.test(c),c);
+  ok("étapes : semi et tempo",/12m 4:55-5:05\/km Pace/.test(T("2×12' All. Semi r3'"))&&/1km 5:07-5:17\/km Pace/.test(T("4×1000 All. Tempo r1'30"))&&/\n4x\n- Vite 3m /.test(T("40' dont 4×3' All. Semi r2'")));
+  ok("étapes : EF et vélo",n("workout(0,'thu').text")==="- EF 1h15m intensity=active"&&n("JSON.stringify([workout(0,'mon').type,workout(0,'mon').indoor,workout(0,'mon').name,workout(0,'mon').text])")===J(["Ride",true,"Vélo 1 h","- Vélo 1h intensity=active"]),n("workout(0,'thu').text+workout(0,'mon').text"));
+  ok("envoi : ni sortie longue, ni course, ni footing du week-end",n("W.every((w,i)=>!workout(i,'sat')&&!workout(i,'sun'))"));
+  n("show('week');vw=0;open.add('0-tue');renderWeek()");ok("séance ouverte : étapes affichées",/2 fois/.test(n("$('days').querySelector('.stp').textContent"))&&/4:55 – 5:05/.test(n("$('days').querySelector('.stp').textContent")));
+
+  // Faux Intervals.icu : ev = calendrier ; une séance de l'utilisateur ne doit jamais bouger
+  window.ev=[{id:1,external_id:null,category:"WORKOUT",start_date_local:n("dkey(TD+1)")+"T00:00:00",name:"perso"}];window.log=[];window.im="";window.thr=4;window.eid=10;
+  n(`fetch=async(u,o={})=>{const P=parent,R=(s,j)=>({ok:s<300,status:s,json:async()=>JSON.parse(JSON.stringify(j))}),m=o.method,b=o.body&&JSON.parse(o.body);
+    if(!u.startsWith("https://intervals.icu/api/v1/athlete/0/"))return R(500);if(P.im==="net")throw new TypeError("x");if(P.im)return R(+P.im);
+    if(o.headers.Authorization!=="Basic "+btoa("API_KEY:cle"))return R(401);if(m!=="GET")P.log.push(m+" "+u.slice(40));
+    if(/sport-settings/.test(u))return R(200,{threshold_pace:P.thr});
+    if(m==="GET"){const q=new URL(u).searchParams;return R(200,P.ev.filter(e=>e.start_date_local.slice(0,10)>=q.get("oldest")&&e.start_date_local.slice(0,10)<=q.get("newest")))}
+    if(m==="POST"){b.forEach(x=>P.ev.push({...x,id:++P.eid}));return R(200)}
+    if(/bulk-delete/.test(u)){P.ev=P.ev.filter(e=>!b.some(x=>x.id===e.id));return R(200)}
+    Object.assign(P.ev.find(e=>e.id==u.split("/").pop()),b);return R(200)}`);
+  n("runs.base={...runOf('base'),plan:'trail-74',start:dkey(TD-(new Date(TD*864e5).getUTCDay()+6)%7)};use('base');swaps={};done={};vw=home;commit();clearTimeout(icuT)");
+  const run=async()=>{log=[];await n("(async()=>{clearTimeout(icuT);await icuRun();clearTimeout(icuT)})()")},mine=()=>ev.filter(e=>e.external_id),W7=()=>n("JSON.stringify(icuWant().map(x=>[x.id,x.day,x.name]).sort())"),E7=()=>J(mine().map(e=>[e.external_id,e.start_date_local.slice(0,10),e.name]).sort());
+  await run();ok("intervals : rien sans clé",!log.length&&mine().length===0);
+  n("$('ic-k').value=' cle ';$('ic-form').requestSubmit()");await wait(200);
+  ok("intervals : les 7 jours sont envoyés, au bon jour",mine().length>=3&&E7()===W7()&&n("$('ic-tag').textContent")==="Connecté",[E7(),W7(),n("icuErr")]);
+  ok("intervals : clé jamais dans les saisies ni la page",!/"cle"|prepa74-intervals/.test(n("JSON.stringify(state())"))&&n("$('ic-k').value")===""&&!Object.values(n("K")).includes("prepa74-intervals"));
+  await run();ok("intervals : rien à renvoyer si rien ne change",!log.length,log);
+  // Déplacer une séance de la semaine suivante ou en cours
+  const mv=n(`(()=>{const x=icuWant().find(x=>x.day>dkey(TD)),[, ,i,src]=x.id.split("-");const l=layout(+i),a=l.indexOf(src),n0=dn(monday(+i));const b=l.findIndex((y,k)=>k!==a&&n0+k>=TD&&n0+k<=TD+6&&(!y||!slotInfo(W[i],y).fixed));if(b<0)return "";vw=+i;swapDays(a,b);clearTimeout(icuT);return x.id})()`),n1=mine().length;
+  await run();ok("intervals : séance déplacée, même séance au nouveau jour",mv&&E7()===W7()&&mine().length===n1&&!log.some(x=>/^POST/.test(x)),[mv,log,E7(),W7()]);
+  n("prefs.pace={...prefs.pace,Semi:310,'10k':290};commit();clearTimeout(icuT)");const pc=n("icuWant().filter(x=>x.paced).length");await run();ok("intervals : allure changée, seuls les fractionnés sont renvoyés",log.length===pc,[log,pc]);
+  const dn0=n("(()=>{const x=icuWant()[0],[, ,i,src]=x.id.split('-');(done[i]||(done[i]={}))[src]=1;mods[i]={...mods[i],[src]:33};commit();clearTimeout(icuT);return x.id})()");await run();ok("intervals : séance validée laissée telle quelle",!log.length&&mine().some(e=>e.external_id===dn0),log);
+  thr=null;await run();ok("intervals : allure seuil manquante signalée",pc===0||/allure seuil/.test(n("icuErr"))&&n("$('ic-tag').textContent")==="À compléter",n("icuErr"));thr=4;
+  n("prefs.pace={};commit();clearTimeout(icuT)");await run();ok("intervals : sans allure, le fractionné est retiré et signalé",pc===0||/Règle l'allure/.test(n("icuErr"))&&!mine().some(e=>/All\./.test(e.name)&&e.external_id!==dn0),n("icuErr"));
+  im="net";await run();ok("intervals : hors ligne",n("$('ic-tag').textContent")==="Hors ligne"&&!n("$('ic-err').hidden"));
+  im="500";await run();ok("intervals : panne signalée",/erreur 500/.test(n("icuErr")));
+  im="401";await run();ok("intervals : clé refusée, on peut en coller une autre",/Clé refusée/.test(n("icuErr"))&&!n("$('ic-form').hidden"));im="";
+  await run();ok("intervals : reprise",!n("$('ic-form').hidden")===false&&!/refus/.test(n("icuErr")),n("icuErr"));
+  n("runs.base.closed=1;D.base&&0;clearTimeout(icuT)");await run();ok("intervals : ta séance personnelle n'a pas bougé",ev.some(e=>e.id===1&&e.name==="perso"&&!e.external_id));
+  n("$('ic-stop').click()");ok("intervals : déconnexion",ls("prepa74-intervals")===null&&n("$('ic-tag').textContent")==="Non connecté");localStorage.clear();
+  }
+
   // Forme sans aucun poids : la courbe est déjà là, l'historique suit le bouton
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('weight')");const g=q=>n("$('fo-in').querySelectorAll('[data-k=kg] "+q+"').length");
@@ -367,7 +423,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Réglages : deux accordéons, rappel du poids déplacé avec son réglage
   {
   let rm=[];window.NATIF={...window.NATIF,rappel:()=>"1|06:40",reglerRappel(a,h){rm.push(a+h)}};n=await app("gar.html");n("sync.run=()=>{}");n("show('set')");
-  ok("réglages : Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Notificationsfalse,Connexionfalse");
+  ok("réglages : Allures, Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Alluresfalse,Notificationsfalse,Connexionfalse");
   ok("réglages : rappel du poids déjà réglé, gardé",n("$('rem-h').value+$('rem-on').getAttribute('aria-checked')+$('set-kg').hidden")==="06:40truefalse"&&!rm.length&&!n("$('v-weight').querySelector('input[type=time]')"),rm);
   n("$('rem-h').value='07:15';$('rem-h').dispatchEvent(new Event('change'));$('rem-on').click()");ok("réglages : heure changée puis rappel coupé",rm.join()==="true07:15,false07:15",rm);
   ok("rappel : avec la 1.5, une seule heure",n("$('rem-t').hidden&&getComputedStyle($('rem-t')).display==='none'"));
@@ -385,7 +441,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
 
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
-  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
+  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
 
@@ -409,7 +465,7 @@ class H(http.server.BaseHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(("127.0.0.1",0),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     p=subprocess.Popen([CHROME,"--headless","--disable-gpu","--no-first-run","--user-data-dir="+d,"--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1","--remote-debugging-port=0",f"http://127.0.0.1:{srv.server_port}/"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    end.wait(50);p.terminate();p.wait(10)
+    end.wait(70);p.terminate();p.wait(10)
 for good,name,*x in res: print("ok   " if good else "ÉCHEC",name,"" if good else json.dumps(x,ensure_ascii=False)[:600])
 bad=not res or any(not r[0] for r in res)
 print("ÉCHEC" if bad else f"{len(res)} contrôles réussis");sys.exit(bad)
