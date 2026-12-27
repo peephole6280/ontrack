@@ -50,6 +50,10 @@ try:
     js("scrollTo(0,9999)");time.sleep(1);shot("4-rappel")
     saved=sh(f"run-as {PKG} cat shared_prefs/donnees.xml")
     check("saisie copiée côté Android",today in saved and "72.4" in saved,saved[:300])
+    # Android arrête l'affichage de la page : l'app doit rester ouverte et garder les saisies
+    pid=sh(f"pidof {PKG}");n=sh("pgrep -f sandboxed_process",ok=False);ws.close();sh("pkill -9 -f sandboxed_process",ok=False);time.sleep(3)
+    check("affichage arrêté : app toujours ouverte",n!="" and sh(f"pidof {PKG}",ok=False)==pid,[n,pid]);start()
+    check("affichage arrêté : saisies gardées",js(f"weights['{today}']===72.4&&done[0].wed[0]===60"));js("show('weight')")
     # Bouton retour
     js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"))
     back();check("retour : vue précédente",js("view")=="week",js("view"))

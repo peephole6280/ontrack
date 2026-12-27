@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -63,6 +64,14 @@ public class Ecran extends Activity {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) horsLigne();
+            }
+
+            // Android peut arrêter l'affichage de la page (mémoire, mise à jour) : on rouvre l'écran au lieu de fermer l'app
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                cadre.removeView(v);
+                recreate();
+                return true;
             }
         });
         web.loadUrl(BuildConfig.ADRESSE);
