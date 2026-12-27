@@ -19,6 +19,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import org.json.JSONObject;
 
 /** Affiche l'app web. Les saisies sont copiées dans « donnees », que Android sauvegarde sur le compte Google. */
 public class Ecran extends Activity {
@@ -58,7 +59,7 @@ public class Ecran extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (r.getUrl().toString().startsWith(BuildConfig.ADRESSE)) return false;
                 if (r.isForMainFrame() && r.hasGesture()) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
+                    ouvrir(r.getUrl());
                 }
                 return true;
             }
@@ -88,6 +89,15 @@ public class Ecran extends Activity {
                 + "display:grid;place-content:center;height:90vh;text-align:center;background:#f3f5f2;color:#1b2420'><p>Pas de connexion.</p>"
                 + "<a href='" + BuildConfig.ADRESSE + "' style='background:#2f6b4f;color:#fff;padding:16px;border-radius:10px;text-decoration:none'>Réessayer</a>",
                 "text/html", "utf-8", null);
+    }
+
+    /** Une activité Garmin s'ouvre dans Garmin Connect s'il est installé, tout le reste selon les réglages du téléphone. */
+    private void ouvrir(Uri u) {
+        Intent i = new Intent(Intent.ACTION_VIEW, u);
+        if ("connect.garmin.com".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/modern/activity/")) {
+            try { startActivity(new Intent(i).setPackage("com.garmin.android.apps.connectmobile")); return; } catch (Exception ignored) { }
+        }
+        try { startActivity(i); } catch (Exception ignored) { }
     }
 
     private void demanderNotifications() {
@@ -148,6 +158,24 @@ public class Ecran extends Activity {
             boolean ok = getSharedPreferences("donnees", Context.MODE_PRIVATE).edit().putString("tout", tout).commit();
             Rappel.effacerSiPese(Ecran.this);
             return ok;
+        }
+
+        @JavascriptInterface
+        public boolean garminConnecte() { return Garmin.connecte(Ecran.this); }
+
+        /** Enregistre la clé, ou l'efface si elle est vide. Aucune méthode ne permet de la relire. */
+        @JavascriptInterface
+        public void garminCle(String cle) { if (cle.matches("[\\x21-\\x7e]*")) Garmin.cle(Ecran.this, cle); }
+
+        /** Activités entre deux jours (AAAA-MM-JJ). La réponse arrive dans garminRecu(). */
+        @JavascriptInterface
+        public void garmin(String debut, String fin) {
+            if (!(debut + fin).matches("(\\d{4}-\\d\\d-\\d\\d){2}")) return;
+            Context c = getApplicationContext();
+            new Thread(() -> {
+                String r = Garmin.activites(c, debut, fin);
+                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("garminRecu(" + JSONObject.quote(r) + ")", null); });
+            }).start();
         }
 
         /** Heures séparées par des virgules. */

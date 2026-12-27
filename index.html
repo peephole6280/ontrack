@@ -165,6 +165,28 @@ button.set-r{cursor:pointer}
 .tog:after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 .tog[aria-checked=true]{background:var(--bike)}
 .tog[aria-checked=true]:after{left:28px}
+#set-gar[hidden],.ga[hidden],.acts[hidden]{display:none}
+.ga{display:grid;gap:8px}
+.ga-a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:1.1rem;color:inherit;background:none;text-align:left;cursor:pointer}
+.ga-a[aria-pressed=true]{border-color:var(--pine);background:var(--pine-soft)}
+.ga-a b{font-size:1.2rem}
+.ga-a small{font-size:1rem;color:var(--muted);grid-column:1}
+.ga-a i{grid-row:1/3;grid-column:2;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;display:grid;place-items:center}
+.ga-a i svg{width:18px;fill:none;stroke:none;stroke-width:3}
+.ga-a[aria-pressed=true] i{background:var(--pine);border-color:var(--pine)}
+.ga-a[aria-pressed=true] i svg{stroke:var(--surface)}
+.ga .link-btn{justify-self:center}
+.ga-l{justify-self:start;margin-top:10px;color:var(--pine);font-weight:600;font-size:1.1rem;border:1.5px solid var(--pine);border-radius:22px;padding:8px 16px;text-decoration:none}
+.sheet form.pick>:not(.acts){display:none}
+.acts{display:grid;gap:12px}
+.acts>div{max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
+.act{display:grid;grid-template-columns:84px 1fr auto;gap:2px 12px;align-items:center;width:100%;min-height:64px;padding:11px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:1.15rem;text-align:left;cursor:pointer}
+.act:first-child{border-top:0}
+.act:disabled{cursor:default}
+.act time{font-family:var(--f-display);font-size:1.2rem;font-weight:600;color:var(--muted);grid-row:1/3}
+.act b{font-size:1.2rem}
+.act small{font-size:1.02rem;color:var(--muted);grid-column:2;grid-row:2}
+.act em{font-style:normal;color:var(--muted);font-weight:600;grid-column:3;grid-row:1/3}
 #set-apk{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600;border-top:1px solid var(--line)}
 #set-apk[hidden]{display:none}
 #done-sec{gap:18px}
@@ -482,8 +504,27 @@ button.set-r{cursor:pointer}
 
 <section id="v-set" class="view" aria-label="Réglages" hidden>
   <button type="button" class="p-back" id="set-back">‹ Plans</button><div class="page-h"><h1>Réglages</h1></div>
-  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/prepa-trail-74km/releases/download/android-1.4/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.4</a></div>
-  <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button></div>
+  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/prepa-trail-74km/releases/download/android-1.5/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.5</a></div>
+  <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div>
+</section>
+
+<section id="v-garmin" class="view" aria-label="Garmin" hidden>
+  <button type="button" class="p-back" id="ga-back">‹ Réglages</button><div class="page-h"><h1>Garmin</h1></div>
+  <div class="w-box sy">
+    <p class="sy-h"><b>Garmin Connect</b><span class="sy-tag" id="ga-tag"></span></p>
+    <p class="sy-err" id="ga-err" role="alert" hidden></p>
+    <form id="ga-form">
+      <label for="ga-k">Clé Garmin</label>
+      <input id="ga-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit" class="go" id="ga-go">Connecter</button>
+      <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">Créer une clé</a>
+    </form>
+    <div class="sy" id="ga-on" hidden>
+      <p id="ga-when"></p>
+      <button type="button" class="btn" id="ga-re">Actualiser</button>
+      <button type="button" class="link-btn" id="ga-stop">Déconnecter</button>
+    </div>
+  </div>
 </section>
 
 <section id="v-sync" class="view" aria-label="Connexion" hidden>
@@ -544,6 +585,8 @@ button.set-r{cursor:pointer}
 <dialog id="sheet" class="sheet" aria-labelledby="sh-t">
   <form method="dialog" id="sh-form">
     <div class="sh-head" id="sh-head"><span class="grab" aria-hidden="true"></span><h2 id="sh-t"></h2><p class="sub" id="sh-p"></p></div>
+    <div class="ga" id="sh-ga" hidden></div>
+    <div class="acts" id="sh-acts" hidden></div>
     <div class="wheels">
       <div role="group" aria-label="Temps"><span class="wl">Temps</span><div class="wheel"><div class="col" id="w-h" data-n="16" aria-label="Heures"></div><u>h</u><div class="col" id="w-m" data-n="60" data-pad aria-label="Minutes"></div><u>min</u></div></div>
       <div role="group" aria-label="Distance"><span class="wl">Distance</span><div class="wheel"><div class="col" id="w-k" data-n="100" aria-label="Kilomètres"></div><u>,</u><div class="col" id="w-d" data-n="10" aria-label="Centaines de mètres"></div><u>km</u></div></div>
@@ -682,13 +725,13 @@ let warned=false;
 function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
-const PLAN=9;
+const PLAN=10;
 function migrate(d){
   // Plan 3 : départ au 28 déc. (anciennes modifs abandonnées). Plan 4 : courses recalées, seules les semaines 1 et 2 restent identiques.
   const v=d.plan||1;
   if(v>=PLAN)return d;
   const keep=o=>v<3?{}:Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k<2));
-  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Rien à convertir.
+  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Plan 10 : numéro d'activité Garmin. Rien à convertir.
   if(v>=5)return {...d,plan:PLAN};
   const sw=o=>{const r={...o};delete r[22];delete r[23];if(o[22])r[23]=o[22];if(o[23])r[22]=o[23];return r};
   const o4=v<4?keep(d.order):d.order||{},m4=v<4?keep(d.mods):d.mods||{};
@@ -876,7 +919,7 @@ function renderWeek(){
               <span class="d-what">${s.what}</span>
               ${s.was?`<span class="was">✎ ${s.was}</span>`:""}
             </button>
-            ${resLine(i,src)}
+            ${resLine(i,src)}${gaLink(i,src)}
           </div>
           ${ro?"":`<div class="d-act">
             ${s.fixed?"":`<button type="button" class="day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}">${LETTER[k]}</button>`}
@@ -890,7 +933,7 @@ function renderWeek(){
   }).join("");
 }
 
-// done[semaine] = {séance: 1 ou [minutes, km, minutes de renfo]}. La validation suit la séance quand elle change de jour.
+// done[semaine] = {séance: 1 ou [minutes, km, minutes de renfo, numéro d'activité Garmin]}. La validation suit la séance quand elle change de jour.
 const isDone=(i,src)=>!!done[i]?.[src];
 function setDone(src,v){
   const d=done[vw]||(done[vw]={});
@@ -898,6 +941,7 @@ function setDone(src,v){
   if(!Object.keys(d).length)delete done[vw];
   commit();
 }
+const gaLink=(i,src)=>{const g=+resOf(i,src)?.[3];return g?`<a class="ga-l" href="https://connect.garmin.com/modern/activity/${g}" target="_blank" rel="noopener">Garmin Connect ›</a>`:""};
 const resOf=(i,src)=>Array.isArray(done[i]?.[src])?done[i][src]:null;
 const resLine=(i,src)=>{
   const r=resOf(i,src)||[],f=(r[2]||0)+(src===renfoSrc(i)&&done[i]?.renfo||0),x=[r[0]&&fmtH(r[0]),r[1]&&fmtKm(r[1]),f&&"renfo "+fmtS(f)].filter(Boolean);
@@ -995,11 +1039,12 @@ const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
   document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+v});
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(v==="sync"||v==="set"?"plans":v)));
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","set","garmin"].includes(v)?"plans":v)));
   if(v==="weight")renderWeight();
   if(v==="plans")renderPlans();
   if(v==="renfo")renderRenfo();
   if(v==="set")renderSet();
+  if(v==="garmin")renderGa();
   renderBar();
 }
 // Ajoute une étape.
@@ -1032,7 +1077,7 @@ try{history.scrollRestoration="manual"}catch(e){}
 nav("replaceState",{v:"week",w:vw,r:vr,n:0});
 // Bouton retour de l'application Android : ferme la saisie ouverte, sinon revient d'une étape. Faux : plus rien à remonter, l'app se ferme.
 function goBack(){
-  const d=document.querySelector("dialog[open]");if(d){if(d.id==="player")stopPlayer();else d.close();return true}
+  const d=document.querySelector("dialog[open]");if(d){if(d.id==="player")stopPlayer();else if($("sh-form").classList.contains("pick"))pickAct(false);else d.close();return true}
   if(!history.state?.n)return false;
   history.back();return true;
 }
@@ -1356,7 +1401,7 @@ function addRenfo(min){
   const t=renfoTarget();if(!t)return;
   if(vr!==activeId())use(activeId());
   const old=JSON.stringify(done[t.i]||null),d=done[t.i]||(done[t.i]={}),v=t.src&&d[t.src];
-  if(v){const [m,k,f]=Array.isArray(v)?v:[0,0,0];d[t.src]=[m,k,(f||0)+min]}else d.renfo=(d.renfo||0)+min;
+  if(v){const [m,k,f,...g]=Array.isArray(v)?v:[0,0,0];d[t.src]=[m,k,(f||0)+min,...g]}else d.renfo=(d.renfo||0)+min;
   commit();vw=t.i;redraw();
   return ()=>{const o=JSON.parse(old);if(o)done[t.i]=o;else delete done[t.i];commit();redraw()};
 }
@@ -1443,8 +1488,10 @@ function openSheet(src){
   $("sh-p").textContent="Prévu : "+s.what;
   $("sh-ok").textContent=was?"Enregistrer":"Valider la séance";$("sh-undo").hidden=!was;
   const pre=src===renfoSrc(vw)&&done[vw]?.renfo||0,rf=pre||r?.[2]||renfoMin(vw,src);$("sh-rf").hidden=!rf;$("sh-rl").textContent="Renfo "+fmtS(rf);$("sh-rf").setAttribute("aria-checked",!!(pre||r?.[2]));$("sh-rf").dataset.min=rf;
+  gaPick=+r?.[3]||0;gaTouched=was;pickAct(false);
   $("sheet").showModal();
   [["w-h",Math.floor(m/60)],["w-m",m%60],["w-k",Math.floor(km/10)],["w-d",km%10]].forEach(([id,v])=>{colSet($(id),v);$(id).setAttribute("aria-valuenow",v)});
+  gaSheet();
   $("sh-ok").focus({preventScroll:true});
 }
 function closeSheet(v){
@@ -1466,13 +1513,106 @@ if(!RO){
     e.preventDefault();
     const m=colGet($("w-h"))*60+colGet($("w-m")),km=(colGet($("w-k"))*10+colGet($("w-d")))/10;
     const f=!$("sh-rf").hidden&&$("sh-rf").getAttribute("aria-checked")==="true"?+$("sh-rf").dataset.min:0;
-    closeSheet(f?[m,km,f]:m||km?[m,km]:1);
+    closeSheet(gaPick?[m,km,f,gaPick]:f?[m,km,f]:m||km?[m,km]:1);
+  });
+  ["pointerdown","keydown"].forEach(t=>document.querySelector("#sh-form .wheels").addEventListener(t,()=>{gaTouched=true}));
+  $("sh-ga").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.a){gaTouched=true;const on=gaPick===+b.dataset.a;gaChoose(on?null:ga.acts.find(a=>a.id===+b.dataset.a))}else pickAct(true);
+  });
+  $("sh-acts").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;gaTouched=true;
+    pickAct(false);gaChoose(b.dataset.a?ga.acts.find(a=>a.id===+b.dataset.a):null); // liste fermée d'abord : une roulette masquée ne tourne pas
   });
   $("sh-undo").addEventListener("click",()=>closeSheet(null));
   $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()}); // toucher le fond ferme sans rien changer
   let sy=null;
   $("sh-head").addEventListener("touchstart",e=>{sy=e.touches[0].clientY},{passive:true});
   $("sh-head").addEventListener("touchend",e=>{if(sy!==null&&e.changedTouches[0].clientY-sy>50)closeSheet();sy=null},{passive:true});
+}
+// Garmin : la partie Android interroge Garmin avec la clé de l'utilisateur, que cette page ne peut pas relire.
+// La liste des activités reste sur le téléphone ; seul le numéro de l'activité associée est enregistré avec la séance.
+const GNAT=NAT&&NAT.garmin?NAT:null,GK="prepa74-garmin";
+let ga={acts:[],at:0},gaPick=0,gaTouched=false,gaErr="",gaBusy=false,gaAsk="";
+try{ga={...ga,...JSON.parse(localStorage.getItem(GK)||"{}")}}catch(e){}
+const gaOn=()=>!!GNAT&&GNAT.garminConnecte();
+const gaType=t=>/cycl|bik/.test(t)?"Vélo":/trail/.test(t)?"Trail":/run/.test(t)?"Course à pied":/walk/.test(t)?"Marche":/hik/.test(t)?"Randonnée":/strength/.test(t)?"Renfo":/swim/.test(t)?"Natation":"Activité";
+const gaText=a=>[fmtH(a.min),a.km?fmtKm(a.km):""].filter(Boolean).join(" · ");
+function gaRead(list){
+  return list.map(a=>{const s=String(a?.startTimeLocal||"");return {id:+a?.activityId,t:String(a?.activityType?.typeKey||""),d:s.slice(0,10),h:s.slice(11,16).replace(/^0(?=\d:)/,""),min:Math.min(959,Math.round((+a?.duration||0)/60)),km:Math.min(99.9,Math.round((+a?.distance||0)/100)/10)}})
+    .filter(a=>Number.isSafeInteger(a.id)&&a.id>0&&/^\d{4}-\d\d-\d\d$/.test(a.d));
+}
+// Au plus une demande toutes les 10 minutes, sauf demande de l'utilisateur
+function gaLoad(force,from=TD-30,to=TD){
+  if(!gaOn()||gaBusy||!force&&Date.now()-ga.at<6e5)return;
+  gaBusy=true;gaAsk=dkey(from);renderGa();GNAT.garmin(dkey(from),dkey(to));
+}
+// Réponse de la partie Android : {etat: ok, cle, reseau ou http, code, corps}
+function garminRecu(txt){
+  gaBusy=false;gaErr="";
+  try{
+    const r=JSON.parse(txt);
+    if(r.etat==="ok"){
+      const j=r.corps.trim()?JSON.parse(r.corps):[],l=Array.isArray(j)?j:j?.activities||j?.activityList;
+      if(!Array.isArray(l))throw 0;
+      const n=gaRead(l);if(l.length&&!n.length)throw 0;
+      const ids=new Set(n.map(a=>a.id)),old=dkey(TD-60);
+      ga.acts=[...n,...ga.acts.filter(a=>!ids.has(a.id)&&(a.d<gaAsk||a.d<dkey(TD-30)))].filter(a=>a.d>=old||a.d>=gaAsk).sort((a,b)=>(b.d+b.h.padStart(5,"0")).localeCompare(a.d+a.h.padStart(5,"0")));
+      ga.at=Date.now();
+    }else gaErr=r.etat==="cle"?"Clé refusée ou expirée. Crée une nouvelle clé.":r.etat==="reseau"?"Garmin est injoignable pour le moment.":r.code===429?"Trop de demandes à Garmin. Réessaie plus tard.":"Garmin a répondu par une erreur ("+r.code+").";
+    ga.ko=r.etat==="cle";
+  }catch(e){gaErr="Réponse de Garmin non reconnue."}
+  gaSave();renderGa();if($("sheet").open)gaSheet();
+}
+function gaSave(){try{localStorage.setItem(GK,JSON.stringify(ga))}catch(e){}}
+// Activités déjà associées à une autre séance, toutes réalisations comprises
+function gaUsed(){
+  keep();const u=new Set();
+  for(const id in D)for(const i in D[id].done)for(const k in D[id].done[i]){const v=D[id].done[i][k];if(Array.isArray(v)&&v[3]&&!(id===vr&&+i===vw&&k===editing))u.add(+v[3])}
+  return u;
+}
+const gaBike=a=>/cycl|bik/.test(a.t),gaFits=a=>isBike(vw,editing)?gaBike(a):/run|walk|hik/.test(a.t);
+function gaChoose(a){
+  gaPick=a?a.id:0;
+  if(a){const k=Math.round(a.km*10);[["w-h",Math.floor(a.min/60)],["w-m",a.min%60],["w-k",Math.floor(k/10)],["w-d",k%10]].forEach(([id,v])=>{colSet($(id),v);$(id).setAttribute("aria-valuenow",v)})}
+  gaSheet();
+}
+function gaSheet(){
+  const box=$("sh-ga"),on=gaOn();
+  if(!editing||!on&&!gaPick){box.hidden=true;return}
+  const day=dkey(dn(monday(vw))+layout(vw).indexOf(editing)),used=gaUsed(),near=ga.acts.filter(a=>a.d===day&&!used.has(a.id));
+  if(!gaPick&&!gaTouched){const best=near.filter(gaFits).sort((a,b)=>b.min-a.min)[0];if(best){gaTouched=true;gaChoose(best);return}}
+  const cur_=ga.acts.find(a=>a.id===gaPick),list=near.filter(a=>gaFits(a)||a.id===gaPick||!near.some(gaFits)||near.length<4).sort((a,b)=>gaFits(b)-gaFits(a)); // d'abord celles du même type que la séance
+  if(cur_&&!list.includes(cur_))list.unshift(cur_);
+  const row=(id,t,s,p)=>`<button type="button" class="ga-a" data-a="${id}" aria-pressed="${p}"><b>${t}</b><small>${s}</small><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>`;
+  box.hidden=false;
+  box.innerHTML='<span class="wl">Garmin</span>'+(gaPick&&!cur_?row(gaPick,"Activité associée","N° "+gaPick,true):"")
+    +list.slice(0,4).map(a=>row(a.id,gaType(a.t),[a.d===day?a.h:fmtD(dateOf(a.d)),gaText(a)].filter(Boolean).join(" · "),a.id===gaPick)).join("")
+    +(ga.acts.length?`<button type="button" class="link-btn">${list.length||gaPick?"Autre activité":"Choisir une activité"}</button>`:"");
+  if(!box.querySelector("button"))box.hidden=true;
+}
+function pickAct(on){
+  $("sh-form").classList.toggle("pick",on);$("sh-acts").hidden=!on;if(!on)return;
+  const used=gaUsed();
+  $("sh-acts").innerHTML='<h2>Activités Garmin</h2><div>'+ga.acts.slice(0,40).map(a=>`<button type="button" class="act" data-a="${a.id}"${used.has(a.id)?" disabled":""}><time>${fmtD(dateOf(a.d))}</time><b>${gaType(a.t)}</b><small>${gaText(a)}</small><em>${used.has(a.id)?"Associée":"›"}</em></button>`).join("")+'</div><button type="button" class="link-btn">Sans activité Garmin</button>';
+}
+function renderGa(){
+  const on=gaOn(),d=new Date(ga.at),bad=on&&!!ga.ko;
+  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.5":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);
+  $("ga-tag").textContent=!on?"Non connecté":gaBusy?"En cours":bad||gaErr?"Erreur":"Connecté";$("ga-tag").className="sy-tag "+(!on?"off":bad||gaErr?"error":"ok");
+  $("ga-form").hidden=on&&!bad;$("ga-on").hidden=!on;$("ga-re").hidden=bad;$("ga-re").disabled=gaBusy;
+  $("ga-when").hidden=!ga.at;$("ga-when").textContent=ga.at?`${ga.acts.length} activité${pl(ga.acts.length)} · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
+  $("ga-err").hidden=!on||!gaErr&&!bad;$("ga-err").textContent=gaErr||"Clé refusée ou expirée. Crée une nouvelle clé.";
+}
+if(!RO){
+  $("set-gar").onclick=()=>GNAT?show("garmin"):$("set-apk").click();
+  $("ga-back").onclick=()=>show("set");
+  $("ga-form").addEventListener("submit",e=>{
+    e.preventDefault();const t=$("ga-k").value.replace(/\s/g,"");if(!t)return;
+    $("ga-k").value="";ga.ko=false;gaErr="";GNAT.garminCle(t);gaBusy=false;gaLoad(true);
+  });
+  $("ga-re").onclick=()=>gaLoad(true);
+  $("ga-stop").onclick=()=>{GNAT.garminCle("");ga={acts:[],at:0};gaErr="";gaBusy=false;gaSave();renderGa()}; // les séances déjà associées gardent leur lien
 }
 // Poids : weights["2026-12-28"] = 72.4, une valeur par jour. Les jours sont comptés en numéros (dn) pour éviter les changements d'heure.
 const dkey=n=>new Date(n*DAY).toISOString().slice(0,10);
@@ -1714,7 +1854,7 @@ function renderSet(){
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
     ${w.h.map((h,k)=>`<div class="set-r${off}"><label for="eau-${k}">Rappel ${k+1}</label><div><input type="time" id="eau-${k}" data-h="${k}" value="${h}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${h}">×</button></div></div>`).join("")}
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
-  $("set-apk").hidden=!!(NAT&&NAT.reglerEau);renderSyncTag();
+  $("set-apk").hidden=!!(NAT&&NAT.reglerEau);renderSyncTag();renderGa();
 }
 function redraw(){sendEau();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
@@ -1728,10 +1868,10 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible")return;
   // Appli restée ouverte jusqu'au lendemain : le jour en cours et les séances manquées doivent suivre
   if(new Date().toDateString()!==today.toDateString()&&!P){location.reload();return}
-  reread();sync.run();
+  reread();sync.run();gaLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();sendEau();sync.run();
+renderWeek();renderPlan();drawChart();renderDone();sendEau();sync.run();gaLoad();
 </script>
 
 <script>

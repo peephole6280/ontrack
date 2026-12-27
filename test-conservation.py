@@ -163,7 +163,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("gainage : supprimée aussi sur un nouveau téléphone",!n("'"+G+"' in series")&&n("!!series['"+sid+"']"));
   // Version précédente avec une série déjà créée : la nouvelle s'ajoute, l'autre ne change pas
   localStorage.setItem("prepa74-plan","7");const old_=JSON.parse(ls("prepa74-dates-v1"));delete old_["series/"+G];localStorage.setItem("prepa74-dates-v1",J(old_));localStorage.removeItem("prepa74-github");
-  n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="9");
+  n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="10");
   // Série déjà installée sans repos : mise à jour si elle n'a jamais été modifiée, sinon laissée telle quelle
   const pose=async st=>{const a=JSON.parse(ls("prepa74-series-v1")),b=JSON.parse(ls("prepa74-dates-v1"));a[G]={name:"Gainage quotidien",tours:1,ex:[["Crunch",30,0]]};b["series/"+G]=st;localStorage.setItem("prepa74-series-v1",J(a));localStorage.setItem("prepa74-dates-v1",J(b));n=await app("new.html");return JSON.parse(ls("prepa74-series-v1"))[G].ex};
   const neuf=await pose(1);ok("gainage : 15 s de repos sur la série déjà installée",neuf.length===10&&neuf.every(e=>e[2]===15)&&n("stamps['series/"+G+"']")===2&&n("JSON.stringify(series['"+sid+"'])")===want,neuf);
@@ -241,6 +241,45 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("show('set')");n("$('set-sync').click()");ok("Connexion ouverte depuis Réglages",n("view")==="sync"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
   }
 
+  // Garmin : faux pont Android, activités fictives le jour des séances
+  {
+  const rep=(etat,corps,code=200)=>{window.GR=J({etat,code,corps:typeof corps==="string"?corps:J(corps)})};window.GC=true;window.GK_="";window.GN=0;
+  window.NATIF={lire:()=>"",ecrire:()=>true,rappel:()=>"1|07:00",reglerRappel(){},reglerEau(){},dire(){},ecranAllume(){},garminConnecte:()=>GC,garminCle(c){GK_=c;GC=!!c},garmin(){GN++;const w=document.querySelector("iframe").contentWindow;setTimeout(()=>w.garminRecu(GR),5)}};
+  localStorage.clear();rep("ok",[]);n=await app("gar.html");n("sync.run=()=>{}");await wait(40);
+  const L=n("[...layout(1)]"),runs_=n("layout(1).filter(x=>x&&!slotInfo(W[1],x).rest&&!isBike(1,x))"),bk=n("layout(1).find(x=>x&&isBike(1,x))"),jour=s=>n("dkey(dn(monday(1))+layout(1).indexOf('"+s+"'))"),[a1,a2]=runs_;
+  const act=(id,s,t,sec,m,h="07:12:09")=>({activityId:id,startTimeLocal:jour(s)+" "+h,distance:m,duration:sec,activityType:{typeKey:t}});
+  rep("ok",[act(101,a1,"running",3722.5,9412.3),act(102,a1,"cycling",2700,15200,"18:05:00"),act(103,a2,"trail_running",5400,14000),act(104,bk,"road_biking",3600,25040)]);
+  n("gaLoad(true)");await wait(40);ok("garmin : activités lues",n("ga.acts.length")===4&&n("JSON.stringify(ga.acts.find(a=>a.id===101))")===J({id:101,t:"running",d:jour(a1),h:"7:12",min:62,km:9.4}),n("JSON.stringify([ga,gaErr])"));
+  const wh=()=>n("[colGet($('w-h')),colGet($('w-m')),colGet($('w-k')),colGet($('w-d'))].join()"),op=async s=>{n("vw=1;openSheet('"+s+"')");await wait(120)},sub=()=>n("$('sh-form').requestSubmit()");
+  await op(a1);ok("garmin : activité du jour choisie, temps et distance remplis",n("gaPick")===101&&wh()==="1,2,9,4",[n("gaPick"),wh()]);
+  sub();ok("garmin : numéro enregistré avec la séance",n("done[1]['"+a1+"'].join()")==="62,9.4,0,101",n("JSON.stringify(done)"));
+  ok("garmin : lien sur la séance",n("(renderWeek(),$('days').querySelector('.ga-l').href)")==="https://connect.garmin.com/modern/activity/101");
+  ok("garmin : km de la semaine justes",n("kmOf(1)")===9.4);
+  await op(bk);ok("garmin : vélo associé au vélo",n("gaPick")===104&&wh()==="1,0,25,0",[n("gaPick"),wh()]);n("$('sheet').close()");
+  await op(a1);ok("garmin : association retrouvée",n("gaPick")===101);n("$('sh-ga').querySelector('[data-a]').click()");sub();ok("garmin : association retirée, saisie gardée",n("done[1]['"+a1+"'].join()")==="62,9.4",n("JSON.stringify(done)"));
+  await op(a1);ok("garmin : séance validée à la main, rien n'est choisi d'office",n("gaPick")===0&&wh()==="1,2,9,4");n("pickAct(true);$('sh-acts').querySelector('[data-a=\"103\"]').click()");await wait(60);ok("garmin : autre activité choisie dans la liste",n("gaPick")===103&&wh()==="1,30,14,0",wh());sub();
+  await op(a2);ok("garmin : activité déjà associée non proposée",n("gaPick")===0);n("pickAct(true)");ok("garmin : marquée Associée",n("$('sh-acts').querySelector('[data-a=\"103\"]').disabled")===true);
+  ok("garmin : retour ferme la liste, pas la fiche",n("goBack()")&&n("$('sheet').open")&&n("$('sh-acts').hidden"));sub();
+  ok("garmin : sans activité, validation à la main",Array.isArray(n("done[1]['"+a2+"']"))&&n("done[1]['"+a2+"'].length")<4);
+  // La saisie de l'utilisateur n'est pas remplacée par une réponse tardive
+  n("delete done[1]['"+a1+"'];commit();ga.acts=[]");await op(a1);n("document.querySelector('#sh-form .wheels').dispatchEvent(new Event('pointerdown'));colSet($('w-m'),33)");await wait(60);n("gaLoad(true)");await wait(80);
+  ok("garmin : réponse tardive, saisie en cours gardée",n("gaPick")===0&&wh().split(",")[1]==="33"&&n("$('sh-ga').querySelectorAll('[data-a]').length")>0,wh());n("$('sheet').close()");
+  // Renfo ajouté après coup
+  n("done[1]={'"+a1+"':[62,9.4,0,101]};commit()");n("(()=>{const r=renfoTarget;renfoTarget=()=>({i:1,src:'"+a1+"',today:false});addRenfo(12);renfoTarget=r})()");ok("garmin : renfo ajouté, association gardée",n("done[1]['"+a1+"'].join()")==="62,9.4,12,101");
+  const dd=ls("prepa74-faites-v1");
+  for(const [l,e,c,x,m] of [["clé refusée","cle","",401,/refusée/],["hors ligne","reseau","",0,/injoignable/],["trop de demandes","http","",429,/Trop/],["erreur","http","",500,/500/],["format inconnu","ok","{\"x\":1}",200,/non reconnue/],["champs inconnus","ok",[{a:1}],200,/non reconnue/],["texte illisible","ok","<html>",200,/non reconnue/]]){
+    rep(e,c,x);n("gaLoad(true)");await wait(30);ok("garmin : "+l+", signalé, rien de perdu",m.test(n("$('ga-err').textContent"))&&n("ga.acts.length")===4&&ls("prepa74-faites-v1")===dd,n("gaErr+ga.acts.length"))}
+  rep("ok","",204);n("ga.acts=[];gaLoad(true)");await wait(30);ok("garmin : aucune activité",n("ga.acts.length+gaErr")==="0");
+  const g0=GN;n("gaLoad()");ok("garmin : pas de demande répétée",GN===g0);
+  n("show('garmin');$('ga-stop').click();$('ga-k').value=' secret ';$('ga-form').requestSubmit()");await wait(30);
+  ok("garmin : clé transmise à Android, jamais gardée dans la page",GK_==="secret"&&!J({...localStorage}).includes("secret")&&!n("JSON.stringify(state())").includes("secret")&&n("$('ga-k').value")==="");
+  n("$('ga-stop').click()");ok("garmin : déconnexion, associations gardées",GC===false&&ls("prepa74-faites-v1")===dd&&n("$('ga-form').hidden")===false);
+  ok("garmin : activités absentes des saisies envoyées",!n("JSON.stringify(state())").includes("startTime")&&!n("JSON.stringify(state())").includes("running"));
+  const st_=dd;n=await app("new.html");n("sync.run=()=>{}");ok("garmin : lien gardé sans l'application",ls("prepa74-faites-v1")===st_&&n("(vw=1,renderWeek(),!!document.querySelector('.ga-l'))"));
+  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.5/.test(n("$('set-gtag').textContent")));
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
+  }
+
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
   localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
@@ -259,7 +298,7 @@ res=[];end=threading.Event()
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p=self.path.split("?")[0]
-        b={"/":HARNESS.encode(),"/old.html":OLD,"/new.html":NEW,"/vide.html":b"<title>v</title>"}.get(p)
+        b={"/":HARNESS.encode(),"/old.html":OLD,"/new.html":NEW,"/gar.html":NEW.replace(b"<head>",b"<head><script>window.Natif=parent.NATIF</script>",1) if b"<head>" in NEW else b"<script>window.Natif=parent.NATIF</script>"+NEW,"/vide.html":b"<title>v</title>"}.get(p)
         self.send_response(200 if b else 404);self.send_header("Content-Type","text/html; charset=utf-8");self.end_headers();self.wfile.write(b or b"")
     def do_POST(self):
         res.extend(json.loads(self.rfile.read(int(self.headers["Content-Length"]))));self.send_response(200);self.end_headers();end.set()

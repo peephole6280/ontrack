@@ -2,7 +2,23 @@
 import datetime,functools,http.server,json,os,re,subprocess,sys,threading,time,urllib.request,websocket
 PKG="io.github.arnaudlerouge.prepatrail";APK="android/app/build/outputs/apk/debug/app-debug.apk"
 os.makedirs("essai",exist_ok=True)
+# Faux Garmin : une clé valable, un jeton qui peut être annulé, deux activités du jour
+import base64
+G={"jetons":0,"annule":False,"vus":[]}
+def b64(o):return base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
 class H(http.server.SimpleHTTPRequestHandler):
+    def rep(self,code,corps):
+        self.send_response(code);self.send_header("Content-Length",str(len(corps)));self.end_headers();self.wfile.write(corps)
+    def do_POST(self):
+        G["vus"].append(self.path)
+        if self.headers.get("Authorization")!="ApiKey cle-essai":return self.rep(401,b"{}")
+        G["jetons"]+=1;G["annule"]=False;self.rep(200,f"{b64({'alg':'x'})}.{b64({'exp':int(time.time())+86400,'n':G['jetons']})}.s\n".encode())
+    def do_GET(self):
+        if not self.path.startswith("/activitylist-service/"):return super().do_GET()
+        G["vus"].append(self.path)
+        if G["annule"] or not self.headers.get("Authorization","").startswith("Bearer ey"):return self.rep(401,b"{}")
+        j=self.path.split("endDate=")[1]
+        self.rep(200,json.dumps([{"activityId":19000000001,"startTimeLocal":j+" 07:12:09","distance":9412.3,"duration":3722.5,"activityType":{"typeKey":"running"}},{"activityId":19000000002,"startTimeLocal":j+" 18:05:00","distance":15200,"duration":2700,"activityType":{"typeKey":"cycling"}}]).encode())
     def log_message(self,*a):pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",8000),H).serve_forever,daemon=True).start()
 def adb(*a,ok=True):
@@ -131,6 +147,28 @@ try:
     js("setEau({...eau(),on:false})");check("eau : désactivable",js("NAT.eau()").startswith("0|") and not has(2),js("NAT.eau()"))
     sh(f"am broadcast -a {PKG}.EAU -n {PKG}/.Eau");time.sleep(2);check("eau : muet une fois désactivé",not has(2))
     js("setEau({on:true,ml:300,h:['10:15','16:00']})")
+    # Garmin : clé refusée, connexion, activités, jeton annulé, liens, déconnexion
+    def attendre(c,s=20):
+        for _ in range(s*2):
+            if js(c):return True
+            time.sleep(.5)
+        return False
+    check("garmin : non connecté au départ",js("NAT.garminConnecte()")is False)
+    js("show('garmin');$('ga-k').value='mauvaise';$('ga-form').requestSubmit()");check("garmin : clé refusée signalée",attendre("/refusée/.test($('ga-err').textContent)&&!$('ga-form').hidden"),js("$('ga-err').textContent"))
+    js("$('ga-k').value=' cle-essai\\n';$('ga-form').requestSubmit()");check("garmin : activités lues",attendre("ga.acts.length===2"),js("JSON.stringify([ga,gaErr])")+str(G))
+    check("garmin : temps et distance justes",js("ga.acts.some(a=>a.id===19000000001&&a.min===62&&a.km===9.4&&a.h==='7:12')"),js("JSON.stringify(ga.acts)"));time.sleep(1);shot("13-garmin")
+    n=G["jetons"];js("gaLoad(true)");attendre("!gaBusy");check("garmin : jeton réutilisé",G["jetons"]==n,G)
+    G["annule"]=True;js("gaLoad(true)");attendre("!gaBusy");check("garmin : nouveau jeton si l'ancien est annulé",G["jetons"]==n+1 and js("!gaErr&&ga.acts.length===2"),[G,js("gaErr")])
+    prefs=sh(f"run-as {PKG} cat shared_prefs/donnees.xml");check("garmin : clé absente des saisies et de la page","cle-essai" not in prefs and not js("JSON.stringify({...localStorage}).includes('cle-essai')"))
+    js("vw=0;done[0]=done[0]||{};done[0].wed=[62,9.4,0,19000000001];commit();show('week');renderWeek()");time.sleep(1);shot("14-lien-garmin")
+    check("garmin : lien sur la séance",js("document.querySelector('.ga-l').href")=="https://connect.garmin.com/modern/activity/19000000001")
+    # Vrai appui sur le lien : l'app laisse la place à l'application ou au navigateur
+    devant();x=js("(()=>{const l=document.querySelector('.ga-l');l.scrollIntoView({block:'center'});const r=l.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()")
+    haut=int(re.search(r"statusBars.*?frame=\[0,0\]\[\d+,(\d+)\]",sh("dumpsys window | grep -i statusBars",ok=False)+" statusBars frame=[0,0][0,128]",re.S).group(1))
+    sh("logcat -c",ok=False);sh(f"input tap {int(x[0])} {int(x[1])+haut}");time.sleep(4)
+    lance=[l for l in sh("logcat -d -b system,events",ok=False).splitlines() if "connect.garmin.com" in l];check("garmin : le lien s'ouvre hors de l'app",bool(lance),[x,haut,sh("dumpsys window | grep mCurrentFocus",ok=False)])
+    sh(f"am start -W -n {PKG}/.Ecran");time.sleep(2);js("done[0].wed=[60,9.5];commit();NAT.garminCle('')")
+    check("garmin : déconnexion, clé effacée",js("NAT.garminConnecte()")is False and "cle-essai" not in sh(f"run-as {PKG} cat shared_prefs/garmin.xml",ok=False))
     # Sauvegarde Android, désinstallation, réinstallation
     ws.close();sh("input keyevent 3");time.sleep(2)
     sh("bmgr enable true");sh("bmgr transport com.android.localtransport/.LocalTransport")

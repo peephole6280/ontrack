@@ -7,9 +7,10 @@ android {
         applicationId "io.github.arnaudlerouge.prepatrail"
         minSdk 29
         targetSdk 35
-        versionCode 5
-        versionName "1.4"
+        versionCode 6
+        versionName "1.5"
         buildConfigField "String", "ADRESSE", '"https://peephole6280.github.io/prepa-trail-74km/"'
+        buildConfigField "String", "GARMIN", '"https://personal.connectapi.garmin.com"'
     }
     buildFeatures { buildConfig true }
     signingConfigs {
@@ -23,7 +24,10 @@ android {
     }
     buildTypes {
         // Version d'essai : lit les pages servies par la machine de test
-        debug { buildConfigField "String", "ADRESSE", '"http://10.0.2.2:8000/"' }
+        debug {
+            buildConfigField "String", "ADRESSE", '"http://10.0.2.2:8000/"'
+            buildConfigField "String", "GARMIN", '"http://10.0.2.2:8000"' // faux Garmin de test-emulateur.py
+        }
         release { if (cle) signingConfig signingConfigs.perso }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
