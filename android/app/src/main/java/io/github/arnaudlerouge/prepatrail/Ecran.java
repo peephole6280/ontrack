@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
@@ -22,6 +23,7 @@ import android.widget.FrameLayout;
 /** Affiche l'app web. Les saisies sont copiées dans « donnees », que Android sauvegarde sur le compte Google. */
 public class Ecran extends Activity {
     private WebView web;
+    private Voix voix;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -96,7 +98,7 @@ public class Ecran extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (voix != null) voix.fermer(); web.destroy(); super.onDestroy(); }
 
     /** Retour : ferme la fenêtre de saisie si elle est ouverte, sinon revient à la vue précédente. */
     @Override
@@ -107,6 +109,28 @@ public class Ecran extends Activity {
     }
 
     private class Pont {
+        /** Voix des séries de renfo. Texte vide : silence. */
+        @JavascriptInterface
+        public void dire(String texte) {
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (voix == null) voix = new Voix(Ecran.this);
+                voix.dire(texte);
+            });
+        }
+
+        @JavascriptInterface
+        public String dite() { return voix == null ? "" : voix.dite; }
+
+        /** Écran allumé pendant une série. */
+        @JavascriptInterface
+        public void ecranAllume(boolean oui) {
+            runOnUiThread(() -> {
+                if (oui) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
         @JavascriptInterface
         public String lire() {
             return getSharedPreferences("donnees", Context.MODE_PRIVATE).getString("tout", "");

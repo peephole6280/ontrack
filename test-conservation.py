@@ -131,6 +131,42 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("démarrage : dates vérifiées",/^false\|Lun. 27 décembre 2027\|.*archivé/.test(ds[0])&&ds.slice(1).every(x=>x.startsWith("true")),ds);
   await back();ok("démarrage : retour ferme sans rien démarrer",!n("$('psheet').open")&&n("vr")==="base");
 
+  // Renfo : création au doigt, brouillon, sauvegarde, envoi, autre téléphone
+  n("show('renfo');$('r-new').click()");const sid=n("vs");
+  n("$('r-name').value='Lundi <b>';$('r-name').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-t=\"-1\"]').click()");
+  const addEx=async(nom,d,p)=>{n("$('r-addx').click();$('xs-n').value='"+nom+"'");await wait(60);n(`$('x-d').scrollTop=${(d/5-1)*52};$('x-r').scrollTop=${p/5*52};$('xs-form').requestSubmit()`)};
+  await addEx("Planche",45,15);await addEx("Fentes",30,10);await addEx("Chaise",40,30);
+  n("moveEx(2,0)");
+  n=await app("new.html");n(FAKE);n("show('renfo');$('r-new').click()");
+  ok("renfo : brouillon repris après fermeture",n("vs")===sid&&n("ed.name")==="Lundi <b>"&&n("ed.ex.length")===3&&n("$('r-go').textContent").startsWith("Enregistrer"),n("JSON.stringify(ed)"));
+  n("$('r-go').click()");const want=J({name:"Lundi <b>",tours:2,ex:[["Chaise",40,30],["Planche",45,15],["Fentes",30,10]]});
+  ok("renfo : série enregistrée",J(JSON.parse(ls("prepa74-series-v1"))[sid])===want&&n("$('r-go').textContent")==="Lancer · 5 min",[ls("prepa74-series-v1"),n("$('r-go').textContent")]);
+  gist=null;await n("sync.run()");ok("renfo : série envoyée",J(JSON.parse(gist).series[sid])===want);
+  localStorage.clear();localStorage.setItem("prepa74-github",tok);n=await app("new.html");n(FAKE);await n("sync.run()");
+  ok("renfo : série retrouvée sur un nouveau téléphone",n("JSON.stringify(series['"+sid+"'])")===want&&!n("!!document.querySelector('#r-in b b')"));
+  n("show('renfo')");ok("renfo : nom affiché tel quel",n("document.querySelector('.r-c b').textContent")==="Lundi <b>");
+  // Déroulé avec une horloge simulée
+  n("var said=[];say=t=>said.push(t);var T0=Date.now();Date.now=()=>T0;setInterval=()=>0;openPlayer(series['"+sid+"'])");
+  const run_=ms=>n(`for(let z=0;z<${ms};z+=100){T0+=100;tick()}`),ph=()=>n("P.q[P.k]?P.q[P.k].t+P.q[P.k].tour+P.q[P.k].x:'fin'");
+  const seq=[ph()];run_(5000);seq.push(ph());run_(40000);seq.push(ph());run_(30000);seq.push(ph());run_(45000+15000+30000);seq.push(ph());
+  ok("renfo : exercices et repos s'enchaînent",J(seq)===J(["prep10","work10","rest11","work11","stop10"]),seq);
+  ok("renfo : voix dans l'ordre",n("said.join('|')")==="Tour 1. Prépare-toi. Chaise|Chaise, 40 secondes|3|2|1|Repos. Ensuite, Planche|3|2|1|Planche, 45 secondes|3|2|1|Repos. Ensuite, Fentes|3|2|1|Fentes, 30 secondes|3|2|1|Tour 1 terminé.",n("said.join('|')"));
+  run_(300000);ok("renfo : attend le bouton entre deux tours",ph()==="stop10"&&n("$('pl-go').textContent")==="Démarrer le tour 2"&&n("$('pl-b').textContent")==="5:00",n("$('pl-b').textContent"));
+  n("$('pl-go').click()");run_(5000+10000);n("pausePlayer()");run_(60000);const pz=n("P.left");n("resumePlayer()");run_(29000);const w1=ph();run_(1000);
+  ok("renfo : la pause arrête le chrono",pz===30000&&w1==="work20"&&ph()==="rest21",[pz,w1,ph()]);
+  n("$('pl-p').click()");ok("renfo : retour à l'exercice précédent",ph()==="work20");
+  n("$('pl-f').click();$('pl-f').click()");run_(45000+15000+30000);
+  ok("renfo : fin, sans bouton après le dernier tour",n("P.over")&&!n("!!$('pl-go')")&&n("said.at(-1)")==="Série terminée. Bravo !");
+  ok("renfo : durée sans les arrêts",n("P.min")===5,n("P.act/1000"));
+  // Validation dans le plan : semaine 3, avant puis après la course
+  n("closePlayer();runs={};D={base:none()};use('base',true);cur=2;commit()");const rs=n("renfoSrc(2)");
+  const st0=n("JSON.stringify(stats(2).run)");n("renfoTarget=()=>({i:2,src:'"+rs+"'});addRenfo(13)");
+  ok("renfo : compté sans valider la course",n("stats(2).renfo.done")===1&&n("stats(2).renfo.min")===13&&n("JSON.stringify(stats(2).run)")===st0&&!n("isDone(2,'"+rs+"')")&&n("document.querySelector('.res').textContent")==="renfo 13'",n("JSON.stringify([stats(2),done])"));
+  n("openSheet('"+rs+"')");await wait(60);n("$('sh-form').requestSubmit()");
+  ok("renfo : gardé quand la séance est validée",n("done[2]['"+rs+"'][2]")===13&&n("stats(2).renfo.min")===13&&n("stats(2).renfo.done")===1,n("JSON.stringify(done)"));
+  n("addRenfo(5)");ok("renfo : deuxième série ajoutée",n("stats(2).renfo.min")===18&&n("stats(2).renfo.done")===1);
+  n("show('plans');$('p-sync').click()");ok("Connexion ouverte depuis Plans",n("view")==="sync"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
+
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
   localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);

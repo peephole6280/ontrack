@@ -38,7 +38,7 @@ cut('  <div class="sec" id="done-sec"', '  <details class="fold"')
 cut('<div class="run-bar" id="run-bar"', '<section id="v-week"')
 cut('<section id="v-weight"', '<dialog id="sheet"')
 rep("</svg>Suivi</button>", "</svg>Plan</button>")
-cut('  <button type="button" class="tab" role="tab" data-v="weight"', '</nav>')
+cut('  <button type="button" class="tab" role="tab" data-v="renfo"', '</nav>')
 # Pas de validation en lecture seule
 cut('<dialog id="sheet"', '<nav class="tabs"')
 # Commandes et textes qui n'ont pas de sens en lecture seule

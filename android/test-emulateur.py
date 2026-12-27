@@ -67,9 +67,25 @@ try:
     back();check("retour : vue précédente",js("view")=="week",js("view"))
     js("goWeek(5);turnWeek(1);show('plan')");time.sleep(.5);back();check("retour : semaine d'où l'on vient",js("view+vw")=="week6",js("view+vw"))
     back();back();time.sleep(1);check("retour : quitte l'app à la fin",PKG not in sh("dumpsys activity activities | grep -m1 ResumedActivity",ok=False))
+    # Renfo : voix, écran allumé, série enregistrée
+    start();js("series.s1={name:'Essai',tours:2,ex:[['Planche',10,5],['Chaise',10,0]]};commit();show('renfo');openPlayer(series.s1)");time.sleep(1)
+    allume=lambda:bool(re.search(r"KEEP_SCREEN_ON",sh("dumpsys window windows | grep -A25 "+PKG+"/",ok=False)))
+    check("renfo : écran gardé allumé",allume());shot("8-prepare")
+    tts=sh("cmd package query-services --brief -a android.intent.action.TTS_SERVICE",ok=False)
+    dits=set()
+    for _ in range(40):
+        dits.add(js("NAT.dite()"));time.sleep(.5)
+        if js("P&&P.k")==1 and js("P.shown")==6:shot("9-exercice")
+        if js("P.q[P.k].t")=="rest":break
+    if "/" in tts:check("renfo : la voix parle",any("Planche" in (x or "") for x in dits),[dits,tts,sh("logcat -d | grep -iE 'TextToSpeech|tts' | tail -25",ok=False)])
+    else:print("note  pas de voix sur ce téléphone simulé, essai de la voix impossible :",tts)
+    js("goStep(5)");time.sleep(1);check("renfo : arrêt entre les tours",js("P.q[P.k].t")=="stop",js("JSON.stringify(P.q)"));shot("10-arret")
+    js("$('pl-go').click()");check("renfo : tour suivant au bouton",js("P.q[P.k].t+P.q[P.k].tour")=="prep2")
+    back();check("retour : met la série en pause",js("P&&P.paused&&$('player').open"));back();time.sleep(1);check("retour : arrête la série",js("!P&&!$('player').open"))
+    check("renfo : écran libéré",not allume())
     # Mémoire du navigateur effacée
     ws.close();sh(f"am force-stop {PKG}");sh(f"run-as {PKG} rm -rf app_webview");start()
-    check("navigateur vidé : saisies reprises",js(f"weights['{today}']===72.4&&done[0].wed[0]===60"),js("JSON.stringify([weights,done])"))
+    check("navigateur vidé : saisies reprises",js(f"weights['{today}']===72.4&&done[0].wed[0]===60&&series.s1.tours===2"),js("JSON.stringify([weights,done])"))
     # Rappel
     check("rappel : 7 h par défaut",js("NAT.rappel()")=="1|07:00")
     js("NAT.reglerRappel(true,'06:45')")
