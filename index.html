@@ -2120,6 +2120,15 @@ async function icuCall(path,method="GET",body){
   if(!r.ok)throw {http:r.status};
   return method==="GET"?r.json():null;
 }
+// Sans allure seuil de course, Intervals.icu n'envoie aucune allure à Garmin. On Track la remplit si elle est vide : entre 10k et Semi, sinon l'allure connue la plus proche.
+// Elle suit ensuite les allures, tant qu'elle n'a pas été changée là-bas. Rend la valeur posée par On Track, en m/s.
+async function icuThreshold(){
+  const a=paceOf("10k"),b=paceOf("Semi"),p=a&&b?Math.round((a+b)/2):b||a||paceOf("Marathon")||paceOf("5k");
+  const now=(await icuCall("/sport-settings/Run")).threshold_pace,near=(x,y)=>Math.abs(x-y)<.005,v=p&&+(1000/p).toFixed(4);
+  if(!v||now&&!(icu.thr&&near(now,icu.thr)))return;
+  if(!now||!near(now,v))await icuCall("/sport-settings/Run?recalcHrZones=false","PUT",{threshold_pace:v});
+  return v;
+}
 // send absent : vérifie seulement la clé
 async function icuRun(send){
   if(RO||!icu.key||icuBusy)return;
@@ -2128,19 +2137,16 @@ async function icuRun(send){
     const [from,to]=icuDays(),want=icuWant();
     const mine=(await icuCall(`/events?oldest=${dkey(from-7)}&newest=${dkey(to)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-"));
     if(send){
-      const add=[],del=[],seenId=new Set(),day=e=>String(e.start_date_local).slice(0,10);
+      // Supprimer puis recréer : Intervals.icu ne renvoie pas toujours à Garmin une séance simplement mise à jour. Une séance validée n'est plus touchée.
+      const add=want.filter(x=>!x.done).map(icuBody),kept=new Set(),del=[];
       for(const e of mine){
-        if(!seenId.has(e.external_id)&&want.some(x=>x.id===e.external_id))seenId.add(e.external_id);
-        else if(day(e)>=dkey(from))del.push({id:e.id});
+        const x=want.find(x=>x.id===e.external_id);
+        if(x?.done&&!kept.has(x.id))kept.add(x.id);else if(x||String(e.start_date_local).slice(0,10)>=dkey(from))del.push({id:e.id});
       }
-      for(const x of want){
-        if(x.done)continue; // séance déjà validée : on n'y touche plus
-        const e=mine.find(e=>e.external_id===x.id),b=icuBody(x);
-        if(e)await icuCall("/events/"+e.id,"PUT",b);else add.push(b);
-      }
+      const thr=add.some(b=>/ Pace/.test(b.description))?await icuThreshold():icu.thr;
+      if(del.length){if(icu.key===key){icu.miss=true;icuSave()}await icuCall("/events/bulk-delete","PUT",del)}
       if(add.length)await icuCall("/events/bulk","POST",add);
-      if(del.length)await icuCall("/events/bulk-delete","PUT",del);
-      if(icu.key===key)icu={key,at:Date.now(),by:Object.fromEntries(want.filter(x=>!x.done).map(x=>[x.id,JSON.stringify(icuBody(x))]))};
+      if(icu.key===key)icu={key,at:Date.now(),thr,by:Object.fromEntries(add.map(b=>[b.external_id,JSON.stringify(b)]))};
     }else if(icu.key===key)delete icu.ko;
     icuSave();
   }catch(e){
