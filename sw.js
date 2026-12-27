@@ -22,7 +22,7 @@ self.addEventListener("fetch", e => {
 
   // Page : réseau d'abord, cache si hors ligne
   if (req.mode === "navigate") {
-    if (url.pathname.includes("/lecture/")) return; // page en lecture seule : hors de l'app, ne pas la garder à la place de la page principale
+    if (url.pathname.includes("/lecture/")) return; // ancienne page en lecture seule, supprimée : ne pas garder son erreur 404 à la place de l'app
     e.respondWith(
       fetch(req, { cache: "no-store" })
         .then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put("./index.html", copy)); return res; })
