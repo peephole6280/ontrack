@@ -41,7 +41,7 @@ def start():
 def back():
     sh("input keyevent 4");time.sleep(1)
 adb("wait-for-device");adb("root",ok=False);time.sleep(3);adb("wait-for-device")
-today=sh("date +%Y-%m-%d")
+today=sh("date +%Y-%m-%d");sh("logcat -G 16M",ok=False)
 try:
     adb("install","-r",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
     check("lien avec Android présent",js("!!NAT"));shot("1-semaine")
@@ -81,5 +81,8 @@ try:
     check("mode sombre suivi",js("matchMedia('(prefers-color-scheme:dark)').matches"))
     sh("input keyevent 3");time.sleep(1);sh("input swipe 500 1800 500 400 300");time.sleep(2);shot("7-icone")
 except Exception as e:
-    shot("echec");fails.append(str(e));print("ÉCHEC",e);print(sh("logcat -d -t 150 *:E",ok=False)[-5000:])
+    shot("echec");fails.append(str(e));print("ÉCHEC",e)
+    print("--- raison donnée par Android\n"+sh(f"dumpsys activity exit-info {PKG}",ok=False)[:3500])
+    log=sh("logcat -d -b main,system,crash,events",ok=False);open("essai/logcat.txt","w").write(log)
+    print("--- journal\n"+"\n".join(l[:300] for l in log.splitlines() if re.search(r"Killing|has died|am_kill|am_proc_died|am_crash|FATAL|Fatal signal|Force stopping|WebViewUpdate|webview.*(replac|updat)|[Rr]ender process|lowmemorykiller",l))[-7000:])
 print("Tout est bon" if not fails else f"{len(fails)} échec(s)");sys.stdout.flush();os._exit(1 if fails else 0)

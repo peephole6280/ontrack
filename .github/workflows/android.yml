@@ -37,6 +37,7 @@ jobs:
         with: { name: essai, path: essai/, if-no-files-found: ignore }
       # Version signée : seulement si la clé est enregistrée dans les secrets du dépôt
       - name: Fabriquer et mettre à disposition l'APK signé
+        if: github.ref == 'refs/heads/main'
         env:
           CLE: ${{ secrets.CLE_ANDROID }}
           CLE_MOT_DE_PASSE: ${{ secrets.CLE_ANDROID_MOT_DE_PASSE }}
