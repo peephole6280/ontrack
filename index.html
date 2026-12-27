@@ -952,10 +952,10 @@ function effortsOf(q){
   let m,x;
   if(m=/^(\d+)×Côte$/.exec(q))x=[{n:+m[1],of:[{l:"Montée",s:150,lap:1,k:"interval"},{l:"Descente",s:180,lap:1,k:"recovery"}]}];
   else if(m=/^(\d+)×\((\d+)×(\d+)"\/(\d+)"\) r(\d+)'$/.exec(q)){
-    x=[];for(let j=0;j<+m[1];j++){if(j)x.push({l:"Récup",s:m[5]*60,k:"recovery"});x.push({n:+m[2],of:[{l:"Vite",s:+m[3],k:"interval"},{l:"Récup",s:+m[4],k:"recovery"}]})}
+    x=[];for(let j=0;j<+m[1];j++){if(j)x.push({l:"Récup",s:m[5]*60,k:"recovery"});x.push({n:+m[2],of:[{l:"Effort",s:+m[3],k:"interval"},{l:"Récup",s:+m[4],k:"recovery"}]})}
   }else if(m=/(\d+)×(\d+)('?) All\. (\w+) r(\d+)'(\d*)$/.exec(q)){
     if(!PACES.includes(m[4]))return null;
-    x=[{n:+m[1],of:[{l:"Vite",...(m[3]?{s:m[2]*60}:{m:+m[2]}),p:m[4],k:"interval"},{l:"Récup",s:m[5]*60+ +m[6],k:"recovery"}]}];
+    x=[{n:+m[1],of:[{l:"All. "+m[4],...(m[3]?{s:m[2]*60}:{m:+m[2]}),p:m[4],k:"interval"},{l:"Récup",s:m[5]*60+ +m[6],k:"recovery"}]}];
   }else return null;
   return [{l:"Échauffement",s:900,lap:1,k:"warmup"},...x,{l:"Récupération",s:600,lap:1,k:"cooldown"}];
 }
