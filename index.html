@@ -2029,7 +2029,7 @@ function GitSync({repo,branch,file,store:SK,getLocal,merge,same,onRemote,onStatu
 }
 
 const IK="prepa74-intervals";
-let icu={},icuErr="",icuBusy=false;
+let icu={},icuErr="",icuBusy=false,icuOk=0;
 if(!RO)try{icu=JSON.parse(localStorage.getItem(IK))||{}}catch(e){}
 const sync=RO?{run(){},schedule(){}}:GitSync({
   repo:REPO,branch:"donnees",file:"donnees.json",store:"prepa74-github",
@@ -2100,7 +2100,7 @@ if(!RO){
   box.addEventListener("click",e=>{const b=e.target.closest(".q");if(!b)return;if(held){held=false;return}stepPace(b.dataset.p,+b.dataset.d);commit();renderWeek()});
 }
 
-// Intervals.icu : le bouton de « Ma semaine » envoie les séances de la semaine, à partir d'aujourd'hui. Il les transmet à Garmin Connect. Rien ne part sans appui.
+// Intervals.icu : le bouton de « Ma semaine » envoie les séances de la semaine, à partir d'aujourd'hui. Il les transmet à Garmin Connect. Rien ne part sans appui, et chaque appui renvoie tout.
 // La clé et l'état restent sur cet appareil : ni dans state(), ni sur GitHub. Seules les séances créées ici (external_id « ontrack-… ») sont modifiées ou supprimées.
 const ICU="https://intervals.icu/api/v1/athlete/0";
 const icuSave=()=>{try{icu.key?localStorage.setItem(IK,JSON.stringify(icu)):localStorage.removeItem(IK)}catch(e){}};
@@ -2111,8 +2111,6 @@ function icuWant(){
     return layout(i).flatMap((src,k)=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})):[])});
 }
 const icuBody=x=>({category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})});
-// Vrai si rien n'a changé depuis l'envoi : chaque séance à venir est partie telle quelle, et aucune séance envoyée pour un jour à venir n'a été retirée.
-const icuSame=()=>{const w=icuWant();return !!icu.sent&&w.every(x=>x.done||icu.sent[x.id]===JSON.stringify(icuBody(x)))&&Object.entries(icu.sent).every(([k,h])=>w.some(x=>x.id===k)||JSON.parse(h).start_date_local.slice(0,10)<dkey(TD))};
 async function icuCall(path,method="GET",body){
   const r=await fetch(ICU+path,{method,cache:"no-store",headers:{Authorization:"Basic "+btoa("API_KEY:"+icu.key),...(body?{"Content-Type":"application/json"}:{})},body:body&&JSON.stringify(body)});
   if(!r.ok)throw {http:r.status};
@@ -2121,25 +2119,25 @@ async function icuCall(path,method="GET",body){
 // send absent : vérifie seulement la clé
 async function icuRun(send){
   if(RO||!icu.key||icuBusy)return;
-  icuBusy=true;icuErr="";renderIcu();const key=icu.key,sent=icu.sent||{};
+  icuBusy=true;icuErr="";renderIcu();const key=icu.key;
   try{
     const [from,to]=icuDays(),want=icuWant();
     const mine=(await icuCall(`/events?oldest=${dkey(from-7)}&newest=${dkey(to)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-"));
     if(send){
-      const add=[],del=[],next={},seenId=new Set(),day=e=>String(e.start_date_local).slice(0,10);
+      const add=[],del=[],seenId=new Set(),day=e=>String(e.start_date_local).slice(0,10);
       for(const e of mine){
         if(!seenId.has(e.external_id)&&want.some(x=>x.id===e.external_id))seenId.add(e.external_id);
         else if(day(e)>=dkey(from))del.push({id:e.id});
       }
       for(const x of want){
         if(x.done)continue; // séance déjà validée : on n'y touche plus
-        const e=mine.find(e=>e.external_id===x.id),b=icuBody(x),h=JSON.stringify(b);
-        if(!e)add.push(b);else if(sent[x.id]!==h||day(e)!==x.day)await icuCall("/events/"+e.id,"PUT",b);
-        next[x.id]=h;
+        const e=mine.find(e=>e.external_id===x.id),b=icuBody(x);
+        if(e)await icuCall("/events/"+e.id,"PUT",b);else add.push(b);
       }
       if(add.length)await icuCall("/events/bulk","POST",add);
       if(del.length)await icuCall("/events/bulk-delete","PUT",del);
-      if(icu.key===key)icu={key,at:Date.now(),sent:next};
+      if(icu.key===key)icu={key,at:Date.now()};
+      clearTimeout(icuOk);icuOk=setTimeout(()=>{icuOk=0;renderSend()},3000);
     }else if(icu.key===key)delete icu.ko;
     icuSave();
   }catch(e){
@@ -2152,7 +2150,7 @@ async function icuRun(send){
 function renderSend(){
   if(RO)return;const b=$("wk-send");
   b.hidden=view!=="week"||LOCK||!icuWant().length;if(b.hidden)return;
-  const ok=!!icu.key&&!icuErr&&!icuBusy&&!icu.ko&&icuSame(),bad=!icuBusy&&(!!icuErr||!!icu.ko);
+  const ok=!!icuOk&&!icuBusy&&!icuErr,bad=!icuBusy&&(!!icuErr||!!icu.ko);
   b.textContent=icuBusy?"Envoi…":icu.ko?"Clé refusée":icuErr==="Hors ligne."?"Hors ligne":icuErr?"Erreur":ok?"Envoyé ✓":"→ Garmin";
   b.setAttribute("aria-label",icuBusy||bad||ok?b.textContent:"Envoyer les séances de la semaine à Garmin");
   b.className="btn"+(ok?" ok":bad?" bad":"");b.disabled=icuBusy;
