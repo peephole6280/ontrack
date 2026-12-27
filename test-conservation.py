@@ -327,6 +327,15 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 
+  // Réglages : deux accordéons, rappel du poids déplacé avec son réglage
+  {
+  let rm=[];window.NATIF={...window.NATIF,rappel:()=>"1|06:40",reglerRappel(a,h){rm.push(a+h)}};n=await app("gar.html");n("sync.run=()=>{}");n("show('set')");
+  ok("réglages : Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Notificationsfalse,Connexionfalse");
+  ok("réglages : rappel du poids déjà réglé, gardé",n("$('rem-h').value+$('rem-on').getAttribute('aria-checked')+$('set-kg').hidden")==="06:40truefalse"&&!rm.length&&!n("$('v-weight').querySelector('input[type=time]')"),rm);
+  n("$('rem-h').value='07:15';$('rem-h').dispatchEvent(new Event('change'));$('rem-on').click()");ok("réglages : heure changée puis rappel coupé",rm.join()==="true07:15,false07:15",rm);
+  n=await app("new.html");n("sync.run=()=>{};show('set')");ok("réglages : sans l'application, hydratation seule",n("$('set-kg').hidden")===true&&n("!!$('set-eau').innerHTML"));
+  }
+
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
   localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);

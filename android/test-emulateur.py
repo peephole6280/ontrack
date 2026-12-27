@@ -135,7 +135,7 @@ try:
     js("NAT.reglerRappel(false,'06:45')");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.rappel()")=="0|06:45")
     # Rappels d'eau
     check("eau : réglages de départ transmis",js("NAT.eau()")=="1|09:00,11:30,14:30,17:00|250",js("NAT.eau()"))
-    js("show('set')");time.sleep(1);shot("11-reglages")
+    js("show('set');$('f-notif').open=true");time.sleep(1);shot("11-reglages")
     # Vraie alarme : l'heure choisie arrive dans une à deux minutes, app fermée
     h=sh("date +%H:%M");m=(int(h[:2])*60+int(h[3:])+2)%1440;h=f"{m//60:02}:{m%60:02}"
     js(f"setEau({{on:true,ml:300,h:['{h}']}})");check("eau : heure et quantité transmises",js("NAT.eau()")==f"1|{h}|300",js("NAT.eau()"))

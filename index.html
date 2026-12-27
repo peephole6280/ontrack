@@ -145,8 +145,8 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .done-box.bike{--c:var(--bike);--cs:var(--bike-soft)}
 .done-box.renfo{--c:var(--taper);--cs:var(--taper-soft)}
 .done-box.core{--c:var(--core);--cs:var(--core-soft)}
-.set-h{font-size:1.6rem;margin:22px 0 10px}
-.page-h+.set-h{margin-top:0}
+.set-h{font-size:1.4rem;color:var(--pine);margin:18px 0 0}
+#set-kg .set-h,#set-kg[hidden]+.set-h{margin-top:4px}
 .w-box.set{gap:0;padding:4px 16px}
 .set-r{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-size:1.2rem;font-weight:600;width:100%;background:none;border:0;padding:0;color:inherit;font-family:inherit;text-align:left}
 .set-r+.set-r,.set-d+.set-d,.set-r+.set-d{border-top:1px solid var(--line)}
@@ -187,7 +187,7 @@ button.set-r{cursor:pointer}
 .act b{font-size:1.2rem}
 .act small{font-size:1.02rem;color:var(--muted);grid-column:2;grid-row:2}
 .act em{font-style:normal;color:var(--muted);font-weight:600;grid-column:3;grid-row:1/3}
-#set-apk{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600;border-top:1px solid var(--line)}
+#set-apk{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600}
 #set-apk[hidden]{display:none}
 #done-sec{gap:18px}
 .sp-h{display:flex;align-items:center;gap:12px;margin:0 -14px;padding:10px 14px;background:var(--cs);color:var(--c)}
@@ -437,10 +437,6 @@ button.set-r{cursor:pointer}
 .cal .miss{border:1px dashed var(--line)}
 .cal .now{border:2px solid var(--pine)}
 .cal button:disabled{opacity:.45;cursor:default}
-.w-rem{display:flex;align-items:center;gap:10px;margin-top:20px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:1.15rem;font-weight:600}
-.w-rem label{flex:1}
-.w-rem input{font-size:1.15rem;min-height:44px;box-sizing:border-box}
-.w-rem .rf{display:grid;grid-template-columns:auto;place-items:center;width:44px;min-height:44px;padding:0;border:0;background:none}
 .wheels.one{grid-template-columns:minmax(0,1fr)}
 
 /* Barre d'onglets */
@@ -510,7 +506,6 @@ button.set-r{cursor:pointer}
       </div>
     </details>
   </div>
-  <div class="w-rem" id="w-rem" hidden><label for="rem-h">Rappel du poids</label><input type="time" id="rem-h" required><button type="button" class="rf" id="rem-on" role="checkbox" aria-label="Rappel du matin"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button></div>
 </section>
 
 <section id="v-renfo" class="view" aria-label="Renfo" hidden><div id="r-in"></div></section>
@@ -519,8 +514,17 @@ button.set-r{cursor:pointer}
 
 <section id="v-set" class="view" aria-label="Réglages" hidden>
   <div class="page-h"><h1>Réglages</h1></div>
-  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/ontrack/releases/download/android-1.6/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.6</a></div>
-  <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div>
+  <div class="fo">
+    <details class="fold" id="f-notif"><summary>Notifications</summary><div>
+      <div id="set-kg" hidden><h2 class="set-h">Poids</h2>
+        <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel du poids"></button></div>
+        <div class="set-r" id="rem-r"><label for="rem-h">Heure</label><input type="time" id="rem-h" required></div>
+      </div>
+      <h2 class="set-h">Hydratation</h2><div id="set-eau"></div>
+    </div></details>
+    <details class="fold" id="f-conn"><summary>Connexion</summary><div><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div></details>
+    <a id="set-apk" href="#" target="_blank" rel="noopener" hidden>Installer l'application 1.6</a>
+  </div>
 </section>
 
 <section id="v-garmin" class="view" aria-label="Garmin" hidden>
@@ -1820,9 +1824,9 @@ if(!RO){
   $("ws-head").addEventListener("touchstart",e=>{wy=e.touches[0].clientY},{passive:true});
   $("ws-head").addEventListener("touchend",e=>{if(wy!==null&&e.changedTouches[0].clientY-wy>50)closeWeight();wy=null},{passive:true});
   if(NAT){
-    const [on,h]=NAT.rappel().split("|"),b=$("rem-on"),save=()=>{if($("rem-h").value)NAT.reglerRappel(b.getAttribute("aria-checked")==="true",$("rem-h").value)};
-    $("w-rem").hidden=false;$("rem-h").value=h;b.setAttribute("aria-checked",on==="1");
-    b.addEventListener("click",()=>{b.setAttribute("aria-checked",b.getAttribute("aria-checked")!=="true");save()});
+    const [on,h]=NAT.rappel().split("|"),b=$("rem-on"),is=()=>b.getAttribute("aria-checked")==="true",put=v=>{b.setAttribute("aria-checked",v);$("rem-r").classList.toggle("set-off",!v)},save=()=>{if($("rem-h").value)NAT.reglerRappel(is(),$("rem-h").value)};
+    $("set-kg").hidden=false;$("rem-h").value=h;put(on==="1");
+    b.addEventListener("click",()=>{put(!is());save()});
     $("rem-h").addEventListener("change",save);
   }
   addEventListener("resize",()=>{if(view==="weight")renderWeight()});
