@@ -362,7 +362,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("noms : toutes les séances de qualité sont comprises",JSON.parse(Q).length>15&&n(Q+".filter(q=>!effortsOf(q)).length")===0,n(Q+".filter(q=>!effortsOf(q))"));
   ok("noms : plus de mètres ni de 21k",!/\d m\b|21k|VMA|tempo/.test(Q),Q);
   n("show('set');$('f-al').open=true");const tap=(p,d)=>n(`$('set-al').querySelector('[data-p="${p}"][data-d="${d}"]').click()`);
-  ok("allures : vides au départ",n("$('al-5k').textContent+$('al-Tempo').textContent")==="–:–––:––"&&n("workout(0,'tue').need")==="Semi");
+  ok("allures : vides au départ",n("$('al-5k').textContent+$('al-Tempo').textContent")==="–:–––:––"&&n("workouts(0,'tue')[0].need")==="Semi");
   tap("Semi",1);ok("tempo : attend les deux allures",n("$('al-Semi').textContent+$('al-Tempo').textContent")==="5:00–:––");
   tap("Marathon",1);ok("tempo : milieu entre semi et marathon",n("$('al-Tempo').textContent")==="5:10"&&!n("!!$('set-al').querySelector('[data-p=Tempo]')"));
   for(let k=0;k<4;k++)tap("Marathon",1);ok("tempo : recalculé",n("$('al-Marathon').textContent+$('al-Tempo').textContent")==="5:245:12");
@@ -370,13 +370,16 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const v10=n("paceOf('10k')");ok("allures : appui long en continu",v10>285&&v10<300&&n("$('al-10k').textContent===fmtPace(paceOf('10k'))"),v10);
   n("prefs.pace={...prefs.pace,'10k':285};commit()");tap("gap",1);ok("intervalle : ± 6 s",n("paceRange('10k','-')")==="4:39-4:51");tap("gap",-1);
   ok("allures : gardées et synchronisées",JSON.parse(ls("prepa74-reglages-v1")).pace["10k"]===285&&n("state().prefs.pace.Semi")===300&&n("migrate(JSON.parse(JSON.stringify(state()))).prefs.gap")===5);
-  const T=q=>n(`(()=>{const o=W[0].q;W[0].q=${J(q)};try{return workout(0,'tue').text}finally{W[0].q=o}})()`);
+  const T=q=>n(`(()=>{const o=W[0].q;W[0].q=${J(q)};try{return workouts(0,'tue')[0].text}finally{W[0].q=o}})()`);
   ok("étapes : 1000",T("5×1000 All. 10k r1'30")==="- Échauffement 15m press lap intensity=warmup\n\n5x\n- Vite 1km 4:40-4:50/km Pace intensity=interval\n- Récup 1m30s intensity=recovery\n\n- Récupération 10m press lap intensity=cooldown",T("5×1000 All. 10k r1'30"));
   const v=T("2×(8×30\"/30\") r3'");ok("étapes : 30/30 sans allure",(v.match(/\n8x\n- Vite 30s intensity=interval\n- Récup 30s intensity=recovery\n/g)||[]).length===2&&/\n\n- Récup 3m intensity=recovery\n\n8x/.test(v)&&!/Pace|\n\n\n/.test(v),v);
   const c=T("5×Côte");ok("étapes : côtes tout en Lap",(c.match(/press lap/g)||[]).length===4&&!/Pace|km/.test(c)&&/\n5x\n/.test(c),c);
   ok("étapes : semi et tempo",/12m 4:55-5:05\/km Pace/.test(T("2×12' All. Semi r3'"))&&/1km 5:07-5:17\/km Pace/.test(T("4×1000 All. Tempo r1'30"))&&/\n4x\n- Vite 3m /.test(T("40' dont 4×3' All. Semi r2'")));
-  ok("étapes : EF et vélo",n("workout(0,'thu').text")==="- EF 1h15m intensity=active"&&n("JSON.stringify([workout(0,'mon').type,workout(0,'mon').indoor,workout(0,'mon').name,workout(0,'mon').text])")===J(["Ride",true,"Vélo 1 h","- Vélo 1h intensity=active"]),n("workout(0,'thu').text+workout(0,'mon').text"));
-  ok("envoi : ni sortie longue, ni course, ni footing du week-end",n("W.every((w,i)=>!workout(i,'sat')&&!workout(i,'sun'))"));
+  ok("étapes : EF et vélo",n("workouts(0,'thu')[0].text")==="- EF 1h15m intensity=active"&&n("JSON.stringify([workouts(0,'mon')[0].type,workouts(0,'mon')[0].indoor,workouts(0,'mon')[0].name,workouts(0,'mon')[0].text])")===J(["Ride",true,"Vélo 1 h","- Vélo 1h intensity=active"]),n("workouts(0,'thu')[0].text+workouts(0,'mon')[0].text"));
+  ok("envoi : toutes les séances des 27 semaines",n("W.every((w,i)=>{tt={};return ['mon','tue','wed','thu','sat','sun'].every(x=>{const s=effSlot(w,i,x);return !!s.rest===!workouts(i,x).length&&workouts(i,x).every(o=>/ \\d+(h|m|km)/.test(o.text)&&!/undefined|NaN|null/.test(o.name+o.text))})})"),n("JSON.stringify(W.map((w,i)=>['mon','tue','wed','thu','sat','sun'].filter(x=>!!effSlot(w,i,x).rest!==!workouts(i,x).length)))"));
+  ok("envoi : noms",n("[workouts(0,'sat'),workouts(10,'sat'),workouts(10,'sun'),workouts(21,'sat'),workouts(21,'sun'),workouts(11,'sat'),workouts(26,'sun'),workouts(26,'sat')].map(l=>l.map(o=>o.name).join('+')).join('|')")==="Sortie longue 2 h 30|Footing 45 min matin+Footing 45 min soir|Sortie longue 5 h|Fartlek 1 h matin+Footing 45 min après-midi|Verneuil 30 km|Sortie 1 h 15|74 km|15' décrassage + 4 lignes droites",n("[workouts(0,'sat'),workouts(10,'sat'),workouts(10,'sun'),workouts(21,'sat'),workouts(21,'sun'),workouts(11,'sat'),workouts(26,'sun'),workouts(26,'sat')].map(l=>l.map(o=>o.name).join('+')).join('|')"));
+  ok("envoi : renfo à part, une fois par semaine hors week-end choc",n("W.every((w,i)=>['mon','tue','wed','thu','sat','sun'].flatMap(x=>workouts(i,x)).filter(o=>o.type==='WeightTraining').length===(w.choc?0:1))"));
+  ok("envoi : identifiants tous différents",n("(()=>{const l=W.flatMap((w,i)=>['mon','tue','wed','thu','sat','sun'].flatMap(x=>workouts(i,x).map(o=>i+x+o.part)));return new Set(l).size===l.length})()"));
   n("show('week');vw=0;open.add('0-tue');renderWeek()");ok("séance ouverte : étapes affichées",/2 fois/.test(n("$('days').querySelector('.stp').textContent"))&&/4:55 – 5:05/.test(n("$('days').querySelector('.stp').textContent")));
 
   // Faux Intervals.icu : ev = calendrier ; une séance de l'utilisateur ne doit jamais bouger

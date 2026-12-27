@@ -968,20 +968,33 @@ function stepList(id){
   const one=x=>x.lap?`<p><span>${x.l}</span><i>jusqu'à Lap</i></p>`:x.k==="interval"?`<p class="v"><span>${x.m||fmtEff(x.s)}</span><b>${x.p?paceRange(x.p," – ")||"–:––":""}</b></p>`:`<p><span>${x.l}</span><b>${fmtEff(x.s)}</b></p>`;
   return `<section class="stp" aria-label="Étapes">${st.map(x=>x.n?`<div><span>${x.n} fois</span>${x.of.map(one).join("")}</div>`:one(x)).join("")}</section>`;
 }
-// Séance au format d'Intervals.icu. need : allure à régler avant de pouvoir l'envoyer. null : séance qui ne s'envoie pas.
-function workout(i,src){
-  const s=effSlot(W[i],i,src),t=x=>(x>=3600?(x/3600|0)+"h":"")+(x%3600>=60?(x%3600/60|0)+"m":"")+(x%60?x%60+"s":"");
-  if(s.rest||s.race||s.fixed)return null;
-  if(s.ef!=null)return {type:"Run",name:"EF "+fmtH(s.ef),text:`- EF ${t(s.ef*60)} intensity=active`};
-  if(src==="mon"){const m=minsOf(cells(W[i]).mon.split(" + ")[0]);return m?{type:"Ride",indoor:true,name:"Vélo "+fmtH(m),text:`- Vélo ${t(m*60)} intensity=active`}:null}
-  const st=s.long==null&&effortsOf(s.what);if(!st)return null;
-  let need="";
-  const one=x=>{
-    const p=x.p?paceRange(x.p,"-"):"";if(x.p&&!p)need=x.p;
-    return `- ${x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
-  };
-  const text=st.map(x=>x.n?`\n${x.n}x\n${x.of.map(one).join("\n")}\n`:one(x)).join("\n").replace(/\n{3,}/g,"\n\n");
-  return {type:"Run",name:s.what,text,need,paced:/ Pace/.test(text)};
+// Séances d'une journée au format d'Intervals.icu : une ou deux courses, le vélo, le renfo prévu avec. need : allure à régler avant de pouvoir envoyer.
+// part distingue les séances d'une même journée : « » pour la première.
+const durOf=x=>(x>=3600?(x/3600|0)+"h":"")+(x%3600>=60?(x%3600/60|0)+"m":"")+(x%60?x%60+"s":"");
+function workouts(i,src){
+  const w=W[i],s=effSlot(w,i,src),t=durOf;if(s.rest)return [];
+  const run=(name,m,l,part="")=>({part,type:"Run",name,text:`- ${l} ${t(m*60)} intensity=active`}),out=[];
+  let q;
+  if(s.race){const km=/(\d+) km/.exec(w.race);out.push({part:"",type:"Run",name:w.race,text:`- Course ${km?km[1]+"km":t(w.raceMin*60)} intensity=active`})}
+  else if(s.ef!=null)out.push(run("EF "+fmtH(s.ef),s.ef,"EF"));
+  else if(s.long!=null)out.push(run("Sortie longue "+fmtH(s.long),s.long,"Sortie longue"));
+  else if(src==="mon"){const m=minsOf(cells(w).mon.split(" + ")[0]);if(m)out.push({part:"",type:"Ride",indoor:true,name:"Vélo "+fmtH(m),text:`- Vélo ${t(m*60)} intensity=active`})}
+  else if(q=effortsOf(s.what)){
+    let need="";
+    const one=x=>{
+      const p=x.p?paceRange(x.p,"-"):"";if(x.p&&!p)need=x.p;
+      return `- ${x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
+    };
+    const text=q.map(x=>x.n?`\n${x.n}x\n${x.of.map(one).join("\n")}\n`:one(x)).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    out.push({part:"",type:"Run",name:s.what,text,need,paced:/ Pace/.test(text)});
+  }else if(q=/^(\d+)' décrassage \+ (\d+) lignes droites/.exec(s.what))
+    out.push({part:"",type:"Run",name:s.what,text:`- Décrassage ${q[1]}m intensity=warmup\n\n${q[2]}x\n- Ligne droite 20s press lap intensity=interval\n- Récup 1m press lap intensity=recovery`});
+  else for(const [k,x] of s.what.split(" + ").entries()){
+    const m=minsOf(x),l=/^(Fartlek|Sortie)/.exec(x)?.[1]||"Footing",when=/matin/.test(x)?" matin":/après-midi/.test(x)?" après-midi":/soir/.test(x)?" soir":"";
+    if(m)out.push(run(l+" "+fmtH(m)+when,m,l,k?"-"+(k+1):""));
+  }
+  const r=renfoMin(i,src);if(r)out.push({part:"-renfo",type:"WeightTraining",name:"Renfo "+fmtH(r),text:`- Renfo ${t(r*60)} intensity=active`});
+  return out;
 }
 
 function editor(id,s){
@@ -2105,8 +2118,8 @@ const icuSave=()=>{try{icu.key?localStorage.setItem(IK,JSON.stringify(icu)):loca
 function icuWant(){
   const id=activeId(),r=runOf(id);if(r.closed)return [];
   return peek(id,()=>W.flatMap((w,i)=>{const n0=dn(monday(i));if(n0+6<TD||n0>TD+6)return [];
-    return layout(i).flatMap((src,k)=>{const n=n0+k,o=src&&n>=TD&&n<=TD+6&&workout(i,src);
-      return o?[{id:`ontrack-${id}-${i}-${src}`,day:dkey(n),done:isDone(i,src),...o}]:[]})}));
+    return layout(i).flatMap((src,k)=>{const n=n0+k;
+      return src&&n>=TD&&n<=TD+6?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})):[]})}));
 }
 async function icuCall(path,method="GET",body){
   const r=await fetch(ICU+path,{method,cache:"no-store",headers:{Authorization:"Basic "+btoa("API_KEY:"+icu.key),...(body?{"Content-Type":"application/json"}:{})},body:body&&JSON.stringify(body)});
