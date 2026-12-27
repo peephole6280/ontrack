@@ -170,13 +170,13 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("gainage : série modifiée par toi, intacte",J(await pose(1798379000000))===J([["Crunch",30,0]]));
   localStorage.clear();for(const q in memo)localStorage.setItem(q,memo[q]);n=await app("new.html");n(FAKE);n("show('renfo')");
   // Renfo complet : ajouté une fois, supprimé pour de bon
-  const C="renfo-complet",ce=n("series['"+C+"'].ex"),jb=[...ce].slice(0,8);
-  ok("renfo complet : 3 passages de jambes puis le gainage",ce.length===34&&[0,8,16].every(o=>J([...ce].slice(o,o+8))===J(jb))&&jb.every((e,i)=>e[1]===40&&e[2]===(i===7?45:20)&&/v=[A-Za-z0-9_-]{11}$/.test(e[3]))&&J([...ce].slice(24))===n("JSON.stringify(GAINAGE.ex)"),ce.length);
-  n("show('renfo');openSerie('"+C+"')");ok("renfo complet : durée",/^Lancer · 3[23] min$/.test(n("$('r-go').textContent")),n("$('r-go').textContent"));
+  for(const C of ["renfo-complet","renfo-complet-2"]){const ce=n("series['"+C+"'].ex"),jb=[...ce].slice(0,8);
+  ok(C+" : 3 passages de jambes puis le gainage",ce.length===34&&[0,8,16].every(o=>J([...ce].slice(o,o+8))===J(jb))&&jb.every((e,i)=>e[1]===40&&e[2]===(i===7?45:20)&&/v=[A-Za-z0-9_-]{11}$/.test(e[3]))&&J([...ce].slice(24))===n("JSON.stringify(GAINAGE.ex)"),ce.length);
+  n("show('renfo');openSerie('"+C+"')");ok(C+" : durée",/^Lancer · 3[23] min$/.test(n("$('r-go').textContent")),n("$('r-go').textContent"));
   n("openSerie(null);delete series['"+C+"'];commit()");await n("sync.run()");n=await app("new.html");n(FAKE);await n("sync.run()");
-  ok("renfo complet : supprimé, ne revient pas",!n("'"+C+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want);
+  ok(C+" : supprimé, ne revient pas",!n("'"+C+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want);
   {const b=JSON.parse(ls("prepa74-dates-v1"));delete b["series/"+C];localStorage.setItem("prepa74-dates-v1",J(b));localStorage.removeItem("prepa74-github");const sv=ls("prepa74-poids-v1")+ls("prepa74-faites-v1");
-  n=await app("new.html");ok("renfo complet : ajouté à la mise à jour, saisies intactes",n("'"+C+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-poids-v1")+ls("prepa74-faites-v1")===sv&&C in JSON.parse(ls("prepa74-series-v1")));localStorage.setItem("prepa74-github",tok);n=await app("new.html");n(FAKE);n("show('renfo')")}
+  n=await app("new.html");ok(C+" : ajouté à la mise à jour, saisies intactes",n("'"+C+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-poids-v1")+ls("prepa74-faites-v1")===sv&&C in JSON.parse(ls("prepa74-series-v1")));localStorage.setItem("prepa74-github",tok);n=await app("new.html");n(FAKE);n("show('renfo')")}}
   // Déroulé avec une horloge simulée
   n("var said=[];say=t=>said.push(t);var T0=Date.now();Date.now=()=>T0;setInterval=()=>0;openPlayer(series['"+sid+"'])");
   const run_=ms=>n(`for(let z=0;z<${ms};z+=100){T0+=100;tick()}`),ph=()=>n("P.q[P.k]?P.q[P.k].t+P.q[P.k].tour+P.q[P.k].x:'fin'");

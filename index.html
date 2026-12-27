@@ -678,7 +678,10 @@ if(!RO&&stamps["series/gainage-quotidien"]===1&&series["gainage-quotidien"]){ser
 const YT="https://www.youtube.com/watch?v=",COMPLET={name:"Renfo complet",tours:1,ex:[...[1,2,3].flatMap(()=>[["Squats",40,20,YT+"2oRgWXkWxgc"],["Mollets debout",40,20,YT+"FMRSwhrTwg0"],
   ["Fente statique gauche",40,20,YT+"ZM3WclZxVD8"],["Fente statique droite",40,20,YT+"ZM3WclZxVD8"],["Pont fessier",40,20,YT+"c2YVx7UILRo"],["Fentes latérales",40,20,YT+"d3Re-SUsI28"],
   ["Balancier sur une jambe",40,20,YT+"JQZqPsmeesc"],["Chaise",40,45,YT+"JQ2JBphtUk8"]]),...GAINAGE.ex.map(e=>[...e])]};
-if(!RO&&!series["renfo-complet"]&&!stamps["series/renfo-complet"]){series["renfo-complet"]=COMPLET;stamps["series/renfo-complet"]=1;store()}
+const COMPLET2={name:"Renfo complet 2",tours:1,ex:[...[1,2,3].flatMap(()=>[["Squat sumo",40,20,YT+"xdQ8gh_-4t8"],["Mollets debout",40,20,YT+"FMRSwhrTwg0"],
+  ["Fentes arrière",40,20,YT+"9i4YcNHiKbU"],["Levée latérale jambe gauche",40,20,YT+"-pR0Ip38GiY"],["Levée latérale jambe droite",40,20,YT+"-pR0Ip38GiY"],["Marche en pont fessier",40,20,YT+"m0XzQSzL_bI"],
+  ["Squats avec pas de côté",40,20,YT+"3w_FMHLPeSY"],["Chaise",40,45,YT+"JQ2JBphtUk8"]]),...GAINAGE.ex.map(e=>[...e])]};
+if(!RO)for(const [id,x] of [["renfo-complet",COMPLET],["renfo-complet-2",COMPLET2]])if(!series[id]&&!stamps["series/"+id]){series[id]=x;stamps["series/"+id]=1;store()}
 if(!RO&&planV<PLAN){const m=migrate({plan:planV,order,mods});order=m.order||{};mods=D.base.mods=m.mods||{};store();try{localStorage.setItem(K.plan,String(PLAN))}catch(e){}}
 function flat(d){
   const f={},add=(o,p)=>{
