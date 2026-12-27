@@ -79,7 +79,7 @@ try:
         if js("P.q[P.k].t")=="rest":break
     if "/" in tts:check("renfo : la voix parle",any("Planche" in (x or "") for x in dits),[dits,tts,sh("logcat -d | grep -iE 'TextToSpeech|tts' | tail -25",ok=False)])
     else:print("note  pas de voix sur ce téléphone simulé, essai de la voix impossible :",tts)
-    js("goStep(5)");time.sleep(1);check("renfo : arrêt entre les tours",js("P.q[P.k].t")=="stop",js("JSON.stringify(P.q)"));shot("10-arret")
+    js("goStep(P.q.findIndex(x=>x.t==='stop'))");time.sleep(1);check("renfo : arrêt entre les tours",js("P.q[P.k].t")=="stop",js("JSON.stringify(P.q)"));shot("10-arret")
     js("$('pl-go').click()");check("renfo : tour suivant au bouton",js("P.q[P.k].t+P.q[P.k].tour")=="prep2")
     back();check("retour : met la série en pause",js("P&&P.paused&&$('player').open"));back();time.sleep(1);check("retour : arrête la série",js("!P&&!$('player').open"))
     check("renfo : écran libéré",not allume())
