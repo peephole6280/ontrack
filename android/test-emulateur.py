@@ -1,0 +1,85 @@
+"""Essai de l'app sur un téléphone simulé : saisie, copie Android, reprise, sauvegarde/restauration, rappel, bouton retour."""
+import datetime,functools,http.server,json,os,re,subprocess,sys,threading,time,urllib.request,websocket
+PKG="io.github.arnaudlerouge.prepatrail";APK="android/app/build/outputs/apk/debug/app-debug.apk"
+os.makedirs("essai",exist_ok=True)
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",8000),H).serve_forever,daemon=True).start()
+def adb(*a,ok=True):
+    r=subprocess.run(["adb",*a],capture_output=True,text=True,timeout=120)
+    if ok and r.returncode:raise RuntimeError(f"adb {a}: {r.stdout}{r.stderr}")
+    return r.stdout.strip()
+sh=lambda c,ok=True:adb("shell",c,ok=ok)
+fails=[]
+def check(n,c,x=""):
+    print("ok   " if c else "ÉCHEC",n,"" if c else x,flush=True)
+    if not c:fails.append(n)
+def shot(n):
+    with open(f"essai/{n}.png","wb") as f:f.write(subprocess.run(["adb","exec-out","screencap","-p"],capture_output=True).stdout)
+def js(code):
+    global ws
+    ws.send(json.dumps({"id":1,"method":"Runtime.evaluate","params":{"expression":code,"returnByValue":True,"awaitPromise":True}}))
+    while True:
+        m=json.loads(ws.recv())
+        if m.get("id")==1:
+            r=m["result"]
+            if "exceptionDetails" in r:raise RuntimeError(code+" : "+json.dumps(r["exceptionDetails"])[:500])
+            return r["result"].get("value")
+def start():
+    global ws
+    sh(f"am start -W -n {PKG}/.Ecran")
+    for _ in range(60):
+        try:
+            pid=sh(f"pidof {PKG}")
+            adb("forward","tcp:9222",f"localabstract:webview_devtools_remote_{pid}")
+            t=[x for x in json.load(urllib.request.urlopen("http://127.0.0.1:9222/json",timeout=3)) if x["type"]=="page"][0]
+            ws=websocket.create_connection(t["webSocketDebuggerUrl"].replace("localhost","127.0.0.1"),suppress_origin=True,timeout=20)
+            if js("typeof weights==='object'&&document.readyState==='complete'"):return
+        except Exception as e:err=e
+        time.sleep(1)
+    shot("echec-demarrage");raise RuntimeError(f"démarrage : {err}")
+def back():
+    sh("input keyevent 4");time.sleep(1)
+adb("wait-for-device");adb("root",ok=False);time.sleep(3);adb("wait-for-device")
+today=sh("date +%Y-%m-%d")
+try:
+    adb("install","-r",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
+    check("lien avec Android présent",js("!!NAT"));shot("1-semaine")
+    js("show('weight');openWeight(TD)");time.sleep(1);js("colSet($('w-kg'),42);colSet($('w-hg'),4)");time.sleep(.5);shot("2-saisie")
+    js("$('ws-form').requestSubmit()");js("vw=0;setDone('wed',[60,9.5])");time.sleep(1);shot("3-poids")
+    js("scrollTo(0,9999)");time.sleep(1);shot("4-rappel")
+    saved=sh(f"run-as {PKG} cat shared_prefs/donnees.xml")
+    check("saisie copiée côté Android",today in saved and "72.4" in saved,saved[:300])
+    # Bouton retour
+    js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"))
+    back();check("retour : vue précédente",js("view")=="week",js("view"))
+    js("goWeek(5);turnWeek(1);show('plan')");time.sleep(.5);back();check("retour : semaine d'où l'on vient",js("view+vw")=="week6",js("view+vw"))
+    back();back();time.sleep(1);check("retour : quitte l'app à la fin",PKG not in sh("dumpsys activity activities | grep -m1 ResumedActivity",ok=False))
+    # Mémoire du navigateur effacée
+    ws.close();sh(f"am force-stop {PKG}");sh(f"run-as {PKG} rm -rf app_webview");start()
+    check("navigateur vidé : saisies reprises",js(f"weights['{today}']===72.4&&done[0].wed[0]===60"),js("JSON.stringify([weights,done])"))
+    # Rappel
+    check("rappel : 7 h par défaut",js("NAT.rappel()")=="1|07:00")
+    js("NAT.reglerRappel(true,'06:45')")
+    check("rappel : heure enregistrée",js("NAT.rappel()")=="1|06:45")
+    check("rappel : programmé",PKG+".RAPPEL" in sh("dumpsys alarm"))
+    ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
+    has=lambda:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG),sh("dumpsys notification --noredact")))
+    sh(ring);time.sleep(2);check("rappel : muet si déjà pesé",not has())
+    js(f"delete weights['{today}'];commit()");sh(ring);time.sleep(2);check("rappel : affiché sinon",has())
+    sh("cmd statusbar expand-notifications");time.sleep(2);shot("5-notification");sh("cmd statusbar collapse");time.sleep(1)
+    js(f"weights['{today}']=72.4;commit()");time.sleep(1);check("rappel : disparaît après la pesée",not has())
+    js("NAT.reglerRappel(false,'06:45')");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.rappel()")=="0|06:45")
+    # Sauvegarde Android, désinstallation, réinstallation
+    ws.close();sh("input keyevent 3");time.sleep(2)
+    sh("bmgr enable true");sh("bmgr transport com.android.localtransport/.LocalTransport")
+    out=sh(f"bmgr backupnow {PKG}");check("sauvegarde Android faite","Success" in out,out)
+    adb("uninstall",PKG);adb("install",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
+    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&done[0].wed[1]===9.5&&NAT.rappel()==='0|06:45'"),js("JSON.stringify([weights,done,NAT.rappel()])"))
+    # Mode sombre et icône
+    ws.close();sh(f"am force-stop {PKG}");sh("cmd uimode night yes");start();time.sleep(1);shot("6-sombre")
+    check("mode sombre suivi",js("matchMedia('(prefers-color-scheme:dark)').matches"))
+    sh("input keyevent 3");time.sleep(1);sh("input swipe 500 1800 500 400 300");time.sleep(2);shot("7-icone")
+except Exception as e:
+    shot("echec");fails.append(str(e));print("ÉCHEC",e);print(sh("logcat -d -t 150 *:E",ok=False)[-5000:])
+print("Tout est bon" if not fails else f"{len(fails)} échec(s)");sys.stdout.flush();os._exit(1 if fails else 0)

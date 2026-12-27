@@ -1,0 +1,30 @@
+plugins { id "com.android.application" }
+def cle = System.getenv("CLE_FICHIER")
+android {
+    namespace "io.github.arnaudlerouge.prepatrail"
+    compileSdk 35
+    defaultConfig {
+        applicationId "io.github.arnaudlerouge.prepatrail"
+        minSdk 29
+        targetSdk 35
+        versionCode 2
+        versionName "1.1"
+        buildConfigField "String", "ADRESSE", '"https://peephole6280.github.io/prepa-trail-74km/"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (cle) perso {
+            storeFile file(cle)
+            storePassword System.getenv("CLE_MOT_DE_PASSE")
+            keyAlias "prepatrail"
+            keyPassword System.getenv("CLE_MOT_DE_PASSE")
+            storeType "pkcs12"
+        }
+    }
+    buildTypes {
+        // Version d'essai : lit les pages servies par la machine de test
+        debug { buildConfigField "String", "ADRESSE", '"http://10.0.2.2:8000/"' }
+        release { if (cle) signingConfig signingConfigs.perso }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

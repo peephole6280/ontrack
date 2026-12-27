@@ -1,0 +1,123 @@
+package io.github.arnaudlerouge.prepatrail;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+/** Affiche l'app web. Les saisies sont copiées dans « donnees », que Android sauvegarde sur le compte Google. */
+public class Ecran extends Activity {
+    private WebView web;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        FrameLayout cadre = new FrameLayout(this);
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.fond));
+        cadre.addView(web);
+        setContentView(cadre);
+        // La page reste entre la barre d'état et la barre de navigation
+        cadre.setOnApplyWindowInsetsListener((v, i) -> {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(s.left, s.top, s.right, s.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
+            return i.consumeSystemWindowInsets();
+        });
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Pont(), "Natif");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            // Seule l'app s'ouvre ici, tout autre lien part dans le navigateur
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (r.getUrl().toString().startsWith(BuildConfig.ADRESSE)) return false;
+                if (r.isForMainFrame() && r.hasGesture()) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
+                }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) horsLigne();
+            }
+        });
+        web.loadUrl(BuildConfig.ADRESSE);
+        Rappel.programmer(this);
+        if (Rappel.actif(this)) demanderNotifications();
+    }
+
+    /** Premier lancement sans réseau : ensuite, l'app web s'ouvre hors ligne toute seule. */
+    private void horsLigne() {
+        web.loadDataWithBaseURL(null, "<!doctype html><meta name=viewport content='width=device-width'><body style='font:20px sans-serif;"
+                + "display:grid;place-content:center;height:90vh;text-align:center;background:#f3f5f2;color:#1b2420'><p>Pas de connexion.</p>"
+                + "<a href='" + BuildConfig.ADRESSE + "' style='background:#2f6b4f;color:#fff;padding:16px;border-radius:10px;text-decoration:none'>Réessayer</a>",
+                "text/html", "utf-8", null);
+    }
+
+    private void demanderNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
+    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+
+    /** Retour : ferme la fenêtre de saisie si elle est ouverte, sinon revient à la vue précédente. */
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("typeof goBack==='function'&&goBack()", r -> {
+            if (!"true".equals(r)) finish();
+        });
+    }
+
+    private class Pont {
+        @JavascriptInterface
+        public String lire() {
+            return getSharedPreferences("donnees", Context.MODE_PRIVATE).getString("tout", "");
+        }
+
+        @JavascriptInterface
+        public boolean ecrire(String tout) {
+            boolean ok = getSharedPreferences("donnees", Context.MODE_PRIVATE).edit().putString("tout", tout).commit();
+            Rappel.effacerSiPese(Ecran.this);
+            return ok;
+        }
+
+        @JavascriptInterface
+        public String rappel() { return (Rappel.actif(Ecran.this) ? "1|" : "0|") + Rappel.heure(Ecran.this); }
+
+        @JavascriptInterface
+        public void reglerRappel(boolean actif, String heure) {
+            if (!heure.matches("([01]\\d|2[0-3]):[0-5]\\d")) return;
+            Rappel.regler(Ecran.this, actif, heure);
+            if (actif) runOnUiThread(Ecran.this::demanderNotifications);
+        }
+    }
+}
