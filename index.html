@@ -279,6 +279,9 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .r-g{flex:none;width:50px;height:62px;border:0;background:none;display:grid;place-items:center;touch-action:none;cursor:grab}
 .r-g svg{width:24px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
 .r-x .r-o{flex:1;min-width:0;display:grid;gap:1px;text-align:left;background:none;border:0;padding:10px 14px 10px 0;cursor:pointer}
+.r-v{flex:none;width:56px;min-height:56px;display:grid;place-items:center;color:var(--taper)}
+.r-v svg,.pl-vid svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.pl-vid{display:flex;align-items:center;gap:10px;min-height:48px;font-size:1.2rem;font-weight:600;color:var(--taper);text-decoration:none}
 .r-x b{font-size:1.2rem;font-weight:600;overflow-wrap:anywhere}
 .r-x span{font-size:1.05rem;color:var(--muted)}
 .go.r{width:100%;margin-top:14px;background:var(--taper)}
@@ -493,6 +496,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
       <div role="group" aria-label="Durée"><span class="wl">Durée</span><div class="wheel"><div class="col c3" id="x-d" data-n="60" data-from="5" data-step="5" aria-label="Durée en secondes"></div><u>s</u></div></div>
       <div role="group" aria-label="Repos après"><span class="wl">Repos après</span><div class="wheel"><div class="col c3" id="x-r" data-n="37" data-step="5" aria-label="Repos en secondes"></div><u>s</u></div></div>
     </div>
+    <label class="ps-l">Lien vidéo<input id="xs-v" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="https://"></label>
     <button type="submit" class="go">Enregistrer</button>
     <button type="button" class="link-btn" id="xs-del">Supprimer</button>
   </form>
@@ -610,7 +614,7 @@ const load=(k,d)=>{
   }catch(e){}
   return d;
 };
-let order=load(K.order,{}),mods=load(K.mods,{}),tt=load(K.tt,{}),swaps=load(K.sw,{}),done=load(K.done,{}),weights=load(K.w,{}),stamps=load(K.st,{}),updatedAt=+load(K.at,0),{runs={},data={}}=load(K.runs,{}),series=load(K.series,{}); // series[id] = {name, tours, ex: [[nom, secondes, repos]]}
+let order=load(K.order,{}),mods=load(K.mods,{}),tt=load(K.tt,{}),swaps=load(K.sw,{}),done=load(K.done,{}),weights=load(K.w,{}),stamps=load(K.st,{}),updatedAt=+load(K.at,0),{runs={},data={}}=load(K.runs,{}),series=load(K.series,{}); // series[id] = {name, tours, ex: [[nom, secondes, repos, lien vidéo éventuel]]}
 if(!RO)try{
   const n=SNAP+new Date().toISOString().slice(0,10),c={};
   Object.values(K).forEach(k=>{const v=localStorage.getItem(k);if(v!=null)c[k]=v});
@@ -648,13 +652,13 @@ let warned=false;
 function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
-const PLAN=7;
+const PLAN=8;
 function migrate(d){
   // Plan 3 : départ au 28 déc. (anciennes modifs abandonnées). Plan 4 : courses recalées, seules les semaines 1 et 2 restent identiques.
   const v=d.plan||1;
   if(v>=PLAN)return d;
   const keep=o=>v<3?{}:Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k<2));
-  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Rien à convertir.
+  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Rien à convertir.
   if(v>=5)return {...d,plan:PLAN};
   const sw=o=>{const r={...o};delete r[22];delete r[23];if(o[22])r[23]=o[22];if(o[23])r[22]=o[23];return r};
   const o4=v<4?keep(d.order):d.order||{},m4=v<4?keep(d.mods):d.mods||{};
@@ -664,6 +668,10 @@ function migrate(d){
 const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,series,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
 // Numéro de plan perdu mais données récentes présentes : elles sont déjà à jour, surtout ne pas les migrer.
 const planV=+load(K.plan,[done,weights,stamps].some(o=>Object.keys(o).length)?PLAN:1);
+// Série ajoutée une seule fois. Sa date (1) est la plus ancienne possible : toute modification ou suppression l'emporte, sur tous les appareils.
+const GAINAGE={name:"Gainage quotidien",tours:1,ex:[...[1,2].flatMap(()=>[["Planche ventrale",30,0],["Planche côté gauche",30,0],["Planche côté droit",30,0]]),
+  ["Crunch",30,0,"https://youtube.com/shorts/GV6BrFXHz9U"],["Twist",30,0,"https://youtube.com/shorts/kpSTBt4VZKo"],["Talon",30,0,"https://youtube.com/shorts/mbJLPu2v3Ic"],["Vélo",30,0,"https://youtube.com/shorts/cFDS2S6Vqis"]]};
+if(!RO&&planV<8&&!series["gainage-quotidien"]&&!stamps["series/gainage-quotidien"]){series["gainage-quotidien"]=GAINAGE;stamps["series/gainage-quotidien"]=1}
 if(!RO&&planV<PLAN){const m=migrate({plan:planV,order,mods});order=m.order||{};mods=D.base.mods=m.mods||{};store();try{localStorage.setItem(K.plan,String(PLAN))}catch(e){}}
 function flat(d){
   const f={},add=(o,p)=>{
@@ -1105,7 +1113,7 @@ function renderRenfo(){
     <label class="ps-l">Nom de la série<input id="r-name" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(ed.name)}"></label>
     <div class="r-t"><span id="r-tl">Tours</span><div role="group" aria-labelledby="r-tl"><button type="button" data-t="-1" aria-label="Un tour de moins"${ed.tours<2?" disabled":""}>−</button><b aria-live="polite">${ed.tours}</b><button type="button" data-t="1" aria-label="Un tour de plus"${ed.tours>19?" disabled":""}>+</button></div></div>
     <h2 class="p-lab">Exercices</h2>
-    ${ed.ex.length?`<ol class="r-x" id="r-x">${ed.ex.map(([n,d,p],k)=>`<li data-k="${k}"><button type="button" class="r-g" aria-label="Déplacer ${esc(n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button><button type="button" class="r-o" data-ex="${k}"><b>${esc(n)}</b><span>${fmtSec(d)}${p&&k<ed.ex.length-1?" · repos "+fmtSec(p):""}</span></button></li>`).join("")}</ol>`:""}
+    ${ed.ex.length?`<ol class="r-x" id="r-x">${ed.ex.map(([n,d,p],k)=>`<li data-k="${k}"><button type="button" class="r-g" aria-label="Déplacer ${esc(n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button><button type="button" class="r-o" data-ex="${k}"><b>${esc(n)}</b><span>${fmtSec(d)}${p&&k<ed.ex.length-1?" · repos "+fmtSec(p):""}</span></button>${vidLink(ed.ex[k],"r-v")}</li>`).join("")}</ol>`:""}
     <button type="button" class="r-add" id="r-addx">+ Ajouter un exercice</button>
     <button type="button" class="go r" id="r-go"></button>
     ${series[vs]?`<button type="button" class="link-btn r-del" id="r-del">Supprimer la série</button>`:""}`;
@@ -1116,10 +1124,17 @@ function renfoGo(){
   b.disabled=!ok;b.textContent=(d||!ok?"Enregistrer":"Lancer")+(ed.ex.length?" · "+minsText(ed):"");
 }
 function openSerie(id){if(id===vs)return;vs=id;ed=null;step({v:"renfo",w:vw,s:id});renderRenfo();window.scrollTo(0,0)}
+// Lien vidéo : le premier lien du texte collé, sans l'identifiant de partage de YouTube. Seuls les liens web sont acceptés.
+const VID='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9v6l5-3z"/></svg>';
+function videoOf(t){
+  t=String(t||"").trim();const m=t.match(/https?:\/\/\S+/i)?.[0]||(/^[\w-]+(\.[\w-]+)+\/\S*$/.test(t)?"https://"+t:"");
+  try{const u=new URL(m);if(!/^https?:$/.test(u.protocol))return "";if(/(^|\.)(youtube\.com|youtu\.be)$/.test(u.hostname))u.searchParams.delete("si");return u.href}catch(e){return ""}
+}
+const vidLink=(e,c,txt="")=>{const u=videoOf(e[3]);return u?`<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener noreferrer"${txt?"":` aria-label="Vidéo : ${esc(e[0])}"`}>${VID}${txt}</a>`:""};
 function moveEx(a,b){if(b<0||b>=ed.ex.length||a===b)return;ed.ex.splice(b,0,...ed.ex.splice(a,1));draft();renderRenfo()}
 function openEx(k){
   xi=k;const [n,d,p]=ed.ex[k]||["",ed.ex.at(-1)?.[1]||45,ed.ex.at(-1)?.[2]??15];
-  $("xs-n").value=n;$("xs-del").hidden=!ed.ex[k];$("xsheet").showModal();
+  $("xs-n").value=n;$("xs-v").value=ed.ex[k]?.[3]||"";$("xs-v").setCustomValidity("");$("xs-del").hidden=!ed.ex[k];$("xsheet").showModal();
   colSet($("x-d"),d/5-1);colSet($("x-r"),p/5);
   if(ed.ex[k])document.activeElement.blur();else $("xs-n").focus();
 }
@@ -1161,8 +1176,10 @@ if(!RO){
   $("r-in").addEventListener("pointerup",drop);$("r-in").addEventListener("pointercancel",drop);
   $("xs-form").addEventListener("submit",e=>{
     e.preventDefault();const n=$("xs-n").value.trim();if(!n)return;
-    ed.ex[xi]=[n,(colGet($("x-d"))+1)*5,colGet($("x-r"))*5];draft();$("xsheet").close();renderRenfo();
+    const t=$("xs-v").value.trim(),u=videoOf(t);if(t&&!u){$("xs-v").setCustomValidity("Ce lien n'est pas valide.");$("xs-v").reportValidity();return}
+    ed.ex[xi]=[n,(colGet($("x-d"))+1)*5,colGet($("x-r"))*5,...(u?[u]:[])];draft();$("xsheet").close();renderRenfo();
   });
+  $("xs-v").addEventListener("input",()=>$("xs-v").setCustomValidity(""));
   $("xs-del").addEventListener("click",()=>{ed.ex.splice(xi,1);draft();$("xsheet").close();renderRenfo()});
   $("xsheet").addEventListener("click",e=>{if(e.target===$("xsheet"))$("xsheet").close()});
 }
@@ -1246,6 +1263,7 @@ function drawPlayer(){
     <h1>${{prep:"Prépare-toi",rest:"Repos",stop:`Tour ${p.tour} terminé`}[p.t]||esc(s.ex[p.x][0])}</h1>
     <div class="pl-r"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="92" class="a" id="pl-a"/></svg><b id="pl-b" role="timer"></b></div>
     ${p.t==="stop"?`<button type="button" class="go" id="pl-go">Démarrer le tour ${p.tour+1}</button>`:`<div class="pl-c">${bt("pl-p","prev","Exercice précédent")}${bt("pl-k",P.paused?"play":"pause",P.paused?"Reprendre":"Pause","big")}${bt("pl-f","next","Passer")}</div>`}
+    ${p.t==="stop"?"":vidLink(s.ex[p.x],"pl-vid","Voir la vidéo")}
     ${P.paused||p.t==="stop"?`<button type="button" class="link-btn pl-stop" id="pl-stop">Arrêter la série</button>`:""}
     <p class="pl-n"><span>Ensuite</span><b>${esc(next)}</b></p>`;
   P.shown=p.t==="stop"?Math.floor((Date.now()-P.since)/1000):Math.max(1,Math.ceil((P.paused?P.left:P.end-Date.now())/1000));drawTime();
@@ -1287,6 +1305,7 @@ function addRenfo(min){
 if(!RO){
   $("player").addEventListener("cancel",e=>{e.preventDefault();stopPlayer()});
   $("pl-in").addEventListener("click",e=>{
+    if(e.target.closest(".pl-vid")){setTimeout(pausePlayer);return} // après le clic : redessiner tout de suite annulerait l'ouverture
     const id=e.target.closest("button")?.id;if(!id||!P)return;
     if(id==="pl-x"||id==="pl-stop")stopPlayer();
     else if(id==="pl-v"){mute=!mute;try{localStorage.setItem("prepa74-voix",mute?"0":"1")}catch(x){}if(mute)hush();drawPlayer()}
