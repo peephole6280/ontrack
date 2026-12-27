@@ -36,7 +36,7 @@ public class Rappel extends BroadcastReceiver {
         if (!actif(c)) return;
         ZonedDateTime t = LocalDate.now().atTime(LocalTime.parse(heure(c))).atZone(ZoneId.systemDefault());
         if (!t.isAfter(ZonedDateTime.now())) t = t.plusDays(1);
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.toInstant().toEpochMilli(), pi);
+        Eau.poser(am, t, pi);
     }
 
     static boolean pese(Context c) {

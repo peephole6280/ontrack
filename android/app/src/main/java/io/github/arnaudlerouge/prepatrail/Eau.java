@@ -47,8 +47,15 @@ public class Eau extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
         if (!actif(c)) return;
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                prochaine(heures(c), ZonedDateTime.now(ZoneId.systemDefault())).toInstant().toEpochMilli(), pi);
+        poser(am, prochaine(heures(c), ZonedDateTime.now(ZoneId.systemDefault())), pi);
+    }
+
+    /** À l'heure pile si Android l'autorise, sinon à quelques minutes près. */
+    static void poser(AlarmManager am, ZonedDateTime t, PendingIntent pi) {
+        long ms = t.toInstant().toEpochMilli();
+        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi);
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi);
     }
 
     @Override

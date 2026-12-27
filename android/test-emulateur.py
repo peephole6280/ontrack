@@ -122,9 +122,8 @@ try:
     js(f"setEau({{on:true,ml:300,h:['{h}']}})");check("eau : heure et quantité transmises",js("NAT.eau()")==f"1|{h}|300",js("NAT.eau()"))
     check("eau : programmé",PKG+".EAU" in sh("dumpsys alarm"));sh("input keyevent 3")
     t=time.time()
-    while time.time()-t<70 and not has(2):time.sleep(3)
-    seul=has(2);print(f"note  notification d'eau arrivée seule : {seul}",flush=True)
-    if not seul:sh(f"am broadcast -a {PKG}.EAU -n {PKG}/.Eau");time.sleep(2) # Android peut décaler l'alarme de plusieurs minutes
+    while time.time()-t<200 and not has(2):time.sleep(3)
+    check(f"eau : arrive seule à l'heure ({sh('date +%H:%M:%S')} pour {h})",has(2),sh("dumpsys alarm | grep -A6 'prepatrail.EAU'",ok=False)[:1500])
     n=sh("dumpsys notification --noredact");check("eau : notification affichée",has(2) and "Bois 300 ml d'eau" in n)
     sh("cmd statusbar expand-notifications");time.sleep(2);shot("12-notification-eau");sh("cmd statusbar collapse");time.sleep(1)
     check("eau : la suivante est programmée",PKG+".EAU" in sh("dumpsys alarm"))
