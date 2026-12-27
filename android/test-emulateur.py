@@ -86,8 +86,12 @@ try:
     saved=sh(f"run-as {PKG} cat shared_prefs/donnees.xml")
     check("saisie copiée côté Android",today in saved and "72.4" in saved,saved[:300])
     # Android arrête l'affichage de la page : l'app doit rester ouverte et garder les saisies
-    pid=sh(f"pidof {PKG}");n=sh("pgrep -f sandboxed_process",ok=False);ws.close();sh("pkill -9 -f sandboxed_process",ok=False);time.sleep(3)
-    check("affichage arrêté : app toujours ouverte",n!="" and sh(f"pidof {PKG}",ok=False)==pid,[n,pid]);start()
+    for k in range(3):
+        sh("logcat -c",ok=False);pid=sh(f"pidof {PKG}");n=sh("pgrep -f sandboxed_process",ok=False);ws.close();sh("pkill -9 -f sandboxed_process",ok=False)
+        apres=[]
+        for _ in range(6):time.sleep(.5);apres.append(sh(f"pidof {PKG}",ok=False))
+        bon=n!="" and set(apres)=={pid}
+        check(f"affichage arrêté : app toujours ouverte ({k+1}/3)",bon,"" if bon else "\n".join([str([n,pid,apres]),*[l[:300] for l in sh("logcat -d -b main,system,events,crash",ok=False).splitlines() if re.search(r"prepatrail|am_(kill|proc|crash|wtf)|FATAL|libc |chromium|lowmemory|Zygote",l)][-60:]]));start()
     check("affichage arrêté : saisies gardées",js(f"weights['{today}']===72.4&&done[0].wed[0]===60"));js("show('weight')")
     # Bouton retour
     devant();js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"),sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",ok=False))
