@@ -250,7 +250,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const f=q=>n("[...$('wk-chart').querySelectorAll('figure:nth-child("+q+") .v')].map(x=>x.textContent).join()");
   ok("suivi : minutes et km écrits sur les barres",f(1)==="70,71,79"&&f(2)==="10,11,19",[f(1),f(2)]);
   ok("suivi : 27 semaines par graphique",n("$('wk-chart').querySelectorAll('figure:first-child .b,figure:first-child .z').length")===27);
-  ok("suivi : ouvert sur la dernière semaine courue",n("(()=>{const b=$('wk-chart').getBoundingClientRect(),r=$('wk-chart').querySelector('.b.on').getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})()"),n("$('wk-chart').scrollLeft"));
+  ok("suivi : ouvert sur la semaine en cours",n("(()=>{const b=$('wk-chart').getBoundingClientRect(),r=$('wk-chart').querySelector('.on').getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})()"),n("$('wk-chart').scrollLeft"));
   const sl=n("$('wk-chart').scrollLeft");n("redraw()");ok("suivi : position gardée après une saisie",n("$('wk-chart').scrollLeft")===sl);
   ok("suivi : bilan complet",n("$('done-sec').querySelectorAll('.done-box').length")===4);
   }
@@ -328,6 +328,19 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 
+  // Suivi : semaine en cours, prochain objectif et repère du profil, avant, pendant et après le plan
+  {
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('plan')");
+  ok("suivi : accordéon Progression",n("$('f-done').querySelector('summary').textContent")==="Progression");
+  const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
+  let z=at(-1);ok("suivi : avant le départ, premier objectif seul",z.join("|")==="|3 h|0",z);
+  z=at(14);ok("suivi : semaine 15 en cours, objectif suivant, repère du profil",z.join("|")==="14|6 h|1",z);
+  n("$('f-chart').open=true");await wait(80);ok("suivi : profil ouvert sur la semaine en cours",n("(()=>{const b=$('chart').parentNode.getBoundingClientRect(),r=$('chart').querySelector('.c-now').getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})()"));
+  z=at(26);ok("suivi : dernière semaine",z.join("|")==="26|74 km|1",z);
+  z=at(27);ok("suivi : plan terminé, plus rien en cours",z.join("|")==="||0",z);
+  n("use('plan:trail-74');renderPlan();drawChart();renderDone()");ok("suivi : aperçu d'un plan sans repère",n("document.querySelectorAll('.pw.now,.race-row.now,#chart .c-now').length")===0);localStorage.clear();
+  }
+
   // Forme sans aucun poids : la courbe est déjà là, l'historique suit le bouton
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('weight')");const g=q=>n("$('fo-in').querySelectorAll('[data-k=kg] "+q+"').length");
@@ -358,7 +371,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
 
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
-  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
+  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
 

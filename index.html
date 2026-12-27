@@ -249,7 +249,8 @@ button.set-r{cursor:pointer}
 .pw.A,.pw.Rc{background:color-mix(in srgb,var(--light) 55%,var(--surface))}
 .pw.T{background:color-mix(in srgb,var(--taper-soft) 60%,var(--surface))}
 .pw.R{border-color:var(--race)}
-.pw.now{box-shadow:inset 4px 0 0 var(--pine);border-color:var(--pine)}
+.tag-now{padding:2px 9px;border-radius:99px;background:var(--pine);color:var(--surface);font-family:var(--f-body);font-size:.88rem;font-weight:600;letter-spacing:0;white-space:nowrap}
+.pw-n .tag-now{margin-left:9px;vertical-align:3px}
 
 .sec{display:grid;gap:10px;margin-top:28px}
 .sec h2{font-size:1.6rem}
@@ -270,9 +271,12 @@ button.set-r{cursor:pointer}
 .wc text{font-size:14px;fill:var(--muted)}
 .wc text.v{font-size:15px;font-weight:700;fill:currentColor}
 .wc .b{fill:color-mix(in srgb,var(--pine) 50%,var(--surface))}
+.wc .z.on{fill:var(--pine)}
+.wc text.on{fill:var(--ink);font-weight:700}
 .wc .b.on{fill:var(--pine)}
 .wc .z{fill:var(--line)}
 .fold .race-row,.fold .pw.C,.fold .pw.R{background:var(--bg)}
+.fold .pw.now,.fold .race-row.now{background:var(--pine-soft);border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine)}
 .fold .phase:first-child{margin-top:0}
 .fold .chart-box{padding-inline:4px;border:0}
 .sy-h{display:flex;justify-content:space-between;align-items:baseline}
@@ -379,6 +383,7 @@ button.set-r{cursor:pointer}
 .pl-l{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px;font-size:1.25rem;font-weight:600}
 .race-row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
 .race-row .km{font-family:var(--f-display);font-size:1.6rem;font-weight:700;line-height:1}
+.race-row .gap .tag-now{display:block;margin-bottom:5px}
 .race-row.final{border-color:var(--race)}
 .race-row.final .km{color:var(--race)}
 .race-row .when{font-size:.9rem}
@@ -399,6 +404,8 @@ button.set-r{cursor:pointer}
 .c-racelbl{fill:var(--race);font-family:var(--f-display);font-size:17px;font-weight:700}
 .c-sep{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3;opacity:.6}
 .c-bar{cursor:pointer}
+.c-now{fill:var(--pine-soft);stroke:var(--pine);stroke-width:1.5}
+.c-nowm{fill:var(--ink)}
 
 /* Poids */
 .fo{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
@@ -473,7 +480,7 @@ button.set-r{cursor:pointer}
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
   <div class="page-h"><span class="eyebrow" id="pl-sub"></span><h1 id="pl-name"></h1></div>
-  <details class="fold" id="f-done"><summary>Bilan</summary>
+  <details class="fold" id="f-done"><summary>Progression</summary>
     <div id="done-sec"></div>
   </details>
   <details class="fold" id="f-weeks"><summary>Semaines</summary>
@@ -1005,10 +1012,11 @@ function renderHead(){
   const n=W.length,y=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}),cap=t=>t.replace(/^./,c=>c.toUpperCase());
   $("pl-name").textContent=PL.name;
   $("pl-sub").textContent=n+" semaines"+(PREVIEW?"":" · "+y(START)+" → "+y(addD(monday(n-1),6)));
+  const gDay=g=>{const w=W[g.week-1];return addD(monday(g.week-1),DAYS.indexOf(rday(w)||longSrc(w)))},next=LOCK?null:PL.goals.find(g=>dn(gDay(g))>=TD);
   $("goals").innerHTML=PL.goals.map(g=>{
-    const w=W[g.week-1],d=addD(monday(g.week-1),DAYS.indexOf(rday(w)||longSrc(w)));
+    const w=W[g.week-1],d=gDay(g);
     const when=[PREVIEW?"":cap(d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"long",year:"numeric"})),g.place].filter(Boolean).join(" · ");
-    return `<div class="race-row${w.final?" final":""}"><span class="km">${g.what}</span><span class="when">${when?when+"<br>":""}<span class="dim">${g.note}</span></span><span class="gap">S${g.week}</span></div>`;
+    return `<div class="race-row${w.final?" final":""}${g===next?" now":""}"><span class="km">${g.what}</span><span class="when">${when?when+"<br>":""}<span class="dim">${g.note}</span></span><span class="gap">${g===next?'<b class="tag-now">Prochain</b>':""}S${g.week}</span></div>`;
   }).join("");
 }
 function renderDone(){
@@ -1048,21 +1056,22 @@ function coreBox(){
 
 // Temps et distance courus chaque semaine : deux graphiques qui glissent ensemble, la valeur écrite sur chaque barre.
 function renderWc(){
-  const box=$("wk-chart"),d=W.map((w,i)=>stats(i).run),last=d.reduce((a,x,i)=>x.min||x.km?i:a,-1),x0=box.scrollLeft;
+  const box=$("wk-chart"),d=W.map((w,i)=>stats(i).run),last=d.reduce((a,x,i)=>x.min||x.km?i:a,-1),hl=cur>=0&&cur<W.length?cur:last,x0=box.scrollLeft;
   box.hidden=RO||PREVIEW||last<0;if(box.hidden){box.innerHTML="";return}
   const bw=42,h=112,w=W.length*bw;
   const plot=(name,unit,v)=>{
     const max=Math.max(...v,1);
     return `<figure><figcaption>${name}<span>${unit}</span></figcaption><svg width="${w}" height="${h+24}" viewBox="0 0 ${w} ${h+24}" role="img" aria-label="${name} par semaine, en ${unit} : ${v.slice(0,last+1).map((q,i)=>`semaine ${i+1}, ${q}`).join(" ; ")}">`
       +v.map((q,i)=>{const x=i*bw+5,b=bw-10,m=x+b/2,t=h-Math.max((h-24)*q/max,4);
-        return (q?`<path class="b${i===last?" on":""}" d="M${x} ${h}V${t+4}q0-4 4-4h${b-8}q4 0 4 4V${h}z"/><text class="v" x="${m}" y="${t-6}" text-anchor="middle">${q}</text>`:`<rect class="z" x="${x}" y="${h-3}" width="${b}" height="3"/>`)
-          +`<text x="${m}" y="${h+18}" text-anchor="middle">S${i+1}</text>`}).join("")+"</svg></figure>";
+        return (q?`<path class="b${i===hl?" on":""}" d="M${x} ${h}V${t+4}q0-4 4-4h${b-8}q4 0 4 4V${h}z"/><text class="v" x="${m}" y="${t-6}" text-anchor="middle">${q}</text>`:`<rect class="z${i===hl?" on":""}" x="${x}" y="${h-3}" width="${b}" height="3"/>`)
+          +`<text${i===hl?' class="on"':""} x="${m}" y="${h+18}" text-anchor="middle">S${i+1}</text>`}).join("")+"</svg></figure>";
   };
-  box.dataset.x=Math.max(0,(last+2)*bw);
+  box.dataset.x=Math.max(0,(Math.max(last,hl)+2)*bw);
   box.innerHTML=plot("Temps","minutes",d.map(x=>x.min))+plot("Distance","km",d.map(x=>Math.round(x.km)));
   box.scrollLeft=x0;
 }
 // À l'ouverture : les dernières semaines courues
+$("f-chart").addEventListener("toggle",()=>{const b=$("chart").parentNode,m=$("chart").querySelector(".c-now");if($("f-chart").open&&m){const q=m.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollLeft+=q.left+q.width/2-c.left-c.width/2}});
 $("f-weeks").addEventListener("toggle",()=>{const b=$("wk-chart");if($("f-weeks").open&&!b.hidden)b.scrollLeft=b.dataset.x-b.clientWidth});
 
 function renderPlan(){
@@ -1072,7 +1081,7 @@ function renderPlan(){
     for(let n=p.from;n<=p.to;n++){
       const i=n-1,p=RO||PREVIEW?null:stats(i).run;
       const cnt=p&&(i<=cur||p.done||p.min||p.km)?`<span class="pw-c"><span class="ok">${p.done}/${p.total} séances</span>${p.missed?`<span class="ko">${p.missed} manquée${pl(p.missed)}</span>`:""}<span class="km">${fmtH(p.min)} · ${fmtKm(p.km)}</span></span>`:"";
-      rows+=`<button type="button" class="pw ${W[i].choc?"R":W[i].t}${i===cur?" now":""}" data-i="${i}"><span class="pw-n">Semaine ${n}</span><span class="pw-d">${span(i)}</span>${cnt}</button>`;
+      rows+=`<button type="button" class="pw ${W[i].choc?"R":W[i].t}${i===cur?" now":""}" data-i="${i}"><span class="pw-n">Semaine ${n}${i===cur?'<b class="tag-now">En cours</b>':""}</span><span class="pw-d">${span(i)}</span>${cnt}</button>`;
     }
     return `<div class="phase"><h2>${p.name}</h2><div class="pw-list">${rows}</div></div>`;
   }).join("");
@@ -1855,6 +1864,8 @@ function drawChart(){
     if(p.from>1)el("line",{x1:x0,x2:x0,y1:8,y2:B,class:"c-sep"});
     el("text",{x:x0+4,y:22,class:"c-phase"},p.name.toUpperCase());
   });
+  // Semaine en cours : bande de toute la hauteur et repère sous la barre
+  if(cur>=0&&cur<W.length){const x=L+cur*bw,m=x+bw/2;el("rect",{x:x-1,y:T-22,width:bw+2,height:B-T+22,rx:3,class:"c-now"});el("path",{d:`M${m} ${B+2}l7 9h-14z`,class:"c-nowm"})}
   W.forEach((w,i)=>{
     const x=L+i*bw+2,wd=bw-4,s=effSlot(w,i,longSrc(w));
     let m=s.long??s.ef??75,cls={C:"c-load",A:"c-lightw",T:"c-taper",Rc:"c-lightw"}[w.t];
@@ -1866,7 +1877,7 @@ function drawChart(){
     el("rect",{x,y:y(m),width:wd,height:B-y(m),rx:1.5,class:cls+" c-bar"}).addEventListener("click",()=>goWeek(i));
   });
   PHASES.forEach(p=>{const d=monday(p.from-1);el("text",{x:L+(p.from-1)*bw,y:B+20,class:"c-axis"},"S"+p.from);el("text",{x:L+(p.from-1)*bw,y:B+39,class:"c-axis"},PREVIEW?"":fmtD(d))});
-  svg.setAttribute("aria-label","Durée de la sortie longue sur "+W.length+" semaines");
+  svg.setAttribute("aria-label","Durée de la sortie longue sur "+W.length+" semaines"+(cur>=0&&cur<W.length?", semaine "+(cur+1)+" en cours":""));
 }
 
 // Copie des saisies sur GitHub : un fichier dans une branche à part (l'app n'est pas republiée à chaque envoi).
