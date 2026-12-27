@@ -38,10 +38,17 @@ final class Garmin {
         Reponse(int code, String corps) { this.code = code; this.corps = corps; }
     }
 
+    static String activites(Context c, String debut, String fin) { return lire(c, String.format(LISTE, debut, fin)); }
+
+    /** Services de Garmin que la page peut lire. Le service des clés n'en fait pas partie. */
+    static boolean permis(String chemin) {
+        return chemin.length() < 300 && !chemin.contains("..")
+                && chemin.matches("/(activitylist|activity|metrics|wellness|usersummary|sleep|hrv)-service/[A-Za-z0-9/_.?=&-]+");
+    }
+
     /** À appeler hors de l'affichage. Rend {etat: ok | cle | reseau | http, code, corps}. */
-    static synchronized String activites(Context c, String debut, String fin) {
+    static synchronized String lire(Context c, String chemin) {
         try {
-            String chemin = String.format(LISTE, debut, fin);
             for (int essai = 0; ; essai++) {
                 String jeton = prefs(c).getString("jeton", "");
                 if (jeton.isEmpty() || prefs(c).getLong("expire", 0) < System.currentTimeMillis() + 60_000) {

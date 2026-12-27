@@ -178,6 +178,17 @@ public class Ecran extends Activity {
             }).start();
         }
 
+        /** Lecture d'un service Garmin permis. La réponse arrive dans garminLu(numéro, réponse). */
+        @JavascriptInterface
+        public void garminLire(int numero, String chemin) {
+            if (!Garmin.permis(chemin)) return;
+            Context c = getApplicationContext();
+            new Thread(() -> {
+                String r = Garmin.lire(c, chemin);
+                runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("garminLu(" + numero + "," + JSONObject.quote(r) + ")", null); });
+            }).start();
+        }
+
         /** Heures séparées par des virgules. */
         @JavascriptInterface
         public void reglerEau(boolean actif, String heures, int ml) {

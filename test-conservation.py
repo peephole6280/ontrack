@@ -294,6 +294,39 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 
+  // Forme : faux Garmin, FC au repos et VO2 max. MODE : resume (résumés avec FC), jour (résumés sans FC), sinon une erreur
+  {
+  let MODE="resume",vus=[],slow=0;window.GC=true;
+  const day=k=>new Date(k*864e5).toISOString().slice(0,10),num=x=>Date.parse(x)/864e5,rr=(etat,corps,code=200)=>J({etat,code,corps:corps===""?"":J(corps)});
+  window.NATIF={...window.NATIF,garminConnecte:()=>GC,garminCle(c){GC=!!c},garmin(){},garminLire(id,ch){vus.push(ch);const w=document.querySelector("iframe").contentWindow,TD_=w.eval("TD");let r;
+    const m=ch.match(/\d{4}-\d\d-\d\d/g),a=num(m[0]),b=num(m[1]||m[0]),l=[];for(let k=a;k<=b;k++)if(k<=TD_)l.push(k);
+    const hr=k=>50+(TD_-k)%4;
+    if(ch.includes("maxmet"))r=rr("ok",l.filter(k=>k%9===0).map(k=>({userId:7,generic:{calendarDate:day(k),vo2MaxPreciseValue:50.6,vo2MaxValue:51},cycling:{calendarDate:day(k),vo2MaxValue:44},heatAltitudeAcclimation:{calendarDate:day(k),heatAcclimationPercentage:20}})));
+    else if(ch.includes("dailysummaries"))r=MODE==="refus"?rr("http","",400):rr("ok",l.map(k=>({calendarDate:day(k),totalSteps:9000,...(MODE==="resume"?{restingHeartRate:hr(k)}:{})})));
+    else r=rr("ok",{calendarDate:day(a),maxHeartRate:150,restingHeartRate:hr(a),lastSevenDaysAvgRestingHeartRate:99});
+    if(["cle","reseau","http"].includes(MODE))r=rr(MODE,"",MODE==="http"?429:0);
+    setTimeout(()=>w.garminLu(id,r),slow)}};
+  const go=async()=>{n("sync.run=()=>{}");n("show('weight')");n("foLoad(true)");for(let i=0;i<200&&n("foBusy");i++)await wait(10)},txt=k=>n("$('fo-in').querySelector('[data-k="+k+"]')?.innerText.replace(/\\s+/g,' ')")||"";
+  localStorage.clear();n=await app("gar.html");n("weights[dkey(TD)]=70.1;weights[dkey(TD-40)]=71.6;commit()");const pw=ls("prepa74-poids-v1");await go();
+  ok("forme : trois mesures, dans l'ordre",n("[...$('fo-in').querySelectorAll('[data-k]')].map(x=>x.dataset.k+x.querySelectorAll('.w-line').length).join()")==="kg1,hr1,vo1",n("$('fo-in').innerHTML").slice(0,300));
+  ok("forme : FC au repos du jour",/50 ?bpm/.test(txt("hr"))&&n("fo.hr[dkey(TD-1)]")===51,txt("hr"));
+  ok("forme : VO2 max de la course, pas du vélo",/51/.test(txt("vo"))&&n("Object.values(fo.vo).every(v=>v===51)"),n("JSON.stringify(fo.vo)"));
+  ok("forme : un an lu, jamais le futur",n("fo.from.hr<=TD-365&&fo.from.vo<=TD-365&&Object.keys(fo.hr).every(d=>Date.parse(d)/DAY<=TD)&&Object.keys(fo.hr).length>=365"),n("JSON.stringify([fo.from,Object.keys(fo.hr).length])"));
+  vus=[];await go();ok("forme : ensuite, seuls les derniers jours sont relus",vus.length===2,vus);
+  vus=[];n("foLoad()");ok("forme : pas de demande répétée",vus.length===0);
+  ok("forme : mesures Garmin hors des saisies envoyées",!/"hr"|"vo"|restingHeart/.test(n("JSON.stringify(state())")),"");
+  n("$('w-rg').querySelector('[data-r=\"30\"]').click()");ok("forme : la période change les trois graphiques",n("[...$('fo-in').querySelectorAll('.w-plot svg')].every(s=>s.pts.every(q=>(q.at??q.n)>=TD-30))"));
+  n("pointCurve($('fo-in').querySelector('[data-k=hr] .w-plot svg'),9999)");ok("forme : valeur au toucher",/50 bpm/.test(n("$('fo-in').querySelector('[data-k=hr] .w-tip').innerText")));
+  for(const [m,re] of [["cle",/x/],["reseau",/x/],["http",/x/]]){MODE=m;const a=n("Object.keys(fo.hr).length");await go();ok("forme : "+m+", mesures et poids gardés",n("Object.keys(fo.hr).length")===a&&ls("prepa74-poids-v1")===pw&&!n("foBusy"))}
+  n("ga.ko=false;foClear()");MODE="reseau";await go();ok("forme : hors ligne sans mesure, signalé",/injoignable/.test(txt("hr"))&&/70,1/.test(txt("kg")),txt("hr"));
+  for(const m of ["jour","refus"]){MODE=m;n("foClear()");await go();ok("forme : FC lue jour par jour ("+m+")",n("fo.day&&fo.hr[dkey(TD-1)]===51&&Object.keys(fo.hr).length>=28"),n("JSON.stringify([fo.day,foErr,Object.keys(fo.hr).length])"))}
+  MODE="resume";slow=60;n("foClear();foLoad(true)");await wait(20);n("show('garmin');$('ga-stop').click()");slow=0;await wait(200);ok("forme : déconnexion pendant la lecture, rien ne revient",n("Object.keys(fo.hr).length+Object.keys(fo.vo).length")===0&&!n("foBusy"));
+  n("show('weight')");ok("forme : sans Garmin, le poids et la connexion",n("$('fo-in').querySelectorAll('[data-k]').length")===1&&/Connecter Garmin/.test(n("$('fo-in').innerText"))&&ls("prepa74-poids-v1")===pw);
+  n("$('fo-in').querySelector('[data-go]').click()");ok("forme : ouvre la connexion Garmin",n("view")==="garmin");
+  n("show('weight');$('w-add').click()");ok("forme : saisie du poids",n("$('wsheet').open"));n("$('ws-form').requestSubmit()");ok("forme : poids gardé",ls("prepa74-poids-v1")===pw);
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
+  }
+
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
   localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/ 202\d/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
