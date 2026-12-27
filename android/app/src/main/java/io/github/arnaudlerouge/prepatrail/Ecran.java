@@ -78,7 +78,8 @@ public class Ecran extends Activity {
         });
         web.loadUrl(BuildConfig.ADRESSE);
         Rappel.programmer(this);
-        if (Rappel.actif(this)) demanderNotifications();
+        Eau.programmer(this);
+        if (Rappel.actif(this) || Eau.actif(this)) demanderNotifications();
     }
 
     /** Premier lancement sans réseau : ensuite, l'app web s'ouvre hors ligne toute seule. */
@@ -148,6 +149,16 @@ public class Ecran extends Activity {
             Rappel.effacerSiPese(Ecran.this);
             return ok;
         }
+
+        /** Heures séparées par des virgules. */
+        @JavascriptInterface
+        public void reglerEau(boolean actif, String heures, int ml) {
+            if (!heures.matches("(([01]\\d|2[0-3]):[0-5]\\d(,(?!$)|$))*")) return;
+            if (Eau.regler(Ecran.this, actif, heures, ml)) runOnUiThread(Ecran.this::demanderNotifications);
+        }
+
+        @JavascriptInterface
+        public String eau() { return (Eau.actif(Ecran.this) ? "1|" : "0|") + Eau.heures(Ecran.this) + "|" + Eau.quantite(Ecran.this); }
 
         @JavascriptInterface
         public String rappel() { return (Rappel.actif(Ecran.this) ? "1|" : "0|") + Rappel.heure(Ecran.this); }

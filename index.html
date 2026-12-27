@@ -20,7 +20,7 @@
 :root{
   --bg:#f3f5f2; --surface:#ffffff; --ink:#1b2420; --muted:#5d6b64; --line:#d8ded9;
   --pine:#2f6b4f; --pine-soft:#e2eee7; --light:#e9edf3; --light-ink:#45607f;
-  --race:#d9541e; --race-soft:#fbe6dc; --taper:#7a5ea8; --taper-soft:#eee8f6; --bike:#2a6690; --bike-soft:#e1edf6;
+  --race:#d9541e; --race-soft:#fbe6dc; --taper:#7a5ea8; --taper-soft:#eee8f6; --bike:#2a6690; --bike-soft:#e1edf6; --core:#14766f; --core-soft:#ddf0ee;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -29,11 +29,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111614; --surface:#18201c; --ink:#e4ebe6; --muted:#97a69e; --line:#2c3732;
   --pine:#6fbf95; --pine-soft:#1f3329; --light:#1d2530; --light-ink:#9db6d3;
-  --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; color-scheme:dark}}
+  --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#111614; --surface:#18201c; --ink:#e4ebe6; --muted:#97a69e; --line:#2c3732;
   --pine:#6fbf95; --pine-soft:#1f3329; --light:#1d2530; --light-ink:#9db6d3;
-  --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; color-scheme:dark}
+  --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}
 
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
@@ -144,6 +144,29 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .done-box.sp{--c:var(--pine);--cs:var(--pine-soft);border-color:var(--c);border-radius:10px;overflow:hidden;padding-top:0}
 .done-box.bike{--c:var(--bike);--cs:var(--bike-soft)}
 .done-box.renfo{--c:var(--taper);--cs:var(--taper-soft)}
+.done-box.core{--c:var(--core);--cs:var(--core-soft)}
+.set-h{font-size:1.6rem;margin:22px 0 10px}
+.page-h+.set-h{margin-top:0}
+.w-box.set{gap:0;padding:4px 16px}
+.set-r{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-size:1.2rem;font-weight:600;width:100%;background:none;border:0;padding:0;color:inherit;font-family:inherit;text-align:left}
+.set-r+.set-r,.set-d+.set-d,.set-r+.set-d{border-top:1px solid var(--line)}
+.set-r>div{display:flex;align-items:center}
+.set-r .q{width:48px;height:52px;border:0;background:none;color:var(--bike);font-size:2rem;line-height:1;cursor:pointer}
+.set-r .q:disabled{opacity:.3}
+.set-r .x{width:44px;margin-right:-12px;color:var(--muted);font-size:1.7rem}
+.set-r b{font-family:var(--f-display);font-size:1.7rem;min-width:92px;text-align:center}
+.set-r input{font-family:var(--f-display);font-size:1.6rem;font-weight:600;min-height:48px;width:auto;padding:2px 10px;text-align:center}
+.set-r .dim{color:var(--muted)}
+.set-r .dim.bad{color:var(--race)}
+button.set-r{cursor:pointer}
+.set-add{justify-content:center;color:var(--bike)}
+.set-off{opacity:.45}
+.tog{width:58px;height:34px;border-radius:17px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.tog:after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-checked=true]{background:var(--bike)}
+.tog[aria-checked=true]:after{left:28px}
+#set-apk{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600;border-top:1px solid var(--line)}
+#set-apk[hidden]{display:none}
 #done-sec{gap:18px}
 .sp-h{display:flex;align-items:center;gap:12px;margin:0 -14px;padding:10px 14px;background:var(--cs);color:var(--c)}
 .sp-h svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -457,8 +480,14 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 
 <section id="v-plans" class="view" aria-label="Plans" hidden><div id="plans-in"></div></section>
 
+<section id="v-set" class="view" aria-label="Réglages" hidden>
+  <button type="button" class="p-back" id="set-back">‹ Plans</button><div class="page-h"><h1>Réglages</h1></div>
+  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/prepa-trail-74km/releases/download/android-1.4/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.4</a></div>
+  <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button></div>
+</section>
+
 <section id="v-sync" class="view" aria-label="Connexion" hidden>
-  <button type="button" class="p-back" id="sy-back">‹ Plans</button><div class="page-h"><h1>Connexion</h1></div>
+  <button type="button" class="p-back" id="sy-back">‹ Réglages</button><div class="page-h"><h1>Connexion</h1></div>
   <div class="w-box sy">
       <p class="sy-h"><b>GitHub</b><span class="sy-tag" id="sy-tag"></span></p>
       <p class="sy-err" id="sy-err" role="alert" hidden></p>
@@ -596,7 +625,7 @@ function slotInfo(w,src){
 // Modifications de l'utilisateur : ordre des jours (échanges) et durées (EF ou sortie longue), par semaine
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"],DLBL={mon:"lun.",tue:"mar.",wed:"mer.",thu:"jeu.",fri:"ven.",sat:"sam.",sun:"dim."};
 const WEEK=[["LUN",0],["MAR",1],["MER",2],["JEU",3],["VEN",4],["SAM",5],["DIM",6]];
-const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1",series:"prepa74-series-v1"};
+const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1",series:"prepa74-series-v1",core:"prepa74-gainage-v1",prefs:"prepa74-reglages-v1"};
 // Application Android (window.Natif) : elle garde sa propre copie des saisies, sauvegardée sur le compte Google.
 // Elle est reprise au démarrage si le navigateur interne n'a rien ou est en retard.
 const NAT=!RO&&window.Natif||null;
@@ -615,7 +644,7 @@ const load=(k,d)=>{
   }catch(e){}
   return d;
 };
-let order=load(K.order,{}),mods=load(K.mods,{}),tt=load(K.tt,{}),swaps=load(K.sw,{}),done=load(K.done,{}),weights=load(K.w,{}),stamps=load(K.st,{}),updatedAt=+load(K.at,0),{runs={},data={}}=load(K.runs,{}),series=load(K.series,{}); // series[id] = {name, tours, ex: [[nom, secondes, repos, lien vidéo éventuel]]}
+let order=load(K.order,{}),mods=load(K.mods,{}),tt=load(K.tt,{}),swaps=load(K.sw,{}),done=load(K.done,{}),weights=load(K.w,{}),stamps=load(K.st,{}),updatedAt=+load(K.at,0),{runs={},data={}}=load(K.runs,{}),series=load(K.series,{}),core=load(K.core,{}),prefs=load(K.prefs,{}); // core[jour] = série terminée ce jour-là (1, ou « réalisation/semaine » du renfo qu'elle a validé un autre jour) ; prefs = réglages ; series[id] = {name, tours, ex: [[nom, secondes, repos, lien vidéo éventuel]]}
 if(!RO)try{
   const n=SNAP+new Date().toISOString().slice(0,10),c={};
   Object.values(K).forEach(k=>{const v=localStorage.getItem(k);if(v!=null)c[k]=v});
@@ -650,23 +679,23 @@ const known=id=>!!id&&(id.startsWith("plan:")?PLANS.some(p=>p.id===id.slice(5)):
 // Lit une autre réalisation sans changer ce qui est affiché.
 function peek(id,f){const v=vr;if(id===v)return f();use(id);try{return f()}finally{use(v)}}
 let warned=false;
-function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
+function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
-const PLAN=8;
+const PLAN=9;
 function migrate(d){
   // Plan 3 : départ au 28 déc. (anciennes modifs abandonnées). Plan 4 : courses recalées, seules les semaines 1 et 2 restent identiques.
   const v=d.plan||1;
   if(v>=PLAN)return d;
   const keep=o=>v<3?{}:Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k<2));
-  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Rien à convertir.
+  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Rien à convertir.
   if(v>=5)return {...d,plan:PLAN};
   const sw=o=>{const r={...o};delete r[22];delete r[23];if(o[22])r[23]=o[22];if(o[23])r[22]=o[23];return r};
   const o4=v<4?keep(d.order):d.order||{},m4=v<4?keep(d.mods):d.mods||{};
   return {...d,plan:PLAN,order:sw(o4),mods:sw(m4)};
 }
 // Chaque saisie a sa propre date (stamps), suppression comprise : deux appareils se complètent au lieu de s'écraser.
-const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,series,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
+const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,series,core,prefs,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
 // Numéro de plan perdu mais données récentes présentes : elles sont déjà à jour, surtout ne pas les migrer.
 const planV=+load(K.plan,[done,weights,stamps].some(o=>Object.keys(o).length)?PLAN:1);
 // Série ajoutée une seule fois. Sa date (1, puis 2 avec 15 s de repos) est la plus ancienne possible : toute modification ou suppression l'emporte, sur tous les appareils.
@@ -689,12 +718,12 @@ function flat(d){
     for(const g of ["mods","done"])for(const i in o[g]||{})for(const k in o[g][i])f[p+g+"/"+i+"/"+k]=JSON.stringify(o[g][i][k]);
   };
   add(d,"");
-  for(const g of ["weights","runs","series"])for(const k in d[g]||{})f[g+"/"+k]=JSON.stringify(d[g][k]);
+  for(const g of ["weights","runs","series","core","prefs"])for(const k in d[g]||{})f[g+"/"+k]=JSON.stringify(d[g][k]);
   for(const id in d.data||{})add(d.data[id],"data/"+id+"/");
   return f;
 }
 function unflat(f){
-  const d={...none(),weights:{},runs:{},series:{},data:{}};
+  const d={...none(),weights:{},runs:{},series:{},core:{},prefs:{},data:{}};
   for(const p in f){
     const a=p.split("/"),o=a[0]==="data"?d.data[a[1]]||(d.data[a[1]]=none()):d,[g,i,k]=a[0]==="data"?a.slice(2):a,v=JSON.parse(f[p]);
     if(k)(o[g][i]||(o[g][i]={}))[k]=v;else o[g][i]=v;
@@ -715,7 +744,7 @@ const canon=d=>JSON.stringify([d.plan||1,Object.entries(flat(d)).sort(),Object.e
 let seen=flat(state());
 function apply(d){
   const was=vr===activeId();
-  ({weights,stamps,updatedAt}=d);runs=d.runs||{};series=d.series||{};
+  ({weights,stamps,updatedAt}=d);runs=d.runs||{};series=d.series||{};core=d.core||{};prefs=d.prefs||{};
   D={base:{mods:d.mods||{},tt:d.tt||{},swaps:d.swaps||{},done:d.done||{}},...d.data};
   use(was||!known(vr)?activeId():vr,true);vw=Math.min(vw,W.length-1);seen=flat(state());
 }
@@ -926,8 +955,25 @@ function renderDone(){
       <div class="done-row small">${leg("c",t.done,"validée")}${leg("race",t.missed,"manquée")}${leg("line",next,"restante")}</div>
       <div class="sums"><span>Temps<b>${fmtH(t.min)}</b></span>${k==="renfo"?"":`<span>Distance<b>${fmtKm(t.km)}</b></span>`}</div>
     </div>`;
-  }).join("");
+  }).join("")+(vr===activeId()?coreBox():"");
   renderPlan();
+}
+// Gainage quotidien : jours de l'année avec une série terminée ou un renfo validé dans un plan. Un jour compte une seule fois.
+function coreDays(y){
+  const s=new Set(Object.keys(core)),used=new Set(Object.values(core));
+  runIds().forEach(id=>peek(id,()=>{for(const i in done){
+    if(used.has(id+"/"+i))continue; // déjà compté le jour où la série a été faite
+    const lay=layout(+i),add=k=>s.add(dkey(dn(addD(monday(+i),k))));
+    if(done[i].renfo)add(Math.max(lay.indexOf(renfoSrc(+i)),0));
+    lay.forEach((src,k)=>{if(src&&resOf(i,src)?.[2])add(k)});
+  }}));
+  return [...s].filter(k=>k.startsWith(y+"-")).length;
+}
+function coreBox(){
+  const y=today.getFullYear(),n=coreDays(y),t=dn(new Date(y+1,0,1))-dn(new Date(y,0,1)),pc=n/t*100;
+  return `<div class="done-box sp core"><div class="sp-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 17v-4l9-3 5 1M14 10l-2 7"/><circle cx="19.5" cy="8" r="1.7"/></svg><h2>Gainage quotidien</h2><b>${pc.toLocaleString("fr-FR",{maximumFractionDigits:pc<10?1:0})} %</b></div>
+      <div class="done-row"><span><b>${n}</b> <span class="dim">sur ${t} jours en ${y}</span></span></div>
+      <div class="done-bar" aria-hidden="true"><i class="ok" style="width:${pc}%"></i></div></div>`;
 }
 
 function renderPlan(){
@@ -949,10 +995,11 @@ const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
   document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+v});
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(v==="sync"?"plans":v)));
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(v==="sync"||v==="set"?"plans":v)));
   if(v==="weight")renderWeight();
   if(v==="plans")renderPlans();
   if(v==="renfo")renderRenfo();
+  if(v==="set")renderSet();
   renderBar();
 }
 // Ajoute une étape.
@@ -1013,7 +1060,7 @@ function renderPlans(){
   keep();const act=activeId(),box=$("plans-in");
   if(!vp){
     const list=[...PLANS].sort((a,b)=>(b.id===runOf(act).plan)-(a.id===runOf(act).plan));
-    box.innerHTML=`<div class="page-h p-top"><h1>Plans</h1><button type="button" id="p-sync" aria-label="Connexion à GitHub"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.6 1.02A4 4 0 0 1 17.5 19zM12 16v-5M9.8 13l2.2-2.2 2.2 2.2"/></svg><span></span></button></div>`+list.map(p=>{
+    box.innerHTML=`<div class="page-h p-top"><h1>Plans</h1><button type="button" id="p-sync"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg><span>Réglages</span></button></div>`+list.map(p=>{
       const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=runsOf(p.id).filter(id=>id!==act||isOver(runOf(id))).length;
       const sub=`${TYPE[p.type]} · ${p.weeks.length} semaines${on?"":" · "+(n?"réalisé "+n+" fois":"jamais réalisé")}`;
       const more=on?peek(act,()=>{const t=total();return bar(t)+`<span class="p-l">${cur<0?"Début le "+fmtY(START):`<b>Semaine ${home+1}</b> · ${t.done} séance${pl(t.done)} sur ${t.total}`}</span>`}):"";
@@ -1066,7 +1113,7 @@ function calcStart(){
 if(!RO){
   $("plans-in").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.id==="p-sync")show("sync");
+    if(b.id==="p-sync")show("set");
     else if(b.dataset.plan)openPlan(b.dataset.plan);
     else if(b.dataset.run)openRun(b.dataset.run,"plan");
     else if(b.id==="p-back"){vp&&history.state?.p&&history.state.n?history.back():openPlan(null)}
@@ -1296,6 +1343,7 @@ function endPlayer(cut){
   P.min=Math.max(1,Math.round(P.act/60000));const t=renfoTarget();
   // Prévu aujourd'hui et pas encore compté : validé tout seul
   const auto=!cut&&t?.today&&P.act>=60000&&!renfoDone(t);if(auto)P.undo=addRenfo(P.min);
+  if(!cut&&P.act>=60000){core[dkey(TD)]=core[dkey(TD)]||1;commit()}
   if(!cut)say("Série terminée. Bravo !");
   $("player").className="player";$("pl-in").className="end";
   $("pl-in").innerHTML=`<div class="pl-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>${cut?"Série arrêtée":"Terminé"}</h1><p class="p-l">${esc(P.s.name)} · ${P.min} min</p>`
@@ -1325,7 +1373,7 @@ if(!RO){
     else if(id==="pl-no")closePlayer();
     else if(id==="pl-end"){closePlayer();show("week")}
     else if(id==="pl-undo"){P.undo();closePlayer()}
-    else if(id==="pl-add"){const m=P.min;closePlayer();addRenfo(m);show("week")}
+    else if(id==="pl-add"){const m=P.min,t=renfoTarget();closePlayer();if(t&&!t.today&&core[dkey(TD)])core[dkey(TD)]=activeId()+"/"+t.i;addRenfo(m);show("week")}
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pausePlayer();else if(P&&!P.over)awake(true)});
 }
@@ -1618,8 +1666,8 @@ const sync=RO?{run(){},schedule(){}}:GitSync({
   onRemote:d=>{apply(d);store();redraw()},
   onStatus:renderSync
 });
-let syncTag=["Connexion",false];
-function renderSyncTag(){const b=$("p-sync");if(b){b.classList.toggle("bad",syncTag[1]);b.querySelector("span").textContent=syncTag[0]==="Non connecté"?"Connexion":syncTag[0]}}
+let syncTag=["Non connecté",false];
+function renderSyncTag(){const b=$("p-sync");if(b)b.classList.toggle("bad",syncTag[1]);$("set-tag").textContent=syncTag[0]+" ›";$("set-tag").classList.toggle("bad",syncTag[1])}
 function renderSync({state,msg}){
   const at=sync.last(),d=new Date(at),when=at?(dn(d)===TD?"aujourd'hui":fmtY(d))+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
   const on=state!=="off",bad=state==="error";
@@ -1636,15 +1684,43 @@ if(!RO){
    
     $("sy-go").disabled=true;await sync.connect(t);$("sy-go").disabled=false;i.value="";
   });
-  $("sy-back").onclick=()=>show("plans");
+  $("sy-back").onclick=()=>show("set");
+  $("set-back").onclick=()=>show("plans");
+  $("set-sync").onclick=()=>show("sync");
+  $("set-eau").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;const w=eau();
+    if(b.id==="eau-on")w.on=!w.on;
+    else if(b.dataset.q)w.ml=Math.min(1000,Math.max(50,w.ml+ +b.dataset.q));
+    else if(b.dataset.x)w.h.splice(+b.dataset.x,1);
+    else if(b.id==="eau-add"){let m=w.h.length?hm(w.h[w.h.length-1])+120:540;if(m>=1440)m=1435;while(w.h.includes(mh(m)))m=(m+1435)%1440;w.h.push(mh(m))}
+    setEau(w);$(b.id)?.focus();
+  });
+  $("set-eau").addEventListener("change",e=>{
+    const k=e.target.dataset.h;if(k==null)return;const w=eau();
+    if(/^\d\d:\d\d$/.test(e.target.value))w.h[k]=e.target.value;
+    setEau(w);
+  });
   $("sy-stop").addEventListener("click",()=>sync.disconnect());
   $("sy-new").addEventListener("click",()=>{sync.disconnect();$("sy-t").focus()});
 }
-function redraw(){renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
+// Rappels d'eau : réglés ici, envoyés par l'application Android (à partir de la 1.4)
+const hm=t=>+t.slice(0,2)*60+ +t.slice(3),mh=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const eau=()=>({on:true,ml:250,...prefs.eau,h:[...(prefs.eau?.h||["09:00","11:30","14:30","17:00"])]});
+function setEau(w){w.h=[...new Set(w.h)].sort();prefs.eau=w;commit();sendEau();renderSet()}
+function sendEau(){if(NAT&&NAT.reglerEau){const w=eau();NAT.reglerEau(w.on,w.h.join(","),w.ml)}}
+function renderSet(){
+  const w=eau(),off=w.on?"":" set-off";
+  $("set-eau").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="eau-on" role="switch" aria-checked="${w.on}" aria-label="Rappels d'eau"></button></div>
+    <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
+    ${w.h.map((h,k)=>`<div class="set-r${off}"><label for="eau-${k}">Rappel ${k+1}</label><div><input type="time" id="eau-${k}" data-h="${k}" value="${h}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${h}">×</button></div></div>`).join("")}
+    ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
+  $("set-apk").hidden=!!(NAT&&NAT.reglerEau);renderSyncTag();
+}
+function redraw(){sendEau();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
-  apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{})});redraw();
+  apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
 addEventListener("online",()=>sync.run());
@@ -1655,7 +1731,7 @@ document.addEventListener("visibilitychange",()=>{
   reread();sync.run();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();sync.run();
+renderWeek();renderPlan();drawChart();renderDone();sendEau();sync.run();
 </script>
 
 <script>

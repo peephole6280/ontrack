@@ -163,7 +163,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("gainage : supprimée aussi sur un nouveau téléphone",!n("'"+G+"' in series")&&n("!!series['"+sid+"']"));
   // Version précédente avec une série déjà créée : la nouvelle s'ajoute, l'autre ne change pas
   localStorage.setItem("prepa74-plan","7");const old_=JSON.parse(ls("prepa74-dates-v1"));delete old_["series/"+G];localStorage.setItem("prepa74-dates-v1",J(old_));localStorage.removeItem("prepa74-github");
-  n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="8");
+  n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="9");
   // Série déjà installée sans repos : mise à jour si elle n'a jamais été modifiée, sinon laissée telle quelle
   const pose=async st=>{const a=JSON.parse(ls("prepa74-series-v1")),b=JSON.parse(ls("prepa74-dates-v1"));a[G]={name:"Gainage quotidien",tours:1,ex:[["Crunch",30,0]]};b["series/"+G]=st;localStorage.setItem("prepa74-series-v1",J(a));localStorage.setItem("prepa74-dates-v1",J(b));n=await app("new.html");return JSON.parse(ls("prepa74-series-v1"))[G].ex};
   const neuf=await pose(1);ok("gainage : 15 s de repos sur la série déjà installée",neuf.length===10&&neuf.every(e=>e[2]===15)&&n("stamps['series/"+G+"']")===2&&n("JSON.stringify(series['"+sid+"'])")===want,neuf);
@@ -211,7 +211,35 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const once=D2();fin(true,false);ok("renfo : jamais compté deux fois sans accord",D2()===once&&n("!!$('pl-add')"));n("closePlayer();done={};commit()");
   for(const [l,a] of [["autre jour",[false,false]],["série arrêtée avant la fin",[true,true]],["série passée sans la faire",[true,false,5000]]]){fin(...a);ok("renfo : "+l+", bouton gardé",D2()==="null"&&n("!!$('pl-add')"));n("closePlayer()")}
 
-  n("show('plans');$('p-sync').click()");ok("Connexion ouverte depuis Plans",n("view")==="sync"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
+  {
+  // Gainage quotidien : un jour compte une fois, série terminée ou renfo validé
+  n("done={};core={};commit()");const Y=n("today.getFullYear()"),CD=(y=Y)=>n("coreDays("+y+")"),TK=n("dkey(TD)");
+  fin(false,false);ok("gainage : série terminée comptée",CD()===1&&n("core['"+TK+"']")===1&&JSON.parse(ls("prepa74-gainage-v1"))[TK]===1,n("JSON.stringify(core)"));
+  n("closePlayer()");fin(false,false);n("closePlayer()");ok("gainage : deux séries le même jour comptent une fois",CD()===1);
+  n("core={};commit()");fin(true,true);n("closePlayer()");fin(true,false,5000);n("closePlayer()");ok("gainage : série arrêtée ou passée non comptée",CD()===0,n("JSON.stringify(core)"));
+  // Renfo validé à la main : compté à la date de la séance, dans l'année de cette date
+  const dt=n("dkey(dn(monday(2))+layout(2).indexOf('"+rs+"'))"),yr=+dt.slice(0,4);
+  n("core={};done={2:{'"+rs+"':[60,9,25]}};commit()");ok("gainage : renfo validé compté dans son année",CD(yr)===1&&CD(yr+1)===0,[dt,CD(yr)]);
+  n("done={2:{'"+rs+"':[60,9]}};commit()");ok("gainage : course sans renfo non comptée",CD(yr)===0);
+  n("core['"+dt+"']=1;done={2:{'"+rs+"':[60,9,25]}};commit()");ok("gainage : série et renfo le même jour comptent une fois",CD(yr)===1);
+  n("core={};done={};commit()");fin(false,false);n("$('pl-add').click()");ok("gainage : série ajoutée à un autre jour comptée une fois",n("done[2].renfo")===14&&CD(Y)+(yr===Y?0:CD(yr))===1,n("JSON.stringify([core,done])"));
+  n("done={};core={'2028-02-29':1,'2027-03-01':1};renderDone()");ok("gainage : section dans Suivi",/Gainage quotidien.*sur 36[56] jours en \d{4}/s.test(n("document.querySelector('.done-box.core').textContent")));
+  ok("gainage : anciennes années gardées",CD(2028)===1&&CD(2027)===1);
+
+  // Réglages : hydratation, envoi à Android, sauvegarde et synchro
+  n("show('plans');$('p-sync').click()");ok("Réglages ouverts depuis Plans",n("view")==="set"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
+  const H=()=>n("eau().h.join()");ok("eau : 4 rappels de 250 ml au départ",H()==="09:00,11:30,14:30,17:00"&&n("eau().ml")===250&&n("document.querySelectorAll('#set-eau input').length")===4);
+  n("$('eau-p').click();document.querySelector('#set-eau [data-x=\"1\"]').click();$('eau-add').click();{const i=$('eau-0');i.value='08:15';i.dispatchEvent(new Event('change',{bubbles:true}))}");
+  ok("eau : quantité et heures modifiées",H()==="08:15,14:30,17:00,19:00"&&n("eau().ml")===300,H()+n("eau().ml"));
+  n("for(let k=0;k<20;k++)$('eau-add')?.click()");ok("eau : 12 heures au plus, sans doublon",n("new Set(eau().h).size")===12&&n("eau().h.every(h=>/^([01]\\d|2[0-3]):[0-5]\\d$/.test(h))"),H());
+  n("for(let k=0;k<12;k++)document.querySelector('#set-eau [data-x]').click()");ok("eau : toutes les heures supprimées",H()===""&&n("eau().h.length")===0);
+  n("$('eau-add').click();$('eau-on').click()");ok("eau : rappels coupés",n("eau().on")===false&&H()==="09:00");
+  const pw=ls("prepa74-reglages-v1"),cw=ls("prepa74-gainage-v1");n("commit()");await n("sync.run()");
+  ok("réglages et gainage envoyés",(()=>{const s=JSON.stringify(gist);return s.includes("2028-02-29")||(typeof gist==="string"&&atob(gist).includes("2028-02-29"))})(),String(JSON.stringify(gist)).slice(0,200));
+  n=await app("new.html");n(FAKE);ok("réglages et gainage gardés à l'ouverture",ls("prepa74-reglages-v1")===pw&&ls("prepa74-gainage-v1")===cw&&n("eau().on")===false&&n("coreDays(2028)")===1);
+  {const m=n("(()=>{const l=state(),r=JSON.parse(JSON.stringify(l));delete r.core;delete r.prefs;const a=merge(l,r),b=merge(r,l);return [a,b].every(x=>x.core['2028-02-29']===1&&x.prefs.eau.on===false)})()");ok("synchro avec une ancienne version : réglages et gainage gardés",m)}
+  n("show('set')");n("$('set-sync').click()");ok("Connexion ouverte depuis Réglages",n("view")==="sync"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
+  }
 
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;

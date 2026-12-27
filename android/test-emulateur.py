@@ -105,7 +105,7 @@ try:
     check("rappel : heure enregistrée",js("NAT.rappel()")=="1|06:45")
     check("rappel : programmé",PKG+".RAPPEL" in sh("dumpsys alarm"))
     ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
-    has=lambda:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG),sh("dumpsys notification --noredact")))
+    has=lambda n=1:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG)+rf" .*id={n} ",sh("dumpsys notification --noredact")))
     sh(ring);time.sleep(2);check("rappel : muet si déjà pesé",not has())
     js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);vu=has();check("rappel : affiché sinon",vu,"" if vu else "\n".join([out,
         "page : "+str(js("JSON.stringify([weights,stamps,Date.now(),localStorage['prepa74-poids-v1'],JSON.parse(NAT.lire())['prepa74-poids-v1'],NAT.rappel()])")),
@@ -114,12 +114,30 @@ try:
     sh("cmd statusbar expand-notifications");time.sleep(2);shot("5-notification");sh("cmd statusbar collapse");time.sleep(1)
     js(f"weights['{today}']=72.4;commit()");time.sleep(1);check("rappel : disparaît après la pesée",not has())
     js("NAT.reglerRappel(false,'06:45')");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.rappel()")=="0|06:45")
+    # Rappels d'eau
+    check("eau : réglages de départ transmis",js("NAT.eau()")=="1|09:00,11:30,14:30,17:00|250",js("NAT.eau()"))
+    js("show('set')");time.sleep(1);shot("11-reglages")
+    # Vraie alarme : l'heure choisie arrive dans une à deux minutes, app fermée
+    h=sh("date +%H:%M");m=(int(h[:2])*60+int(h[3:])+2)%1440;h=f"{m//60:02}:{m%60:02}"
+    js(f"setEau({{on:true,ml:300,h:['{h}']}})");check("eau : heure et quantité transmises",js("NAT.eau()")==f"1|{h}|300",js("NAT.eau()"))
+    check("eau : programmé",PKG+".EAU" in sh("dumpsys alarm"));sh("input keyevent 3")
+    t=time.time()
+    while time.time()-t<70 and not has(2):time.sleep(3)
+    seul=has(2);print(f"note  notification d'eau arrivée seule : {seul}",flush=True)
+    if not seul:sh(f"am broadcast -a {PKG}.EAU -n {PKG}/.Eau");time.sleep(2) # Android peut décaler l'alarme de plusieurs minutes
+    n=sh("dumpsys notification --noredact");check("eau : notification affichée",has(2) and "Bois 300 ml d'eau" in n)
+    sh("cmd statusbar expand-notifications");time.sleep(2);shot("12-notification-eau");sh("cmd statusbar collapse");time.sleep(1)
+    check("eau : la suivante est programmée",PKG+".EAU" in sh("dumpsys alarm"))
+    sh(f"am start -W -n {PKG}/.Ecran");time.sleep(2)
+    js("setEau({...eau(),on:false})");check("eau : désactivable",js("NAT.eau()").startswith("0|") and not has(2),js("NAT.eau()"))
+    sh(f"am broadcast -a {PKG}.EAU -n {PKG}/.Eau");time.sleep(2);check("eau : muet une fois désactivé",not has(2))
+    js("setEau({on:true,ml:300,h:['10:15','16:00']})")
     # Sauvegarde Android, désinstallation, réinstallation
     ws.close();sh("input keyevent 3");time.sleep(2)
     sh("bmgr enable true");sh("bmgr transport com.android.localtransport/.LocalTransport")
     out=sh(f"bmgr backupnow {PKG}");check("sauvegarde Android faite","Success" in out,out)
     adb("uninstall",PKG);adb("install",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
-    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&done[0].wed[1]===9.5&&NAT.rappel()==='0|06:45'"),js("JSON.stringify([weights,done,NAT.rappel()])"))
+    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&done[0].wed[1]===9.5&&NAT.rappel()==='0|06:45'&&NAT.eau()==='1|10:15,16:00|300'&&prefs.eau.ml===300"),js("JSON.stringify([weights,done,NAT.rappel(),NAT.eau()])"))
     # Mode sombre et icône
     ws.close();sh(f"am force-stop {PKG}");sh("cmd uimode night yes");start();time.sleep(1);shot("6-sombre")
     check("mode sombre suivi",js("matchMedia('(prefers-color-scheme:dark)').matches"))
