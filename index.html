@@ -500,7 +500,7 @@ button.set-r{cursor:pointer}
 
 <section id="v-set" class="view" aria-label="Réglages" hidden>
   <div class="page-h"><h1>Réglages</h1></div>
-  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/ontrack/releases/download/android-1.6/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.6</a></div>
+  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/ontrack/releases/download/android-1.5/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.5</a></div>
   <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div>
 </section>
 
@@ -1193,9 +1193,9 @@ function draft(){
   if(dirty())drafts[vs]=ed;else delete drafts[vs];
   try{localStorage.setItem(DRAFT,JSON.stringify(drafts))}catch(e){}
 }
-// Ancienne adresse du site, avant le changement de nom du dépôt : la page gardée en cache y propose la nouvelle application
+// Ancienne adresse du site, avant le changement de nom du dépôt : la page y utilise encore l'ancien nom
 const OLD=location.pathname.startsWith("/prepa-trail-74km/"),REPO="peephole6280/"+(OLD?"prepa-trail-74km":"ontrack");
-const APK=`https://github.com/${REPO}/releases/download/android-1.6/on-track.apk`;$("set-apk").href=APK;
+const APK=`https://github.com/${REPO}/releases/download/android-1.5/on-track.apk`;$("set-apk").href=APK;
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
 function renderRenfo(){
   if(RO)return;
@@ -1596,7 +1596,7 @@ function pickAct(on){
 }
 function renderGa(){
   const on=gaOn(),d=new Date(ga.at),bad=on&&!!ga.ko;
-  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.6":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
+  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.5":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
   $("ga-tag").textContent=!on?"Non connecté":gaBusy?"En cours":bad||gaErr?"Erreur":"Connecté";$("ga-tag").className="sy-tag "+(!on?"off":bad||gaErr?"error":"ok");
   $("ga-form").hidden=on&&!bad;$("ga-on").hidden=!on;$("ga-re").hidden=bad;$("ga-re").disabled=gaBusy;
   $("ga-when").hidden=!ga.at;$("ga-when").textContent=ga.at?`${ga.acts.length} activité${pl(ga.acts.length)} · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
@@ -1851,7 +1851,7 @@ function renderSet(){
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
     ${w.h.map((h,k)=>`<div class="set-r${off}"><label for="eau-${k}">Rappel ${k+1}</label><div><input type="time" id="eau-${k}" data-h="${k}" value="${h}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${h}">×</button></div></div>`).join("")}
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
-  $("set-apk").hidden=!!(NAT&&NAT.reglerEau&&!OLD);renderGa();
+  $("set-apk").hidden=!!(NAT&&NAT.garmin);renderGa();
 }
 function redraw(){sendEau();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
