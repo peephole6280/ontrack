@@ -78,11 +78,13 @@ try:
     # Renfo : voix, écran allumé, série enregistrée
     # Verrou réel posé par Android quand une fenêtre visible demande à garder l'écran allumé
     verrou=lambda:sh("dumpsys power | grep -E 'SCREEN_BRIGHT_WAKE_LOCK|mHoldScreenWindow'; dumpsys window | grep -iE 'mHoldScreen|mObscuringWindow'",ok=False)
-    allume=lambda:"SCREEN_BRIGHT_WAKE_LOCK" in verrou()
+    # L'outil de débogage garde lui-même l'écran allumé tant qu'il est branché : mesure débranché, puis on se reconnecte
+    def allume():
+        ws.close();time.sleep(3);v=verrou();start();return "SCREEN_BRIGHT_WAKE_LOCK" in v
     start();devant();check("renfo : écran normal avant la série",not allume(),verrou());js("series.s1={name:'Essai',tours:2,ex:[['Planche',10,5],['Chaise',10,0]]};commit();show('renfo');openPlayer(series.s1)");time.sleep(1)
     check("renfo : écran gardé allumé",allume(),verrou());shot("8-prepare")
     tts=sh("cmd package query-services --brief -a android.intent.action.TTS_SERVICE",ok=False)
-    dits=set()
+    js("goStep(0)");dits=set()
     for _ in range(40):
         dits.add(js("NAT.dite()"));time.sleep(.5)
         if js("P&&P.k")==1 and js("P.shown")==6:shot("9-exercice")
@@ -92,6 +94,7 @@ try:
     js("goStep(P.q.findIndex(x=>x.t==='stop'))");time.sleep(1);check("renfo : arrêt entre les tours",js("P.q[P.k].t")=="stop",js("JSON.stringify(P.q)"));shot("10-arret")
     js("$('pl-go').click()");check("renfo : tour suivant au bouton",js("P.q[P.k].t+P.q[P.k].tour")=="prep2")
     back();check("retour : met la série en pause",js("P&&P.paused&&$('player').open"));back();time.sleep(1);check("retour : arrête la série",js("!P&&!$('player').open"))
+    js("NAT.ecranAllume(true)");time.sleep(1);check("renfo : écran allumé (contrôle)",allume());js("NAT.ecranAllume(false)")
     time.sleep(2);check("renfo : écran libéré",not allume(),verrou()+sh("dumpsys window windows | grep -E 'Window #|KEEP_SCREEN'",ok=False))
     # Mémoire du navigateur effacée
     ws.close();sh(f"am force-stop {PKG}");sh(f"run-as {PKG} rm -rf app_webview");start()
