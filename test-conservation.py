@@ -333,6 +333,16 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("réglages : Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Notificationsfalse,Connexionfalse");
   ok("réglages : rappel du poids déjà réglé, gardé",n("$('rem-h').value+$('rem-on').getAttribute('aria-checked')+$('set-kg').hidden")==="06:40truefalse"&&!rm.length&&!n("$('v-weight').querySelector('input[type=time]')"),rm);
   n("$('rem-h').value='07:15';$('rem-h').dispatchEvent(new Event('change'));$('rem-on').click()");ok("réglages : heure changée puis rappel coupé",rm.join()==="true07:15,false07:15",rm);
+  ok("rappel : avec la 1.5, une seule heure",n("$('rem-t').hidden&&getComputedStyle($('rem-t')).display==='none'"));
+  let jr=null,r2=[];localStorage.clear();window.NATIF={...window.NATIF,rappelTele:()=>"06:40",reglerRappels(...a){r2.push(a.join())},joursTele(x){jr=x}};n=await app("gar.html");n("sync.run=()=>{}");
+  ok("rappel : l'heure réglée sert aux deux au départ",n("$('rem-ht').value+$('rem-h').value")==="06:4006:40"&&!r2.length&&jr==="",[jr,r2]);
+  n("$('rem-ht').value='07:45';$('rem-ht').dispatchEvent(new Event('change'))");ok("rappel : deux heures enregistrées",r2.join("|")==="true,06:40,07:45",r2);
+  const D2=n("[1,3].map(k=>dkey(dn(monday(2))+k)).join()");n("vw=2;renderWeek();$('site-b').querySelector('[data-site=tue]').click();$('site-b').querySelector('[data-site=thu]').click()");
+  ok("rappel : jours de télétravail transmis dès le choix",jr===D2,[jr,D2]);
+  n("$('site-b').querySelector('[data-site=tue]').click()");ok("rappel : jour retiré",jr===D2.split(",")[1],jr);
+  n("tt[0]=['mon'];tt[1]=[];commit()");ok("rappel : jours passés ignorés",jr.split(",").every(d=>d>=n("dkey(TD)")),jr);
+  n("delete tt[0];delete tt[1];commit()");jr=null;n=await app("gar.html");n("sync.run=()=>{}");ok("rappel : jours retransmis à l'ouverture",jr===D2.split(",")[1],jr);
+  n("PREVIEW||use('plan:trail-74');sendTele()");ok("rappel : consulter un autre plan ne change rien",jr===D2.split(",")[1],jr);localStorage.clear();
   n=await app("new.html");n("sync.run=()=>{};show('set')");ok("réglages : sans l'application, hydratation seule",n("$('set-kg').hidden")===true&&n("!!$('set-eau').innerHTML"));
   }
 

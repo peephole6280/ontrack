@@ -205,8 +205,24 @@ public class Ecran extends Activity {
         @JavascriptInterface
         public void reglerRappel(boolean actif, String heure) {
             if (!heure.matches("([01]\\d|2[0-3]):[0-5]\\d")) return;
-            Rappel.regler(Ecran.this, actif, heure);
+            reglerRappels(actif, heure, Rappel.heureTele(Ecran.this));
+        }
+
+        @JavascriptInterface
+        public String rappelTele() { return Rappel.heureTele(Ecran.this); }
+
+        @JavascriptInterface
+        public void reglerRappels(boolean actif, String heure, String heureTele) {
+            String h = "([01]\\d|2[0-3]):[0-5]\\d";
+            if (!heure.matches(h) || !heureTele.matches(h)) return;
+            Rappel.regler(Ecran.this, actif, heure, heureTele);
             if (actif) runOnUiThread(Ecran.this::demanderNotifications);
+        }
+
+        /** Jours de télétravail à venir, séparés par des virgules. */
+        @JavascriptInterface
+        public void joursTele(String jours) {
+            if (jours.matches("(\\d{4}-\\d\\d-\\d\\d(,(?!$)|$))*")) Rappel.joursTele(Ecran.this, jours);
         }
     }
 }

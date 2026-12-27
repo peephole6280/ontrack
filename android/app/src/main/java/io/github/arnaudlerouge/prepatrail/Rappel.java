@@ -15,7 +15,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import org.json.JSONObject;
 
-/** Rappel de pesée, chaque jour à l'heure choisie, sauf si le poids du jour est déjà saisi. */
+/** Rappel de pesée, sauf si le poids du jour est déjà saisi. Deux heures : une les jours de télétravail, une les autres jours. */
 public class Rappel extends BroadcastReceiver {
     private static final String SONNE = "io.github.arnaudlerouge.prepatrail.RAPPEL";
 
@@ -23,9 +23,24 @@ public class Rappel extends BroadcastReceiver {
     static boolean actif(Context c) { return prefs(c).getBoolean("actif", true); }
     static String heure(Context c) { return prefs(c).getString("heure", "07:00"); }
 
-    static void regler(Context c, boolean actif, String heure) {
-        prefs(c).edit().putBoolean("actif", actif).putString("heure", heure).commit();
+    /** Heure des jours de télétravail : la même que les autres jours tant qu'elle n'est pas choisie. */
+    static String heureTele(Context c) { return prefs(c).getString("heureTele", heure(c)); }
+
+    static void regler(Context c, boolean actif, String heure, String heureTele) {
+        prefs(c).edit().putBoolean("actif", actif).putString("heure", heure).putString("heureTele", heureTele).commit();
         programmer(c);
+    }
+
+    /** Jours de télétravail à venir (AAAA-MM-JJ, séparés par des virgules), tels que choisis dans la page. */
+    static void joursTele(Context c, String jours) {
+        if (jours.equals(prefs(c).getString("joursTele", ""))) return;
+        prefs(c).edit().putString("joursTele", jours).commit();
+        programmer(c);
+    }
+
+    private static ZonedDateTime sonnerie(Context c, LocalDate jour) {
+        boolean tele = prefs(c).getString("joursTele", "").contains(jour.toString());
+        return jour.atTime(LocalTime.parse(tele ? heureTele(c) : heure(c))).atZone(ZoneId.systemDefault());
     }
 
     static void programmer(Context c) {
@@ -34,8 +49,8 @@ public class Rappel extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
         if (!actif(c)) return;
-        ZonedDateTime t = LocalDate.now().atTime(LocalTime.parse(heure(c))).atZone(ZoneId.systemDefault());
-        if (!t.isAfter(ZonedDateTime.now())) t = t.plusDays(1);
+        ZonedDateTime t = sonnerie(c, LocalDate.now());
+        if (!t.isAfter(ZonedDateTime.now())) t = sonnerie(c, LocalDate.now().plusDays(1));
         Eau.poser(am, t, pi);
     }
 

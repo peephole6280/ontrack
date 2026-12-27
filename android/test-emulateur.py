@@ -123,6 +123,14 @@ try:
     js("NAT.reglerRappel(true,'06:45')")
     check("rappel : heure enregistrée",js("NAT.rappel()")=="1|06:45")
     check("rappel : programmé",PKG+".RAPPEL" in sh("dumpsys alarm"))
+    # Deux heures : télétravail et autres jours. L'heure est lue dans l'alarme posée par Android.
+    def alarme():
+        m=re.search(r"origWhen[ =](\d{13})(?:(?!origWhen).)*?"+re.escape(PKG+".RAPPEL"),sh("dumpsys alarm"),re.S)
+        return sh(f"date -d @{int(m.group(1))//1000} +%H:%M") if m else None
+    j0=datetime.date.fromisoformat(sh("date +%F"));deux=f"{j0},{j0+datetime.timedelta(1)}"
+    js(f"NAT.joursTele('');NAT.reglerRappels(true,'06:45','07:50')");a1=alarme();js(f"NAT.joursTele('{deux}')");a2=alarme();js("NAT.joursTele('')");a3=alarme()
+    check("rappel : heure du télétravail ou des autres jours",[a1,a2,a3]==["06:45","07:50","06:45"],[a1,a2,a3,"\n".join(l for l in sh("dumpsys alarm").splitlines() if PKG in l or "origWhen" in l)[:1500]])
+    check("rappel : deux heures enregistrées",js("NAT.rappel()+NAT.rappelTele()")=="1|06:4507:50")
     ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
     has=lambda n=1:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG)+rf" .*id={n} ",sh("dumpsys notification --noredact")))
     sh(ring);time.sleep(2);check("rappel : muet si déjà pesé",not has())

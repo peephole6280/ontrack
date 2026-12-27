@@ -161,6 +161,8 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 button.set-r{cursor:pointer}
 .set-add{justify-content:center;color:var(--bike)}
 .set-off{opacity:.45}
+.set-r[hidden]{display:none}
+#rem-r{border-top:1px solid var(--line)}
 .tog{width:58px;height:34px;border-radius:17px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .tog:after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 .tog[aria-checked=true]{background:var(--bike)}
@@ -518,7 +520,10 @@ button.set-r{cursor:pointer}
     <details class="fold" id="f-notif"><summary>Notifications</summary><div>
       <div id="set-kg" hidden><h2 class="set-h">Poids</h2>
         <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel du poids"></button></div>
-        <div class="set-r" id="rem-r"><label for="rem-h">Heure</label><input type="time" id="rem-h" required></div>
+        <div id="rem-r">
+          <div class="set-r" id="rem-t" hidden><label for="rem-ht">Télétravail</label><input type="time" id="rem-ht" required></div>
+          <div class="set-r"><label for="rem-h" id="rem-l">Heure</label><input type="time" id="rem-h" required></div>
+        </div>
       </div>
       <h2 class="set-h">Hydratation</h2><div id="set-eau"></div>
     </div></details>
@@ -880,6 +885,7 @@ function commit(){
   for(const p of new Set([...Object.keys(f),...Object.keys(seen)]))if(f[p]!==seen[p])stamps[p]=updatedAt;
   seen=f;
   store();drawChart();renderDone();sync.schedule();
+  sendTele();
 }
 
 use(activeId());
@@ -1824,7 +1830,9 @@ if(!RO){
   $("ws-head").addEventListener("touchstart",e=>{wy=e.touches[0].clientY},{passive:true});
   $("ws-head").addEventListener("touchend",e=>{if(wy!==null&&e.changedTouches[0].clientY-wy>50)closeWeight();wy=null},{passive:true});
   if(NAT){
-    const [on,h]=NAT.rappel().split("|"),b=$("rem-on"),is=()=>b.getAttribute("aria-checked")==="true",put=v=>{b.setAttribute("aria-checked",v);$("rem-r").classList.toggle("set-off",!v)},save=()=>{if($("rem-h").value)NAT.reglerRappel(is(),$("rem-h").value)};
+    const [on,h]=NAT.rappel().split("|"),two=!!NAT.reglerRappels,b=$("rem-on"),is=()=>b.getAttribute("aria-checked")==="true",put=v=>{b.setAttribute("aria-checked",v);$("rem-r").classList.toggle("set-off",!v)};
+    const save=()=>{const h=$("rem-h").value,t=$("rem-ht").value;if(two)h&&t&&NAT.reglerRappels(is(),h,t);else if(h)NAT.reglerRappel(is(),h)};
+    if(two){$("rem-t").hidden=false;$("rem-l").textContent="Autres jours";$("rem-ht").value=NAT.rappelTele();$("rem-ht").addEventListener("change",save)}
     $("set-kg").hidden=false;$("rem-h").value=h;put(on==="1");
     b.addEventListener("click",()=>{put(!is());save()});
     $("rem-h").addEventListener("change",save);
@@ -1960,6 +1968,13 @@ if(!RO){
 const hm=t=>+t.slice(0,2)*60+ +t.slice(3),mh=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const eau=()=>({on:true,ml:250,...prefs.eau,h:[...(prefs.eau?.h||["09:00","11:30","14:30","17:00"])]});
 function setEau(w){w.h=[...new Set(w.h)].sort();prefs.eau=w;commit();sendEau();renderSet()}
+// Jours de télétravail à venir de la réalisation en cours : le téléphone choisit l'heure du rappel de poids sans que l'appli soit ouverte
+function teleDays(){
+  const id=activeId(),r=runOf(id),t=(id===vr?tt:D[id]?.tt)||{},n0=dn(dateOf(r.start)),out=[];
+  if(!r.closed)for(const i in t)for(const d of t[i]){const k=["mon","tue","wed","thu","fri"].indexOf(d),n=n0+i*7+k;if(k>=0&&n>=TD&&i<planOf(r).weeks.length)out.push(dkey(n))}
+  return out.sort();
+}
+function sendTele(){if(NAT&&NAT.joursTele)NAT.joursTele(teleDays().join(","))}
 function sendEau(){if(NAT&&NAT.reglerEau){const w=eau();NAT.reglerEau(w.on,w.h.join(","),w.ml)}}
 function renderSet(){
   const w=eau(),off=w.on?"":" set-off";
@@ -1969,7 +1984,7 @@ function renderSet(){
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
   $("set-apk").hidden=!!(NAT&&NAT.garminLire&&!OLD);renderGa();
 }
-function redraw(){sendEau();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
+function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
@@ -1984,7 +1999,7 @@ document.addEventListener("visibilitychange",()=>{
   reread();sync.run();gaLoad();foLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();sendEau();sync.run();gaLoad();foLoad();
+renderWeek();renderPlan();drawChart();renderDone();sendEau();sendTele();sync.run();gaLoad();foLoad();
 </script>
 
 <script>
