@@ -962,6 +962,12 @@ function effortsOf(q){
 // Séances d'une journée au format d'Intervals.icu : une ou deux courses, le vélo, le renfo prévu avec. Une allure pas encore réglée part sans cible.
 // part distingue les séances d'une même journée : « » pour la première.
 const durOf=x=>(x>=3600?(x/3600|0)+"h":"")+(x%3600>=60?(x%3600/60|0)+"m":"")+(x%60?x%60+"s":"");
+// Nom d'une répétition sur la montre : « (All. 21k) 4’55 min/km ». Apostrophe typographique exprès : Intervals.icu lirait 4'55 comme une durée.
+// icu.plain : il a quand même mal lu ce nom une fois, on s'en tient à un nom sans chiffre.
+function stepName(p){
+  if(icu.plain)return "All. "+({"5k":"cinq","10k":"dix"}[p]||p);
+  const s=paceOf(p);return `(All. ${p==="Semi"?"21k":p})`+(s?` ${fmtPace(s).replace(":","’")} min/km`:"");
+}
 function workouts(i,src){
   const w=W[i],s=effSlot(w,i,src),t=durOf;if(s.rest)return [];
   const run=(name,m,l,part="")=>({part,type:"Run",name,text:`- ${l} ${t(m*60)} intensity=active`}),out=[];
@@ -973,10 +979,10 @@ function workouts(i,src){
   else if(q=effortsOf(s.what)){
     const one=x=>{
       const p=x.p?paceRange(x.p,"-"):"";
-      return `- ${x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
+      return `- ${x.p?stepName(x.p):x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
     };
     const text=q.map(x=>x.n?`\n${x.n}x\n${x.of.map(one).join("\n")}\n`:one(x)).join("\n").replace(/\n{3,}/g,"\n\n").trim();
-    out.push({part:"",type:"Run",name:s.what,text});
+    out.push({part:"",type:"Run",name:s.what,text,main:q.flatMap(x=>x.of||[]).find(x=>x.p)});
   }else if(q=/^(\d+)' décrassage \+ (\d+) lignes droites/.exec(s.what))
     out.push({part:"",type:"Run",name:s.what,text:`- Décrassage ${q[1]}m intensity=warmup\n\n${q[2]}x\n- Ligne droite 20s press lap intensity=interval\n- Récup 1m press lap intensity=recovery`});
   else for(const [k,x] of s.what.split(" + ").entries()){
@@ -2120,6 +2126,11 @@ async function icuCall(path,method="GET",body){
   if(!r.ok)throw {http:r.status};
   return method==="GET"?r.json():null;
 }
+// Vrai si aucune étape lue par Intervals.icu n'a la durée ou la distance voulue
+function misread(e,m){
+  const all=l=>(l||[]).flatMap(p=>[p,...all(p.steps)]),l=all(e?.workout_doc?.steps);
+  return !!l.length&&!l.some(p=>m.m?Math.abs(p.distance-m.m)<1:Math.abs(p.duration-m.s)<1);
+}
 // Sans allure seuil de course, Intervals.icu n'envoie aucune allure à Garmin. On Track la remplit si elle est vide : entre 10k et Semi, sinon l'allure connue la plus proche.
 // Elle suit ensuite les allures, tant qu'elle n'a pas été changée là-bas. Rend la valeur posée par On Track, en m/s.
 async function icuThreshold(){
@@ -2146,7 +2157,16 @@ async function icuRun(send){
       const thr=add.some(b=>/ Pace/.test(b.description))?await icuThreshold():icu.thr;
       if(del.length){if(icu.key===key){icu.miss=true;icuSave()}await icuCall("/events/bulk-delete","PUT",del)}
       if(add.length)await icuCall("/events/bulk","POST",add);
-      if(icu.key===key)icu={key,at:Date.now(),thr,by:Object.fromEntries(add.map(b=>[b.external_id,JSON.stringify(b)]))};
+      // Relecture : si un nom a été pris pour une durée ou une distance, la séance est corrigée avec un nom plus simple.
+      let plain=icu.plain;
+      if(!plain&&want.some(x=>x.main&&!x.done)){
+        const got=await icuCall(`/events?oldest=${dkey(from)}&newest=${dkey(to)}&category=WORKOUT`),of=x=>got.find(e=>e.external_id===x.id);
+        if(icu.key===key&&want.some(x=>x.main&&!x.done&&misread(of(x),x.main))){
+          plain=icu.plain=true;
+          for(const x of icuWant())if(x.main&&!x.done&&of(x))await icuCall("/events/"+of(x).id,"PUT",icuBody(x));
+        }
+      }
+      if(icu.key===key)icu={key,at:Date.now(),thr,...(plain?{plain}:{}),by:Object.fromEntries(icuWant().filter(x=>!x.done).map(x=>[x.id,JSON.stringify(icuBody(x))]))};
     }else if(icu.key===key)delete icu.ko;
     icuSave();
   }catch(e){
