@@ -42,6 +42,7 @@ def back():
     sh("input keyevent 4");time.sleep(1)
 adb("wait-for-device");adb("root",ok=False);time.sleep(3);adb("wait-for-device")
 today=sh("date +%Y-%m-%d");sh("logcat -G 16M",ok=False)
+sh("settings put global hide_error_dialogs 1") # sinon un plantage de l'écran d'accueil simulé couvre l'app
 # Après l'allumage, les services Google redémarrent et ferment les apps qui en dépendent (raison « DEPENDENCY DIED ») : on attend 60 s sans redémarrage
 t0=t=time.time();gms=None
 while time.time()-t<60 and time.time()-t0<300:
