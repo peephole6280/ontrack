@@ -6,7 +6,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",8000),H).serve_forever,daemon=True).start()
 def adb(*a,ok=True):
-    r=subprocess.run(["adb",*a],capture_output=True,text=True,timeout=120)
+    r=subprocess.run(["adb",*a],capture_output=True,text=True,errors="replace",timeout=120)
     if ok and r.returncode:raise RuntimeError(f"adb {a}: {r.stdout}{r.stderr}")
     return r.stdout.strip()
 sh=lambda c,ok=True:adb("shell",c,ok=ok)
@@ -42,6 +42,13 @@ def back():
     sh("input keyevent 4");time.sleep(1)
 adb("wait-for-device");adb("root",ok=False);time.sleep(3);adb("wait-for-device")
 today=sh("date +%Y-%m-%d");sh("logcat -G 16M",ok=False)
+# Après l'allumage, les services Google redémarrent et ferment les apps qui en dépendent (raison « DEPENDENCY DIED ») : on attend 60 s sans redémarrage
+t0=t=time.time();gms=None
+while time.time()-t<60 and time.time()-t0<300:
+    p=sh("pidof com.google.android.gms.persistent",ok=False)
+    if p!=gms or not p:gms=p;t=time.time()
+    time.sleep(3)
+print(f"système stable après {time.time()-t0:.0f} s",flush=True)
 try:
     adb("install","-r",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
     check("lien avec Android présent",js("!!NAT"));shot("1-semaine")
@@ -55,7 +62,7 @@ try:
     check("affichage arrêté : app toujours ouverte",n!="" and sh(f"pidof {PKG}",ok=False)==pid,[n,pid]);start()
     check("affichage arrêté : saisies gardées",js(f"weights['{today}']===72.4&&done[0].wed[0]===60"));js("show('weight')")
     # Bouton retour
-    js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"))
+    js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"),sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",ok=False))
     back();check("retour : vue précédente",js("view")=="week",js("view"))
     js("goWeek(5);turnWeek(1);show('plan')");time.sleep(.5);back();check("retour : semaine d'où l'on vient",js("view+vw")=="week6",js("view+vw"))
     back();back();time.sleep(1);check("retour : quitte l'app à la fin",PKG not in sh("dumpsys activity activities | grep -m1 ResumedActivity",ok=False))
@@ -70,7 +77,7 @@ try:
     ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
     has=lambda:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG),sh("dumpsys notification --noredact")))
     sh(ring);time.sleep(2);check("rappel : muet si déjà pesé",not has())
-    js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);check("rappel : affiché sinon",has(),"\n".join([out,
+    js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);vu=has();check("rappel : affiché sinon",vu,"" if vu else "\n".join([out,
         "page : "+str(js("JSON.stringify([weights,stamps,Date.now(),localStorage['prepa74-poids-v1'],JSON.parse(NAT.lire())['prepa74-poids-v1'],NAT.rappel()])")),
         "date : "+sh("date"),sh(f"dumpsys package {PKG} | grep -E 'POST_NOTIF|stopped='",ok=False),
         *[l[:260] for l in sh("logcat -d -b main,system,events",ok=False).splitlines() if re.search(r"notification_(enqueue|cancel)|NotificationService|BroadcastQueue|prepatrail",l)][-45:]]))
