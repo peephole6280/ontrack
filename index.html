@@ -298,6 +298,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .pl-t svg,.pl-c svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pl-s{display:flex;gap:6px;width:100%}
 .pl-s i{flex:1;height:7px;border-radius:4px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.pl-s.many{gap:2px}
 .pl-s .d{background:var(--taper)}
 .pl-s .c{background:color-mix(in srgb,var(--taper) 50%,transparent)}
 #pl-in h1{font-size:clamp(2.2rem,11vw,3.2rem);line-height:1.05;min-height:2.1em;display:grid;place-items:center;overflow-wrap:anywhere}
@@ -673,6 +674,11 @@ const GAINAGE={name:"Gainage quotidien",tours:1,ex:[...[1,2].flatMap(()=>[["Plan
   ["Crunch",30,15,"https://youtube.com/shorts/GV6BrFXHz9U"],["Twist",30,15,"https://youtube.com/shorts/kpSTBt4VZKo"],["Talon",30,15,"https://youtube.com/shorts/mbJLPu2v3Ic"],["Vélo",30,15,"https://youtube.com/shorts/cFDS2S6Vqis"]]};
 if(!RO&&planV<8&&!series["gainage-quotidien"]&&!stamps["series/gainage-quotidien"]){series["gainage-quotidien"]=GAINAGE;stamps["series/gainage-quotidien"]=2}
 if(!RO&&stamps["series/gainage-quotidien"]===1&&series["gainage-quotidien"]){series["gainage-quotidien"]=GAINAGE;stamps["series/gainage-quotidien"]=2;store()} // jamais modifiée : reçoit les repos
+// Renfo complet : trois passages de jambes puis le gainage, en un seul tour. Ajouté une fois, avec la même règle de date.
+const YT="https://www.youtube.com/watch?v=",COMPLET={name:"Renfo complet",tours:1,ex:[...[1,2,3].flatMap(()=>[["Squats",40,20,YT+"2oRgWXkWxgc"],["Mollets debout",40,20,YT+"FMRSwhrTwg0"],
+  ["Fente statique gauche",40,20,YT+"ZM3WclZxVD8"],["Fente statique droite",40,20,YT+"ZM3WclZxVD8"],["Pont fessier",40,20,YT+"c2YVx7UILRo"],["Fentes latérales",40,20,YT+"d3Re-SUsI28"],
+  ["Balancier sur une jambe",40,20,YT+"JQZqPsmeesc"],["Chaise",40,45,YT+"JQ2JBphtUk8"]]),...GAINAGE.ex.map(e=>[...e])]};
+if(!RO&&!series["renfo-complet"]&&!stamps["series/renfo-complet"]){series["renfo-complet"]=COMPLET;stamps["series/renfo-complet"]=1;store()}
 if(!RO&&planV<PLAN){const m=migrate({plan:planV,order,mods});order=m.order||{};mods=D.base.mods=m.mods||{};store();try{localStorage.setItem(K.plan,String(PLAN))}catch(e){}}
 function flat(d){
   const f={},add=(o,p)=>{
@@ -1260,7 +1266,7 @@ function drawPlayer(){
   $("player").className="player "+p.t;$("pl-in").className="";
   const next=p.t==="work"?nx?.t==="work"?s.ex[nx.x][0]:nx?"Fin du tour "+p.tour:"Fin de la série":s.ex[p.x][0]+" · "+fmtSec(s.ex[p.x][1]);
   $("pl-in").innerHTML=`<div class="pl-t">${bt("pl-x","x","Arrêter")}<span>Tour ${p.tour} sur ${s.tours}</span>${bt("pl-v",mute?"off":"on",mute?"Activer la voix":"Couper la voix")}</div>
-    <div class="pl-s" aria-hidden="true">${s.ex.map((_,k)=>`<i class="${p.t==="stop"||k<p.x?"d":k===p.x&&p.t==="work"?"c":""}"></i>`).join("")}</div>
+    <div class="pl-s${s.ex.length>15?" many":""}" aria-hidden="true">${s.ex.map((_,k)=>`<i class="${p.t==="stop"||k<p.x?"d":k===p.x&&p.t==="work"?"c":""}"></i>`).join("")}</div>
     <h1>${{prep:"Prépare-toi",rest:"Repos",stop:`Tour ${p.tour} terminé`}[p.t]||esc(s.ex[p.x][0])}</h1>
     <div class="pl-r"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="92" class="a" id="pl-a"/></svg><b id="pl-b" role="timer"></b></div>
     ${p.t==="stop"?`<button type="button" class="go" id="pl-go">Démarrer le tour ${p.tour+1}</button>`:`<div class="pl-c">${bt("pl-p","prev","Exercice précédent")}${bt("pl-k",P.paused?"play":"pause",P.paused?"Reprendre":"Pause","big")}${bt("pl-f","next","Passer")}</div>`}
