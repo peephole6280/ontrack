@@ -65,6 +65,10 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wk-title{text-align:center;display:grid;gap:2px;min-width:0}
 .wk-title h1{font-size:2rem}
 .mine .nav-btn{display:none}
+#wk-send{position:absolute;right:0;top:14px;min-height:44px;padding:0 14px;font-size:1.05rem;background:var(--surface);z-index:1}
+#wk-send.ok{background:var(--pine-soft)}
+#wk-send.bad{color:var(--race);border-color:var(--race)}
+.mine .top-row{padding-right:132px}
 .mine .top-row{display:block}
 .mine .wk-title{text-align:left}
 .mine .top-meta{justify-content:flex-start}
@@ -174,14 +178,6 @@ button.set-r{cursor:pointer}
 .al b.ro{color:var(--muted);margin-right:48px}
 .al .set-h small{font-size:1.05rem;font-weight:500;color:var(--muted);font-family:var(--f-body,inherit)}
 .al .q{touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.stp{display:grid;gap:7px;margin:14px 0 4px;padding-top:14px;border-top:1px solid var(--line);font-size:1.1rem;font-weight:600}
-.stp p{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:0 12px;margin:0;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
-.stp p b{font-family:var(--f-display);font-size:1.3rem;white-space:nowrap}
-.stp p i{font-style:normal;color:var(--muted);font-size:1rem}
-.stp p.v{background:var(--pine-soft);border-color:var(--pine)}
-.stp div{display:grid;gap:7px;border-left:4px solid var(--pine);padding-left:10px}
-.stp div>span{color:var(--pine);font-weight:700}
-.day.done .stp p.v{background:var(--surface)}
 #rem-r{border-top:1px solid var(--line)}
 .tog{width:58px;height:34px;border-radius:17px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .tog:after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
@@ -483,6 +479,7 @@ button.set-r{cursor:pointer}
 <section id="v-week" class="view mine" aria-label="Semaine">
   <button type="button" class="p-back" id="wk-back" hidden></button>
   <header class="top">
+    <button type="button" class="btn" id="wk-send" hidden></button>
     <div class="top-row">
       <button type="button" class="nav-btn" id="prev" aria-label="Semaine précédente">‹</button>
       <div class="wk-title"><span class="eyebrow" id="wk-phase"></span><h1 id="wk-name"></h1><span class="wk-dates" id="wk-dates"></span></div>
@@ -575,7 +572,6 @@ button.set-r{cursor:pointer}
     </form>
     <div class="sy" id="ic-on" hidden>
       <p id="ic-when"></p>
-      <button type="button" class="btn" id="ic-re">Actualiser</button>
       <button type="button" class="link-btn" id="ic-stop">Déconnecter</button>
     </div>
   </div>
@@ -933,7 +929,7 @@ function commit(){
   const f=flat(state());
   for(const p of new Set([...Object.keys(f),...Object.keys(seen)]))if(f[p]!==seen[p])stamps[p]=updatedAt;
   seen=f;
-  store();drawChart();renderDone();sync.schedule();icuSoon();
+  store();drawChart();renderDone();sync.schedule();renderSend();
   sendTele();
 }
 
@@ -949,7 +945,6 @@ const PACES=["5k","10k","Semi","Tempo","Marathon","EF"],PACE0={"5k":270,"10k":28
 const paceOf=n=>{const p=prefs.pace||{};return n==="Tempo"?p.Semi&&p.Marathon?Math.round((p.Semi+p.Marathon)/2):0:p[n]||0},paceGap=()=>prefs.gap??5;
 const fmtPace=s=>(s/60|0)+":"+String(s%60).padStart(2,"0");
 const paceRange=(n,sep)=>{const s=paceOf(n),g=paceGap();return !s?"":g?fmtPace(s-g)+sep+fmtPace(s+g):fmtPace(s)};
-const fmtEff=s=>s<60?s+'"':(s/60|0)+"'"+(s%60?String(s%60).padStart(2,"0"):"");
 // Étapes d'un fractionné, lues dans son nom : répétitions × effort, All. + allure, r + récup. Sans unité, l'effort est en mètres.
 // {l: libellé, s: secondes ou m: mètres, lap: jusqu'au bouton Lap (s = durée estimée), p: allure, k: type Garmin} ou {n: répétitions, of: étapes}
 function effortsOf(q){
@@ -963,12 +958,7 @@ function effortsOf(q){
   }else return null;
   return [{l:"Échauffement",s:900,lap:1,k:"warmup"},...x,{l:"Récupération",s:600,lap:1,k:"cooldown"}];
 }
-function stepList(id){
-  const [i,src]=id.split("-"),s=effSlot(W[i],+i,src),st=s.ef==null&&s.long==null&&effortsOf(s.what);if(!st)return "";
-  const one=x=>x.lap?`<p><span>${x.l}</span><i>jusqu'à Lap</i></p>`:x.k==="interval"?`<p class="v"><span>${x.m||fmtEff(x.s)}</span><b>${x.p?paceRange(x.p," – ")||"–:––":""}</b></p>`:`<p><span>${x.l}</span><b>${fmtEff(x.s)}</b></p>`;
-  return `<section class="stp" aria-label="Étapes">${st.map(x=>x.n?`<div><span>${x.n} fois</span>${x.of.map(one).join("")}</div>`:one(x)).join("")}</section>`;
-}
-// Séances d'une journée au format d'Intervals.icu : une ou deux courses, le vélo, le renfo prévu avec. need : allure à régler avant de pouvoir envoyer.
+// Séances d'une journée au format d'Intervals.icu : une ou deux courses, le vélo, le renfo prévu avec. Une allure pas encore réglée part sans cible.
 // part distingue les séances d'une même journée : « » pour la première.
 const durOf=x=>(x>=3600?(x/3600|0)+"h":"")+(x%3600>=60?(x%3600/60|0)+"m":"")+(x%60?x%60+"s":"");
 function workouts(i,src){
@@ -980,13 +970,12 @@ function workouts(i,src){
   else if(s.long!=null)out.push(run("Sortie longue "+fmtH(s.long),s.long,"Sortie longue"));
   else if(src==="mon"){const m=minsOf(cells(w).mon.split(" + ")[0]);if(m)out.push({part:"",type:"Ride",indoor:true,name:"Vélo "+fmtH(m),text:`- Vélo ${t(m*60)} intensity=active`})}
   else if(q=effortsOf(s.what)){
-    let need="";
     const one=x=>{
-      const p=x.p?paceRange(x.p,"-"):"";if(x.p&&!p)need=x.p;
+      const p=x.p?paceRange(x.p,"-"):"";
       return `- ${x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
     };
     const text=q.map(x=>x.n?`\n${x.n}x\n${x.of.map(one).join("\n")}\n`:one(x)).join("\n").replace(/\n{3,}/g,"\n\n").trim();
-    out.push({part:"",type:"Run",name:s.what,text,need,paced:/ Pace/.test(text)});
+    out.push({part:"",type:"Run",name:s.what,text});
   }else if(q=/^(\d+)' décrassage \+ (\d+) lignes droites/.exec(s.what))
     out.push({part:"",type:"Run",name:s.what,text:`- Décrassage ${q[1]}m intensity=warmup\n\n${q[2]}x\n- Ligne droite 20s press lap intensity=interval\n- Récup 1m press lap intensity=recovery`});
   else for(const [k,x] of s.what.split(" + ").entries()){
@@ -1001,7 +990,7 @@ function editor(id,s){
   const isLong=s.long!=null,isEf=s.ef!=null;
   const val=isLong?s.long:isEf?s.ef:60;
   const label=isLong?"Durée de la sortie longue":isEf?"Durée de l'EF":"Remplacer par une EF de";
-  return stepList(id)+`<form class="edit"><label for="m-${id}">${label} (minutes)</label><div class="edit-row">
+  return `<form class="edit"><label for="m-${id}">${label} (minutes)</label><div class="edit-row">
     <input id="m-${id}" name="min" type="number" inputmode="numeric" min="10" max="600" step="5" value="${val}" required>
     <button type="submit" class="btn solid">${isLong||isEf?"Enregistrer":"Passer en EF"}</button>
     ${s.was?'<button type="button" class="link-btn" data-undo>Revenir à la séance prévue</button>':""}</div></form>`;
@@ -1203,7 +1192,7 @@ function display(v){
 function renderMode(){
   const one=view==="one";$("v-week").classList.toggle("mine",!one);
   $("wk-back").hidden=!one;$("wk-back").textContent="‹ "+(from==="week"?"Ma semaine":"Suivi");
-  $("wk-next").hidden=one||home>=W.length-1;
+  $("wk-next").hidden=one||home>=W.length-1;renderSend();
 }
 // Ajoute une étape.
 function step(st){
@@ -2040,7 +2029,7 @@ function GitSync({repo,branch,file,store:SK,getLocal,merge,same,onRemote,onStatu
 }
 
 const IK="prepa74-intervals";
-let icu={},icuErr="",icuBusy=false,icuAgain=false,icuT=0;
+let icu={},icuErr="",icuBusy=false;
 if(!RO)try{icu=JSON.parse(localStorage.getItem(IK))||{}}catch(e){}
 const sync=RO?{run(){},schedule(){}}:GitSync({
   repo:REPO,branch:"donnees",file:"donnees.json",store:"prepa74-github",
@@ -2111,62 +2100,75 @@ if(!RO){
   box.addEventListener("click",e=>{const b=e.target.closest(".q");if(!b)return;if(held){held=false;return}stepPace(b.dataset.p,+b.dataset.d);commit();renderWeek()});
 }
 
-// Intervals.icu : envoie les séances des 7 prochains jours, qu'il transmet à Garmin Connect.
+// Intervals.icu : le bouton de « Ma semaine » envoie les séances de la semaine, à partir d'aujourd'hui. Il les transmet à Garmin Connect. Rien ne part sans appui.
 // La clé et l'état restent sur cet appareil : ni dans state(), ni sur GitHub. Seules les séances créées ici (external_id « ontrack-… ») sont modifiées ou supprimées.
 const ICU="https://intervals.icu/api/v1/athlete/0";
 const icuSave=()=>{try{icu.key?localStorage.setItem(IK,JSON.stringify(icu)):localStorage.removeItem(IK)}catch(e){}};
+const icuDays=()=>peek(activeId(),()=>{const a=dn(monday(home));return [Math.max(TD,a),a+6]});
 function icuWant(){
   const id=activeId(),r=runOf(id);if(r.closed)return [];
-  return peek(id,()=>W.flatMap((w,i)=>{const n0=dn(monday(i));if(n0+6<TD||n0>TD+6)return [];
-    return layout(i).flatMap((src,k)=>{const n=n0+k;
-      return src&&n>=TD&&n<=TD+6?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})):[]})}));
+  return peek(id,()=>{const i=home,n0=dn(monday(i));
+    return layout(i).flatMap((src,k)=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})):[])});
 }
+const icuBody=x=>({category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})});
+// Vrai si rien n'a changé depuis l'envoi : chaque séance à venir est partie telle quelle, et aucune séance envoyée pour un jour à venir n'a été retirée.
+const icuSame=()=>{const w=icuWant();return !!icu.sent&&w.every(x=>x.done||icu.sent[x.id]===JSON.stringify(icuBody(x)))&&Object.entries(icu.sent).every(([k,h])=>w.some(x=>x.id===k)||JSON.parse(h).start_date_local.slice(0,10)<dkey(TD))};
 async function icuCall(path,method="GET",body){
   const r=await fetch(ICU+path,{method,cache:"no-store",headers:{Authorization:"Basic "+btoa("API_KEY:"+icu.key),...(body?{"Content-Type":"application/json"}:{})},body:body&&JSON.stringify(body)});
   if(!r.ok)throw {http:r.status};
   return method==="GET"?r.json():null;
 }
-function icuSoon(){if(RO||!icu.key)return;clearTimeout(icuT);icuT=setTimeout(icuRun,2500)}
-async function icuRun(){
-  if(RO||!icu.key)return;if(icuBusy){icuAgain=true;return}
-  icuBusy=true;icuErr="";renderIcu();const key=icu.key,sent={...icu.sent};
+// send absent : vérifie seulement la clé
+async function icuRun(send){
+  if(RO||!icu.key||icuBusy)return;
+  icuBusy=true;icuErr="";renderIcu();const key=icu.key,sent=icu.sent||{};
   try{
-    const want=icuWant(),ok=want.filter(x=>!x.need),need=[...new Set(want.filter(x=>x.need&&!x.done).map(x=>x.need))];
-    const mine=(await icuCall(`/events?oldest=${dkey(TD-7)}&newest=${dkey(TD+60)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-"));
-    const add=[],del=[],seenId=new Set();
-    for(const e of mine){
-      const x=want.find(x=>x.id===e.external_id),day=String(e.start_date_local).slice(0,10);
-      if(seenId.has(e.external_id)||!x||x.need&&!x.done){if(day>=dkey(TD))del.push({id:e.id});continue}
-      seenId.add(x.id);
-    }
-    for(const x of ok){
-      if(x.done)continue; // séance déjà validée : on n'y touche plus
-      const e=mine.find(e=>e.external_id===x.id),b={category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})},h=JSON.stringify(b);
-      if(!e)add.push(b);else if(sent[x.id]!==h||String(e.start_date_local).slice(0,10)!==x.day)await icuCall("/events/"+e.id,"PUT",b);
-      sent[x.id]=h;
-    }
-    if(add.length)await icuCall("/events/bulk","POST",add);
-    if(del.length)await icuCall("/events/bulk-delete","PUT",del);
-    if(ok.some(x=>x.paced&&!x.done)&&!(await icuCall("/sport-settings/Run")).threshold_pace)icuErr="Renseigne ton allure seuil (Threshold pace) de course dans les réglages d'Intervals.icu : sans elle, la montre ne reçoit pas les allures.";
-    else if(need.length)icuErr=`Règle l'allure ${need.join(" et ")} dans Réglages › Allures pour envoyer tous les fractionnés.`;
-    if(icu.key===key){const ids=new Set(want.map(x=>x.id));icu={key,at:Date.now(),n:ok.length,sent:Object.fromEntries(Object.entries(sent).filter(([k])=>ids.has(k)))};icuSave()}
+    const [from,to]=icuDays(),want=icuWant();
+    const mine=(await icuCall(`/events?oldest=${dkey(from-7)}&newest=${dkey(to)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-"));
+    if(send){
+      const add=[],del=[],next={},seenId=new Set(),day=e=>String(e.start_date_local).slice(0,10);
+      for(const e of mine){
+        if(!seenId.has(e.external_id)&&want.some(x=>x.id===e.external_id))seenId.add(e.external_id);
+        else if(day(e)>=dkey(from))del.push({id:e.id});
+      }
+      for(const x of want){
+        if(x.done)continue; // séance déjà validée : on n'y touche plus
+        const e=mine.find(e=>e.external_id===x.id),b=icuBody(x),h=JSON.stringify(b);
+        if(!e)add.push(b);else if(sent[x.id]!==h||day(e)!==x.day)await icuCall("/events/"+e.id,"PUT",b);
+        next[x.id]=h;
+      }
+      if(add.length)await icuCall("/events/bulk","POST",add);
+      if(del.length)await icuCall("/events/bulk-delete","PUT",del);
+      if(icu.key===key)icu={key,at:Date.now(),sent:next};
+    }else if(icu.key===key)delete icu.ko;
+    icuSave();
   }catch(e){
-    icuErr=e?.http===401||e?.http===403?"Clé refusée. Colle une nouvelle clé.":e?.http?`Intervals.icu a refusé l'envoi (erreur ${e.http}).`:"Hors ligne : l'envoi reprendra tout seul.";
-    if(icu.key===key){icu.ko=e?.http===401||e?.http===403;icuSave()}
+    const no=e?.http===401||e?.http===403;
+    icuErr=no?"Clé refusée. Colle une nouvelle clé.":e?.http?`Intervals.icu a refusé l'envoi (erreur ${e.http}).`:"Hors ligne.";
+    if(icu.key===key){icu.ko=no;icuSave()}
   }
-  icuBusy=false;renderIcu();if(icuAgain){icuAgain=false;icuSoon()}
+  icuBusy=false;renderIcu();
+}
+function renderSend(){
+  if(RO)return;const b=$("wk-send");
+  b.hidden=view!=="week"||LOCK||!icuWant().length;if(b.hidden)return;
+  const ok=!!icu.key&&!icuErr&&!icuBusy&&!icu.ko&&icuSame(),bad=!icuBusy&&(!!icuErr||!!icu.ko);
+  b.textContent=icuBusy?"Envoi…":icu.ko?"Clé refusée":icuErr==="Hors ligne."?"Hors ligne":icuErr?"Erreur":ok?"Envoyé ✓":"→ Garmin";
+  b.setAttribute("aria-label",icuBusy||bad||ok?b.textContent:"Envoyer les séances de la semaine à Garmin");
+  b.className="btn"+(ok?" ok":bad?" bad":"");b.disabled=icuBusy;
 }
 function renderIcu(){
-  if(RO)return;const on=!!icu.key,d=new Date(icu.at||0),t=!on?"Non connecté":icuBusy?"En cours":icuErr?/^Hors/.test(icuErr)?"Hors ligne":/^R/.test(icuErr)?"À compléter":"Erreur":"Connecté";
-  $("set-itag").textContent=t+" ›";$("set-itag").classList.toggle("bad",on&&!!icuErr);
-  $("ic-tag").textContent=t;$("ic-tag").className="sy-tag "+(!on?"off":icuErr?"error":"ok");
-  $("ic-form").hidden=on&&!icu.ko;$("ic-on").hidden=!on;$("ic-re").disabled=icuBusy;
-  $("ic-err").hidden=!on||!icuErr;$("ic-err").textContent=icuErr;
-  $("ic-when").hidden=!icu.at;$("ic-when").textContent=icu.at?`${icu.n} séance${pl(icu.n)} sur 7 jours · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
-  renderSyncTag();
+  if(RO)return;const on=!!icu.key,d=new Date(icu.at||0),bad=on&&(!!icuErr||!!icu.ko),t=!on?"Non connecté":icuBusy?"En cours":icuErr==="Hors ligne."?"Hors ligne":bad?"Erreur":"Connecté";
+  $("set-itag").textContent=t+" ›";$("set-itag").classList.toggle("bad",bad);
+  $("ic-tag").textContent=t;$("ic-tag").className="sy-tag "+(!on?"off":bad?"error":"ok");
+  $("ic-form").hidden=on&&!icu.ko;$("ic-on").hidden=!on;
+  $("ic-err").hidden=!bad;$("ic-err").textContent=icuErr||"Clé refusée. Colle une nouvelle clé.";
+  $("ic-when").hidden=!icu.at;$("ic-when").textContent=icu.at?`Dernier envoi : ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
+  renderSyncTag();renderSend();
 }
 if(!RO){
-  $("set-icu").onclick=()=>show("icu");$("ic-back").onclick=()=>show("set");$("ic-re").onclick=()=>icuRun();
+  $("set-icu").onclick=()=>show("icu");$("ic-back").onclick=()=>show("set");
+  $("wk-send").onclick=()=>{if(!icu.key||icu.ko)show("icu");else icuRun(true)};
   $("ic-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ic-k").value.replace(/[^\x21-\x7e]/g,"");if(!t)return;$("ic-k").value="";icu={key:t};icuErr="";icuSave();icuRun()});
   $("ic-stop").onclick=()=>{icu={};icuErr="";icuSave();renderIcu()};
 }
@@ -2187,22 +2189,22 @@ function renderSet(){
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
   $("set-apk").hidden=!!(NAT&&NAT.garminLire&&!OLD);renderGa();
 }
-function redraw(){icuSoon();sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
+function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
   apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
-addEventListener("online",()=>{sync.run();icuSoon()});
+addEventListener("online",()=>sync.run());
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible")return;
   // Appli restée ouverte jusqu'au lendemain : le jour en cours et les séances manquées doivent suivre
   if(new Date().toDateString()!==today.toDateString()&&!P){location.reload();return}
-  reread();sync.run();icuSoon();gaLoad();foLoad();
+  reread();sync.run();gaLoad();foLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();icuSoon();gaLoad();foLoad();
+renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();gaLoad();foLoad();
 </script>
 
 <script>
