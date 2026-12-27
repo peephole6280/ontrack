@@ -48,7 +48,7 @@ jobs:
           echo "$CLE" | base64 -d > "$CLE_FICHIER"
           gradle -p android assembleRelease --console=plain
           rm "$CLE_FICHIER"
-          cp android/app/build/outputs/apk/release/app-release.apk trail74.apk
+          cp android/app/build/outputs/apk/release/app-release.apk on-track.apk
           V=$(grep -oP 'versionName "\K[^"]+' android/app/build.gradle)
           gh release delete "android-$V" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "android-$V" trail74.apk --target "$GITHUB_SHA" --title "Application Android $V" --notes "APK à installer sur le téléphone."
+          gh release create "android-$V" on-track.apk --target "$GITHUB_SHA" --title "Application Android $V" --notes "APK à installer sur le téléphone."
