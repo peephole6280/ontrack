@@ -668,10 +668,11 @@ function migrate(d){
 const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,series,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
 // Numéro de plan perdu mais données récentes présentes : elles sont déjà à jour, surtout ne pas les migrer.
 const planV=+load(K.plan,[done,weights,stamps].some(o=>Object.keys(o).length)?PLAN:1);
-// Série ajoutée une seule fois. Sa date (1) est la plus ancienne possible : toute modification ou suppression l'emporte, sur tous les appareils.
-const GAINAGE={name:"Gainage quotidien",tours:1,ex:[...[1,2].flatMap(()=>[["Planche ventrale",30,0],["Planche côté gauche",30,0],["Planche côté droit",30,0]]),
-  ["Crunch",30,0,"https://youtube.com/shorts/GV6BrFXHz9U"],["Twist",30,0,"https://youtube.com/shorts/kpSTBt4VZKo"],["Talon",30,0,"https://youtube.com/shorts/mbJLPu2v3Ic"],["Vélo",30,0,"https://youtube.com/shorts/cFDS2S6Vqis"]]};
-if(!RO&&planV<8&&!series["gainage-quotidien"]&&!stamps["series/gainage-quotidien"]){series["gainage-quotidien"]=GAINAGE;stamps["series/gainage-quotidien"]=1}
+// Série ajoutée une seule fois. Sa date (1, puis 2 avec 15 s de repos) est la plus ancienne possible : toute modification ou suppression l'emporte, sur tous les appareils.
+const GAINAGE={name:"Gainage quotidien",tours:1,ex:[...[1,2].flatMap(()=>[["Planche ventrale",30,15],["Planche côté gauche",30,15],["Planche côté droit",30,15]]),
+  ["Crunch",30,15,"https://youtube.com/shorts/GV6BrFXHz9U"],["Twist",30,15,"https://youtube.com/shorts/kpSTBt4VZKo"],["Talon",30,15,"https://youtube.com/shorts/mbJLPu2v3Ic"],["Vélo",30,15,"https://youtube.com/shorts/cFDS2S6Vqis"]]};
+if(!RO&&planV<8&&!series["gainage-quotidien"]&&!stamps["series/gainage-quotidien"]){series["gainage-quotidien"]=GAINAGE;stamps["series/gainage-quotidien"]=2}
+if(!RO&&stamps["series/gainage-quotidien"]===1&&series["gainage-quotidien"]){series["gainage-quotidien"]=GAINAGE;stamps["series/gainage-quotidien"]=2;store()} // jamais modifiée : reçoit les repos
 if(!RO&&planV<PLAN){const m=migrate({plan:planV,order,mods});order=m.order||{};mods=D.base.mods=m.mods||{};store();try{localStorage.setItem(K.plan,String(PLAN))}catch(e){}}
 function flat(d){
   const f={},add=(o,p)=>{

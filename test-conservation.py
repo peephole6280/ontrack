@@ -147,14 +147,14 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("show('renfo')");ok("renfo : nom affiché tel quel",n("document.querySelector('[data-serie="+sid+"] b').textContent")==="Lundi <b>");
   // Lien vidéo d'un exercice
   const G="gainage-quotidien",gq=()=>n("series['"+G+"']&&series['"+G+"'].ex.map(e=>e.join('~')).join('|')");
-  ok("gainage : série prête, dans l'ordre",gq()==="Planche ventrale~30~0|Planche côté gauche~30~0|Planche côté droit~30~0|Planche ventrale~30~0|Planche côté gauche~30~0|Planche côté droit~30~0|Crunch~30~0~https://youtube.com/shorts/GV6BrFXHz9U|Twist~30~0~https://youtube.com/shorts/kpSTBt4VZKo|Talon~30~0~https://youtube.com/shorts/mbJLPu2v3Ic|Vélo~30~0~https://youtube.com/shorts/cFDS2S6Vqis",gq());
-  n("openSerie('"+G+"')");ok("gainage : 5 min, un tour, quatre vidéos",n("$('r-go').textContent")==="Lancer · 5 min"&&n("document.querySelectorAll('.r-v').length")===4);
+  ok("gainage : série prête, dans l'ordre",gq()==="Planche ventrale~30~15|Planche côté gauche~30~15|Planche côté droit~30~15|Planche ventrale~30~15|Planche côté gauche~30~15|Planche côté droit~30~15|Crunch~30~15~https://youtube.com/shorts/GV6BrFXHz9U|Twist~30~15~https://youtube.com/shorts/kpSTBt4VZKo|Talon~30~15~https://youtube.com/shorts/mbJLPu2v3Ic|Vélo~30~15~https://youtube.com/shorts/cFDS2S6Vqis",gq());
+  n("openSerie('"+G+"')");ok("gainage : 7 min, un tour, quatre vidéos",n("$('r-go').textContent")==="Lancer · 7 min"&&n("document.querySelectorAll('.r-v').length")===4);
   const vid=async v=>{n("openEx(0);$('xs-v').value="+J(v));await wait(60);n("$('xs-form').requestSubmit()");const o=n("$('xsheet').open");n("$('xsheet').close()");return [o,n("ed.ex[0][3]")]};
   ok("vidéo : texte partagé accepté, identifiant retiré",J(await vid("Regarde https://youtube.com/shorts/abc?si=XYZ&t=5"))===J([false,"https://youtube.com/shorts/abc?t=5"]));
   ok("vidéo : lien dangereux ou faux refusé",(await vid("javascript:alert(1)"))[0]&&(await vid("pas un lien"))[0]);
   ok("vidéo : lien retiré",J(await vid(""))===J([false,null])||n("ed.ex[0].length")===3);
-  n("moveEx(6,0)");ok("vidéo : suit l'exercice déplacé",n("ed.ex[0].join()")==="Crunch,30,0,https://youtube.com/shorts/GV6BrFXHz9U");
-  n("$('r-go').click()");await n("sync.run()");ok("vidéo : envoyée",J(JSON.parse(gist).series[G].ex[0])===J(["Crunch",30,0,"https://youtube.com/shorts/GV6BrFXHz9U"]));
+  n("moveEx(6,0)");ok("vidéo : suit l'exercice déplacé",n("ed.ex[0].join()")==="Crunch,30,15,https://youtube.com/shorts/GV6BrFXHz9U");
+  n("$('r-go').click()");await n("sync.run()");ok("vidéo : envoyée",J(JSON.parse(gist).series[G].ex[0])===J(["Crunch",30,15,"https://youtube.com/shorts/GV6BrFXHz9U"]));
   n("openPlayer(series['"+G+"']);goStep(1)");ok("vidéo : proposée pendant l'exercice",n("document.querySelector('.pl-vid').href")==="https://youtube.com/shorts/GV6BrFXHz9U"&&n("document.querySelector('.pl-vid').target")==="_blank");
   n("document.querySelector('.pl-vid').addEventListener('click',e=>e.preventDefault());document.querySelector('.pl-vid').click()");await wait(40);ok("vidéo : met la série en pause",n("P.paused")===true);
   n("goStep(2)");ok("vidéo : rien sans lien",!n("!!document.querySelector('.pl-vid')"));n("closePlayer()");
@@ -164,6 +164,10 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Version précédente avec une série déjà créée : la nouvelle s'ajoute, l'autre ne change pas
   localStorage.setItem("prepa74-plan","7");const old_=JSON.parse(ls("prepa74-dates-v1"));delete old_["series/"+G];localStorage.setItem("prepa74-dates-v1",J(old_));localStorage.removeItem("prepa74-github");
   n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="8");
+  // Série déjà installée sans repos : mise à jour si elle n'a jamais été modifiée, sinon laissée telle quelle
+  const pose=async st=>{const a=JSON.parse(ls("prepa74-series-v1")),b=JSON.parse(ls("prepa74-dates-v1"));a[G]={name:"Gainage quotidien",tours:1,ex:[["Crunch",30,0]]};b["series/"+G]=st;localStorage.setItem("prepa74-series-v1",J(a));localStorage.setItem("prepa74-dates-v1",J(b));n=await app("new.html");return JSON.parse(ls("prepa74-series-v1"))[G].ex};
+  const neuf=await pose(1);ok("gainage : 15 s de repos sur la série déjà installée",neuf.length===10&&neuf.every(e=>e[2]===15)&&n("stamps['series/"+G+"']")===2&&n("JSON.stringify(series['"+sid+"'])")===want,neuf);
+  ok("gainage : série modifiée par toi, intacte",J(await pose(1798379000000))===J([["Crunch",30,0]]));
   localStorage.clear();for(const q in memo)localStorage.setItem(q,memo[q]);n=await app("new.html");n(FAKE);n("show('renfo')");
   // Déroulé avec une horloge simulée
   n("var said=[];say=t=>said.push(t);var T0=Date.now();Date.now=()=>T0;setInterval=()=>0;openPlayer(series['"+sid+"'])");
