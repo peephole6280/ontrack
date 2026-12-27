@@ -64,6 +64,12 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .nav-btn:disabled{opacity:.3;cursor:default}
 .wk-title{text-align:center;display:grid;gap:2px;min-width:0}
 .wk-title h1{font-size:2rem}
+.mine .nav-btn{display:none}
+.mine .top-row{display:block}
+.mine .wk-title{text-align:left}
+.mine .top-meta{justify-content:flex-start}
+.wk-next{width:100%;min-height:52px;margin-top:16px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--pine);font-weight:600;font-size:1.15rem;cursor:pointer}
+.wk-next[hidden]{display:none}
 .wk-dates{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
 .top-meta{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;align-items:center;font-size:.8rem;color:var(--muted)}
 .days{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
@@ -449,8 +455,8 @@ button.set-r{cursor:pointer}
 .wheels.one{grid-template-columns:minmax(0,1fr)}
 
 /* Barre d'onglets */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-.tab{height:var(--nav-h);display:grid;justify-items:center;align-content:center;gap:3px;background:none;border:0;color:var(--muted);font-weight:600;font-size:.72rem;letter-spacing:.04em;cursor:pointer}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:auto;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tab{height:var(--nav-h);display:grid;justify-items:center;align-content:center;gap:3px;background:none;border:0;color:var(--muted);font-weight:600;font-size:.72rem;white-space:nowrap;cursor:pointer}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-selected="true"]{color:var(--pine)}
 .tab.bad{color:var(--race)}
@@ -460,7 +466,8 @@ button.set-r{cursor:pointer}
 <div lang="fr">
 
 <div class="run-bar" id="run-bar" hidden><span id="rb-t"></span><button type="button" class="link-btn" id="rb-go">Plan en cours</button><button type="button" class="p-ghost" id="rb-re">Reprendre ce plan</button></div>
-<section id="v-week" class="view" aria-label="Semaine">
+<section id="v-week" class="view mine" aria-label="Semaine">
+  <button type="button" class="p-back" id="wk-back" hidden></button>
   <header class="top">
     <div class="top-row">
       <button type="button" class="nav-btn" id="prev" aria-label="Semaine précédente">‹</button>
@@ -476,6 +483,7 @@ button.set-r{cursor:pointer}
   </div>
   <p class="swap-bar" id="wk-swap" aria-live="polite" hidden><span>Jours modifiés.</span><button type="button" class="link-btn" id="swap-undo">Rétablir l'ordre</button></p>
   <ol class="days" id="days"></ol>
+  <button type="button" class="wk-next" id="wk-next">Semaine suivante ›</button>
 </section>
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
@@ -629,7 +637,7 @@ button.set-r{cursor:pointer}
 </dialog>
 
 <nav class="tabs" role="tablist" aria-label="Navigation">
-  <button type="button" class="tab" role="tab" data-v="week" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semaine</button>
+  <button type="button" class="tab" role="tab" data-v="week" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Ma semaine</button>
   <button type="button" class="tab" role="tab" data-v="plan" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Suivi</button>
   <button type="button" class="tab" role="tab" data-v="renfo" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10M2 12h2M20 12h2"/></svg>Renfo</button>
   <button type="button" class="tab" role="tab" data-v="weight" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 14.5 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 5.500-8 11-8 11z"/></svg>Forme</button>
@@ -1089,12 +1097,14 @@ function renderPlan(){
 
 // Vue affichée. Chaque changement d'onglet ou ouverture de semaine ajoute une étape à l'historique :
 // le bouton retour (téléphone ou navigateur) revient à l'étape précédente, à la même hauteur de page.
-let view="week",vp=null,vs=null; // vp : plan ouvert dans le menu Plans ; vs : série ouverte dans le menu Renfo
+// « week » : Ma semaine, toujours la semaine en cours. « one » : une semaine ouverte depuis Suivi ou Ma semaine (from), avec les flèches.
+let view="week",from="plan",vp=null,vs=null; // vp : plan ouvert dans le menu Plans ; vs : série ouverte dans le menu Renfo
 const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
-  document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+v});
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","garmin"].includes(v)?"set":v)));
+  document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+(v==="one"?"week":v)});
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","garmin"].includes(v)?"set":v==="one"?from:v)));
+  renderMode();
   if(v==="weight"){renderWeight();foLoad()}
   if(v==="plans")renderPlans();
   if(v==="renfo")renderRenfo();
@@ -1102,31 +1112,38 @@ function display(v){
   if(v==="garmin")renderGa();
   renderBar();
 }
+function renderMode(){
+  const one=view==="one";$("v-week").classList.toggle("mine",!one);
+  $("wk-back").hidden=!one;$("wk-back").textContent="‹ "+(from==="week"?"Ma semaine":"Suivi");
+  $("wk-next").hidden=one||home>=W.length-1;
+}
 // Ajoute une étape.
 function step(st){
   nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,r:vr,n:(history.state?.n||0)+1});
 }
 function show(v){
-  if(v===view){if(v==="week")goWeek(home);if(v==="plans"&&vp)openPlan(null);if(v==="renfo"&&vs)openSerie(null);window.scrollTo(0,0);return} // onglet Semaine touché deux fois : semaine en cours
-  vp=vs=null;step({v,w:vw});
+  if(v===view){if(v==="plans"&&vp)openPlan(null);if(v==="renfo"&&vs)openSerie(null);window.scrollTo(0,0);return}
+  vp=vs=null;if(v==="week"&&vw!==home){step({v,w:home});vw=home;moving=null;renderWeek()}else step({v,w:vw});
   display(v);window.scrollTo(0,0);
 }
 function goWeek(i){
   i=Math.min(Math.max(i,0),W.length-1);
-  if(view==="week"&&i===vw)return;
-  step({v:"week",w:i});vw=i;renderWeek();display("week");window.scrollTo(0,0);
+  if(view==="one"&&i===vw)return;
+  if(view!=="one")from=view==="week"?"week":"plan";
+  step({v:"one",w:i,o:from});vw=i;renderWeek();display("one");window.scrollTo(0,0);
 }
 // Semaine précédente / suivante : même étape, le retour ramène donc à la vue d'où l'on venait.
 function turnWeek(d){
-  const i=vw+d;if(i<0||i>=W.length)return;
-  vw=i;nav("replaceState",{v:"week",w:vw,r:vr,n:history.state?.n||0});renderWeek();
+  const i=vw+d;if(view!=="one"||i<0||i>=W.length)return;
+  vw=i;nav("replaceState",{v:"one",w:vw,o:from,r:vr,n:history.state?.n||0});renderWeek();
 }
 addEventListener("popstate",e=>{
   const st=e.state;if(!st?.v)return;
   vp=st.p||null;vs=st.s&&(series[st.s]||drafts[st.s])?st.s:null;
-  if(st.r!==vr&&known(st.r)){use(st.r);vw=st.w;moving=null;redraw()}
-  else if(st.w!==vw){vw=Math.min(st.w,W.length-1);renderWeek()}
-  display($("v-"+st.v)?st.v:"plan");window.scrollTo(0,st.y||0);
+  if(st.r!==vr&&known(st.r)){use(st.r);vw=st.v==="week"?home:st.w;moving=null;redraw()}
+  const w=st.v==="week"?home:Math.min(st.w,W.length-1);if(w!==vw){vw=w;renderWeek()}
+  if(st.o)from=st.o;
+  display(st.v==="one"||$("v-"+st.v)?st.v:"plan");window.scrollTo(0,st.y||0);
 });
 try{history.scrollRestoration="manual"}catch(e){}
 nav("replaceState",{v:"week",w:vw,r:vr,n:0});
@@ -1152,7 +1169,7 @@ const runsOf=p=>runIds().filter(id=>runOf(id).plan===p&&(id===activeId()||id==="
 const status=id=>{const r=runOf(id);return isOver(r)?"Terminé":id===activeId()?"En cours":"Archivé"};
 function renderBar(){
   const b=$("run-bar");if(RO||!b)return;
-  b.hidden=!LOCK||!(view==="week"||view==="plan");if(b.hidden)return;
+  b.hidden=!LOCK||!["week","one","plan"].includes(view);if(b.hidden)return;
   $("rb-t").textContent=PL.name+" · "+(PREVIEW?"aperçu":status(vr).toLowerCase());
   $("rb-re").hidden=PREVIEW||isOver(runOf(vr));
 }
@@ -1482,6 +1499,8 @@ if(!RO){
 // Événements : semaine
 $("prev").onclick=()=>turnWeek(-1);
 $("next").onclick=()=>turnWeek(1);
+$("wk-next").onclick=()=>goWeek(home+1);
+$("wk-back").onclick=()=>{if(history.state?.n)history.back();else show(from)};
 const days=$("days");
 const srcOf=li=>li.dataset.src;
 function swapDays(a,b){
@@ -2011,7 +2030,7 @@ document.addEventListener("visibilitychange",()=>{
   reread();sync.run();gaLoad();foLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();sendEau();sendTele();sync.run();gaLoad();foLoad();
+renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();gaLoad();foLoad();
 </script>
 
 <script>

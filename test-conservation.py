@@ -341,6 +341,20 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("use('plan:trail-74');renderPlan();drawChart();renderDone()");ok("suivi : aperçu d'un plan sans repère",n("document.querySelectorAll('.pw.now,.race-row.now,#chart .c-now').length")===0);localStorage.clear();
   }
 
+  // Ma semaine : la semaine en cours seulement. Les autres s'ouvrent depuis Suivi.
+  {
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");const at=()=>n("view+vw+[...document.querySelectorAll('.tab')].find(t=>t.getAttribute('aria-selected')==='true').dataset.v"),bk=async()=>{n("$('wk-back').click()");await wait(120)},H=n("home");
+  ok("ma semaine : sans flèches, avec Semaine suivante",at()==="week"+H+"week"&&n("getComputedStyle($('prev')).display")==="none"&&!n("$('wk-next').hidden")&&n("$('wk-back').hidden"),at());
+  n("turnWeek(1)");ok("ma semaine : glisser ne change pas de semaine",at()==="week"+H+"week",at());
+  n("$('wk-next').click()");ok("ma semaine : ouvre la semaine suivante",at()==="one"+(H+1)+"week"&&n("$('wk-back').textContent")==="‹ Ma semaine"&&n("$('wk-next').hidden"),at());
+  await bk();ok("ma semaine : retour",at()==="week"+H+"week",at());
+  n("show('plan');$('plan-list').querySelector('[data-i=\"9\"]').click()");ok("suivi : une semaine s'ouvre, onglet Suivi gardé",at()==="one9plan"&&n("$('wk-back').textContent")==="‹ Suivi"&&n("getComputedStyle($('prev')).display")!=="none",at());
+  n("$('next').click();$('next').click();$('prev').click()");ok("suivi : flèches avant et arrière",at()==="one10plan"&&n("$('wk-name').textContent")==="Semaine 11",at());
+  n("tt[vw]=['tue'];commit();renderWeek()");await bk();ok("suivi : retour à la liste en une fois, saisie gardée",at().startsWith("plan")&&n("tt[10].join()")==="tue",at());
+  n("goWeek(12);show('week')");ok("ma semaine : l'onglet ramène à la semaine en cours",at()==="week"+H+"week"&&n("$('wk-name').textContent")==="Semaine "+(H+1),at());
+  n("history.back()");await wait(120);ok("retour : semaine d'où l'on vient",at()==="one12plan"&&n("$('wk-name').textContent")==="Semaine 13",at());localStorage.clear();
+  }
+
   // Forme sans aucun poids : la courbe est déjà là, l'historique suit le bouton
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('weight')");const g=q=>n("$('fo-in').querySelectorAll('[data-k=kg] "+q+"').length");

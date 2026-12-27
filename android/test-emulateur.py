@@ -96,7 +96,7 @@ try:
     # Bouton retour
     devant();js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"),sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",ok=False))
     back();check("retour : vue précédente",js("view")=="week",js("view"))
-    js("goWeek(5);turnWeek(1);show('plan')");time.sleep(.5);back();check("retour : semaine d'où l'on vient",js("view+vw")=="week6",js("view+vw"))
+    js("goWeek(5);turnWeek(1);show('plan')");time.sleep(.5);back();check("retour : semaine d'où l'on vient",js("view+vw")=="one6",js("view+vw"))
     back();back();time.sleep(1);check("retour : quitte l'app à la fin",PKG not in sh("dumpsys activity activities | grep -m1 ResumedActivity",ok=False))
     # Renfo : voix, écran allumé, série enregistrée
     # Verrou réel posé par Android quand une fenêtre visible demande à garder l'écran allumé
