@@ -70,7 +70,10 @@ try:
     ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
     has=lambda:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG),sh("dumpsys notification --noredact")))
     sh(ring);time.sleep(2);check("rappel : muet si déjà pesé",not has())
-    js(f"delete weights['{today}'];commit()");sh(ring);time.sleep(2);check("rappel : affiché sinon",has())
+    js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);check("rappel : affiché sinon",has(),"\n".join([out,
+        "page : "+str(js("JSON.stringify([weights,stamps,Date.now(),localStorage['prepa74-poids-v1'],JSON.parse(NAT.lire())['prepa74-poids-v1'],NAT.rappel()])")),
+        "date : "+sh("date"),sh(f"dumpsys package {PKG} | grep -E 'POST_NOTIF|stopped='",ok=False),
+        *[l[:260] for l in sh("logcat -d -b main,system,events",ok=False).splitlines() if re.search(r"notification_(enqueue|cancel)|NotificationService|BroadcastQueue|prepatrail",l)][-45:]]))
     sh("cmd statusbar expand-notifications");time.sleep(2);shot("5-notification");sh("cmd statusbar collapse");time.sleep(1)
     js(f"weights['{today}']=72.4;commit()");time.sleep(1);check("rappel : disparaît après la pesée",not has())
     js("NAT.reglerRappel(false,'06:45')");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.rappel()")=="0|06:45")
