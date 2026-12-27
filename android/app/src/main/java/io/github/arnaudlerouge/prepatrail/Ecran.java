@@ -122,6 +122,12 @@ public class Ecran extends Activity {
         @JavascriptInterface
         public String dite() { return voix == null ? "" : voix.dite; }
 
+        /** Vrai si l'app demande à garder l'écran allumé (pour les essais). */
+        @JavascriptInterface
+        public boolean ecranRetenu() {
+            return (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
+        }
+
         /** Écran allumé pendant une série. */
         @JavascriptInterface
         public void ecranAllume(boolean oui) {
