@@ -38,6 +38,14 @@ def start():
         except Exception as e:err=e
         time.sleep(1)
     shot("echec-demarrage");raise RuntimeError(f"démarrage : {err}")
+def devant():
+    """Le téléphone simulé laisse parfois la main à l'écran d'accueil alors que l'app est affichée : les touches ne lui arrivent plus."""
+    for k in range(6):
+        f=sh("dumpsys window | grep mCurrentFocus",ok=False)
+        if PKG in f:return
+        print("note  app sans la main :",f,flush=True)
+        if k:sh("input keyevent 3");time.sleep(2)
+        sh(f"am start -W -n {PKG}/.Ecran");time.sleep(3)
 def back():
     sh("input keyevent 4");time.sleep(1)
 adb("wait-for-device");adb("root",ok=False);time.sleep(3);adb("wait-for-device")
@@ -63,12 +71,12 @@ try:
     check("affichage arrêté : app toujours ouverte",n!="" and sh(f"pidof {PKG}",ok=False)==pid,[n,pid]);start()
     check("affichage arrêté : saisies gardées",js(f"weights['{today}']===72.4&&done[0].wed[0]===60"));js("show('weight')")
     # Bouton retour
-    js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"),sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",ok=False))
+    devant();js("openWeight(TD)");time.sleep(1);back();check("retour : ferme la saisie",js("!$('wsheet').open&&view==='weight'"),sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'",ok=False))
     back();check("retour : vue précédente",js("view")=="week",js("view"))
     js("goWeek(5);turnWeek(1);show('plan')");time.sleep(.5);back();check("retour : semaine d'où l'on vient",js("view+vw")=="week6",js("view+vw"))
     back();back();time.sleep(1);check("retour : quitte l'app à la fin",PKG not in sh("dumpsys activity activities | grep -m1 ResumedActivity",ok=False))
     # Renfo : voix, écran allumé, série enregistrée
-    start();js("series.s1={name:'Essai',tours:2,ex:[['Planche',10,5],['Chaise',10,0]]};commit();show('renfo');openPlayer(series.s1)");time.sleep(1)
+    start();devant();js("series.s1={name:'Essai',tours:2,ex:[['Planche',10,5],['Chaise',10,0]]};commit();show('renfo');openPlayer(series.s1)");time.sleep(1)
     allume=lambda:bool(re.search(r"KEEP_SCREEN_ON",sh("dumpsys window windows | grep -A25 "+PKG+"/",ok=False)))
     check("renfo : écran gardé allumé",allume());shot("8-prepare")
     tts=sh("cmd package query-services --brief -a android.intent.action.TTS_SERVICE",ok=False)
