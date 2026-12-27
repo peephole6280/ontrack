@@ -241,6 +241,20 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("show('set')");n("$('set-sync').click()");ok("Connexion ouverte depuis Réglages",n("view")==="sync"&&n("$('tab-set').getAttribute('aria-selected')")==="true");
   }
 
+  // Suivi : graphiques par semaine, mêmes chiffres que la liste
+  {
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");n("show('plan')");
+  ok("suivi : ordre des accordéons, tous fermés",n("[...document.querySelectorAll('#v-plan .fold')].map(f=>f.id+f.open).join()")==="f-donefalse,f-weeksfalse,f-goalsfalse,f-chartfalse");
+  ok("suivi : pas de graphique sans séance",n("$('wk-chart').hidden")===true);
+  n("[0,1,9].forEach(i=>{const s=layout(i).find(x=>x&&!slotInfo(W[i],x).rest&&!isBike(i,x));done[i]={[s]:[70+i,10.4+i]}});commit();redraw();$('f-weeks').open=true");await wait(80);
+  const f=q=>n("[...$('wk-chart').querySelectorAll('figure:nth-child("+q+") .v')].map(x=>x.textContent).join()");
+  ok("suivi : minutes et km écrits sur les barres",f(1)==="70,71,79"&&f(2)==="10,11,19",[f(1),f(2)]);
+  ok("suivi : 27 semaines par graphique",n("$('wk-chart').querySelectorAll('figure:first-child .b,figure:first-child .z').length")===27);
+  ok("suivi : ouvert sur la dernière semaine courue",n("(()=>{const b=$('wk-chart').getBoundingClientRect(),r=$('wk-chart').querySelector('.b.on').getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})()"),n("$('wk-chart').scrollLeft"));
+  const sl=n("$('wk-chart').scrollLeft");n("redraw()");ok("suivi : position gardée après une saisie",n("$('wk-chart').scrollLeft")===sl);
+  ok("suivi : bilan complet",n("$('done-sec').querySelectorAll('.done-box').length")===4);
+  }
+
   // Garmin : faux pont Android, activités fictives le jour des séances
   {
   const rep=(etat,corps,code=200)=>{window.GR=J({etat,code,corps:typeof corps==="string"?corps:J(corps)})};window.GC=true;window.GK_="";window.GN=0;
@@ -276,7 +290,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("$('ga-stop').click()");ok("garmin : déconnexion, associations gardées",GC===false&&ls("prepa74-faites-v1")===dd&&n("$('ga-form').hidden")===false);
   ok("garmin : activités absentes des saisies envoyées",!n("JSON.stringify(state())").includes("startTime")&&!n("JSON.stringify(state())").includes("running"));
   const st_=dd;n=await app("new.html");n("sync.run=()=>{}");ok("garmin : lien gardé sans l'application",ls("prepa74-faites-v1")===st_&&n("(vw=1,renderWeek(),!!document.querySelector('.ga-l'))"));
-  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.5/.test(n("$('set-gtag').textContent")));
+  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.6/.test(n("$('set-gtag').textContent")));
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 

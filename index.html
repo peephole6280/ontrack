@@ -257,6 +257,19 @@ button.set-r{cursor:pointer}
 .fold summary::after{content:"";width:9px;height:9px;margin-right:4px;border:solid var(--pine);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
 .fold[open] summary::after{transform:translateY(3px) rotate(225deg)}
 .fold>:not(summary){margin:0 12px 12px}
+#done-sec{display:grid;gap:14px}
+.fold #done-sec>*{margin:0}
+.wc{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--line);padding-bottom:6px}
+.wc::-webkit-scrollbar{display:none}
+.wc figure{margin:0 0 10px;width:max-content}
+.wc figcaption{position:sticky;left:0;display:inline-flex;gap:8px;align-items:baseline;font-family:var(--f-display);font-weight:700;font-size:1.3rem}
+.wc figcaption span{font-family:var(--f-body);font-weight:400;font-size:1.05rem;color:var(--muted)}
+.wc svg{display:block}
+.wc text{font-size:14px;fill:var(--muted)}
+.wc text.v{font-size:15px;font-weight:700;fill:currentColor}
+.wc .b{fill:color-mix(in srgb,var(--pine) 50%,var(--surface))}
+.wc .b.on{fill:var(--pine)}
+.wc .z{fill:var(--line)}
 .fold .race-row,.fold .pw.C,.fold .pw.R{background:var(--bg)}
 .fold .phase:first-child{margin-top:0}
 .fold .chart-box{padding-inline:4px;border:0}
@@ -454,7 +467,13 @@ button.set-r{cursor:pointer}
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
   <div class="page-h"><span class="eyebrow" id="pl-sub"></span><h1 id="pl-name"></h1></div>
-  <div class="sec" id="done-sec" style="margin-top:0" role="group" aria-label="Avancement du plan"></div>
+  <details class="fold" id="f-done"><summary>Bilan</summary>
+    <div id="done-sec"></div>
+  </details>
+  <details class="fold" id="f-weeks"><summary>Semaines</summary>
+    <div class="wc" id="wk-chart" tabindex="0" role="group" aria-label="Temps et distance par semaine" hidden></div>
+    <div id="plan-list"></div>
+  </details>
   <details class="fold" id="f-goals"><summary>Objectifs</summary>
     <div class="races" id="goals">
     </div>
@@ -467,9 +486,6 @@ button.set-r{cursor:pointer}
       <span><i class="sw" style="background:var(--race)"></i>Course (durée estimée)</span>
     </div>
     <div class="chart-box"><svg id="chart" viewBox="0 0 750 280" role="img"></svg></div>
-  </details>
-  <details class="fold" id="f-weeks"><summary>Semaines</summary>
-    <div id="plan-list"></div>
   </details>
 </section>
 
@@ -500,7 +516,7 @@ button.set-r{cursor:pointer}
 
 <section id="v-set" class="view" aria-label="Réglages" hidden>
   <div class="page-h"><h1>Réglages</h1></div>
-  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/ontrack/releases/download/android-1.5/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.5</a></div>
+  <h2 class="set-h">Hydratation</h2><div class="w-box set"><div id="set-eau"></div><a id="set-apk" href="https://github.com/peephole6280/ontrack/releases/download/android-1.6/on-track.apk" target="_blank" rel="noopener" hidden>Installer l'application 1.6</a></div>
   <h2 class="set-h">Connexion</h2><div class="w-box set"><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button></div>
 </section>
 
@@ -985,7 +1001,7 @@ function renderHead(){
 function renderDone(){
   renderHead();
   if(RO)return;
-  $("done-sec").hidden=PREVIEW;
+  $("f-done").hidden=PREVIEW;
   const all=W.map((w,i)=>stats(i));
   $("done-sec").innerHTML=[["run","Course"],["bike","Vélo"],["renfo","Renfo"]].map(([k,name])=>{
     const t=all.reduce((a,x)=>{for(const f in a)a[f]+=x[k][f];return a},{done:0,missed:0,total:0,min:0,km:0}),next=t.total-t.done-t.missed,pc=t.done/t.total*100;
@@ -1017,7 +1033,27 @@ function coreBox(){
       <div class="done-bar" aria-hidden="true"><i class="ok" style="width:${pc}%"></i></div></div>`;
 }
 
+// Temps et distance courus chaque semaine : deux graphiques qui glissent ensemble, la valeur écrite sur chaque barre.
+function renderWc(){
+  const box=$("wk-chart"),d=W.map((w,i)=>stats(i).run),last=d.reduce((a,x,i)=>x.min||x.km?i:a,-1),x0=box.scrollLeft;
+  box.hidden=RO||PREVIEW||last<0;if(box.hidden){box.innerHTML="";return}
+  const bw=42,h=112,w=W.length*bw;
+  const plot=(name,unit,v)=>{
+    const max=Math.max(...v,1);
+    return `<figure><figcaption>${name}<span>${unit}</span></figcaption><svg width="${w}" height="${h+24}" viewBox="0 0 ${w} ${h+24}" role="img" aria-label="${name} par semaine, en ${unit} : ${v.slice(0,last+1).map((q,i)=>`semaine ${i+1}, ${q}`).join(" ; ")}">`
+      +v.map((q,i)=>{const x=i*bw+5,b=bw-10,m=x+b/2,t=h-Math.max((h-24)*q/max,4);
+        return (q?`<path class="b${i===last?" on":""}" d="M${x} ${h}V${t+4}q0-4 4-4h${b-8}q4 0 4 4V${h}z"/><text class="v" x="${m}" y="${t-6}" text-anchor="middle">${q}</text>`:`<rect class="z" x="${x}" y="${h-3}" width="${b}" height="3"/>`)
+          +`<text x="${m}" y="${h+18}" text-anchor="middle">S${i+1}</text>`}).join("")+"</svg></figure>";
+  };
+  box.dataset.x=Math.max(0,(last+2)*bw);
+  box.innerHTML=plot("Temps","minutes",d.map(x=>x.min))+plot("Distance","km",d.map(x=>Math.round(x.km)));
+  box.scrollLeft=x0;
+}
+// À l'ouverture : les dernières semaines courues
+$("f-weeks").addEventListener("toggle",()=>{const b=$("wk-chart");if($("f-weeks").open&&!b.hidden)b.scrollLeft=b.dataset.x-b.clientWidth});
+
 function renderPlan(){
+  renderWc();
   $("plan-list").innerHTML=PHASES.map(p=>{
     let rows="";
     for(let n=p.from;n<=p.to;n++){
@@ -1193,9 +1229,9 @@ function draft(){
   if(dirty())drafts[vs]=ed;else delete drafts[vs];
   try{localStorage.setItem(DRAFT,JSON.stringify(drafts))}catch(e){}
 }
-// Ancienne adresse du site, avant le changement de nom du dépôt : la page y utilise encore l'ancien nom
+// Ancienne adresse du site, avant le changement de nom du dépôt : la page gardée en cache y propose la nouvelle application
 const OLD=location.pathname.startsWith("/prepa-trail-74km/"),REPO="peephole6280/"+(OLD?"prepa-trail-74km":"ontrack");
-const APK=`https://github.com/${REPO}/releases/download/android-1.5/on-track.apk`;$("set-apk").href=APK;
+const APK=`https://github.com/${REPO}/releases/download/android-1.6/on-track.apk`;$("set-apk").href=APK;
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
 function renderRenfo(){
   if(RO)return;
@@ -1596,7 +1632,7 @@ function pickAct(on){
 }
 function renderGa(){
   const on=gaOn(),d=new Date(ga.at),bad=on&&!!ga.ko;
-  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.5":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
+  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.6":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
   $("ga-tag").textContent=!on?"Non connecté":gaBusy?"En cours":bad||gaErr?"Erreur":"Connecté";$("ga-tag").className="sy-tag "+(!on?"off":bad||gaErr?"error":"ok");
   $("ga-form").hidden=on&&!bad;$("ga-on").hidden=!on;$("ga-re").hidden=bad;$("ga-re").disabled=gaBusy;
   $("ga-when").hidden=!ga.at;$("ga-when").textContent=ga.at?`${ga.acts.length} activité${pl(ga.acts.length)} · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
@@ -1851,7 +1887,7 @@ function renderSet(){
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
     ${w.h.map((h,k)=>`<div class="set-r${off}"><label for="eau-${k}">Rappel ${k+1}</label><div><input type="time" id="eau-${k}" data-h="${k}" value="${h}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${h}">×</button></div></div>`).join("")}
     ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
-  $("set-apk").hidden=!!(NAT&&NAT.garmin);renderGa();
+  $("set-apk").hidden=!!(NAT&&NAT.garmin&&!OLD);renderGa();
 }
 function redraw(){sendEau();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
