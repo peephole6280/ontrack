@@ -160,11 +160,25 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("renfo : durée sans les arrêts",n("P.min")===5,n("P.act/1000"));
   // Validation dans le plan : semaine 3, avant puis après la course
   n("closePlayer();runs={};D={base:none()};use('base',true);cur=2;commit()");const rs=n("renfoSrc(2)");
-  const st0=n("JSON.stringify(stats(2).run)");n("renfoTarget=()=>({i:2,src:'"+rs+"'});addRenfo(13)");
+  const st0=n("JSON.stringify(stats(2).run)");n("var RT=renfoTarget;renfoTarget=()=>({i:2,src:'"+rs+"'});addRenfo(13)");
   ok("renfo : compté sans valider la course",n("stats(2).renfo.done")===1&&n("stats(2).renfo.min")===13&&n("JSON.stringify(stats(2).run)")===st0&&!n("isDone(2,'"+rs+"')")&&n("document.querySelector('.res').textContent")==="renfo 13'",n("JSON.stringify([stats(2),done])"));
   n("openSheet('"+rs+"')");await wait(60);n("$('sh-form').requestSubmit()");
   ok("renfo : gardé quand la séance est validée",n("done[2]['"+rs+"'][2]")===13&&n("stats(2).renfo.min")===13&&n("stats(2).renfo.done")===1,n("JSON.stringify(done)"));
   n("addRenfo(5)");ok("renfo : deuxième série ajoutée",n("stats(2).renfo.min")===18&&n("stats(2).renfo.done")===1);
+  // La vraie détection du jour, semaine 3 décalée pour que chaque jour soit tour à tour aujourd'hui
+  const jours=n("(()=>{const m=START;const r=[0,1,2,3,4,5,6].map(k=>{START=dnDate(TD-k-14);return RT().today});START=m;return [r.indexOf(true),r.filter(Boolean).length,layout(2).indexOf('"+rs+"')]})()");
+  ok("renfo : jour prévu reconnu, et lui seul",jours[0]===jours[2]&&jours[1]===1,jours);
+  // Fin de série : validation automatique le jour prévu seulement
+  const fin=(today,cut,act=840000)=>n(`renfoTarget=()=>({i:2,src:'${rs}',today:${today},label:'x'});openPlayer(series['${sid}']);P.act=${act};P.since=null;endPlayer(${cut})`),D2=()=>n("JSON.stringify(done[2]||null)");
+  n("done={};commit()");fin(true,false);
+  ok("renfo : validé tout seul le jour prévu",D2()==='{"renfo":14}'&&JSON.parse(ls("prepa74-faites-v1")||"{}")[2]?.renfo===14&&!!n("!!$('pl-undo')&&!$('pl-add')"),D2()+n("K.done"));
+  n("$('pl-undo').click()");ok("renfo : validation annulée",D2()==="null"&&!n("$('player').open"),D2());
+  n("done={2:{'"+rs+"':[60,9]}};commit()");const b4=D2();fin(true,false);ok("renfo : ajouté à la course déjà validée",n("done[2]['"+rs+"'].join()")==="60,9,14",D2());
+  n("$('pl-undo').click()");ok("renfo : annulation, course gardée",D2()===b4,D2());
+  fin(true,false);n("$('pl-end').click()");ok("renfo : Fermer ouvre la semaine",n("view")==="week"&&!n("$('player').open"));
+  const once=D2();fin(true,false);ok("renfo : jamais compté deux fois sans accord",D2()===once&&n("!!$('pl-add')"));n("closePlayer();done={};commit()");
+  for(const [l,a] of [["autre jour",[false,false]],["série arrêtée avant la fin",[true,true]],["série passée sans la faire",[true,false,5000]]]){fin(...a);ok("renfo : "+l+", bouton gardé",D2()==="null"&&n("!!$('pl-add')"));n("closePlayer()")}
+
   n("show('plans');$('p-sync').click()");ok("Connexion ouverte depuis Plans",n("view")==="sync"&&n("$('tab-plans').getAttribute('aria-selected')")==="true");
 
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail

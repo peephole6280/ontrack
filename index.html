@@ -1260,24 +1260,29 @@ function renfoTarget(){
   return peek(activeId(),()=>{
     if(cur<0||cur>=W.length)return null;
     const src=renfoSrc(cur),k=src?layout(cur).indexOf(src):-1;
-    return {i:cur,src:k<0?null:src,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+daySlot(cur,src).kind.replace(" · endurance","")};
+    return {i:cur,src:k<0?null:src,today:k>=0&&dn(monday(cur))+k===TD,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+daySlot(cur,src).kind.replace(" · endurance","")};
   });
 }
 function endPlayer(cut){
   P.over=true;clearInterval(P.timer);awake(false);
   P.min=Math.max(1,Math.round(P.act/60000));const t=renfoTarget();
+  // Prévu aujourd'hui et pas encore compté : validé tout seul
+  const auto=!cut&&t?.today&&P.act>=60000&&!renfoDone(t);if(auto)P.undo=addRenfo(P.min);
   if(!cut)say("Série terminée. Bravo !");
   $("player").className="player";$("pl-in").className="end";
   $("pl-in").innerHTML=`<div class="pl-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>${cut?"Série arrêtée":"Terminé"}</h1><p class="p-l">${esc(P.s.name)} · ${P.min} min</p>`
-    +(t?`<p class="pl-l">${t.label}</p><button type="button" class="go" id="pl-add">Valider mon renfo</button><button type="button" class="link-btn pl-no" id="pl-no">Ne pas l'ajouter au plan</button>`:`<button type="button" class="go" id="pl-no">Fermer</button>`);
+    +(auto?`<p class="pl-l">${t.label}<br><b>Renfo validé · ${P.min} min</b></p><button type="button" class="go" id="pl-end">Fermer</button><button type="button" class="link-btn pl-no" id="pl-undo">Annuler la validation</button>`
+    :t?`<p class="pl-l">${t.label}</p><button type="button" class="go" id="pl-add">Valider mon renfo</button><button type="button" class="link-btn pl-no" id="pl-no">Ne pas l'ajouter au plan</button>`:`<button type="button" class="go" id="pl-no">Fermer</button>`);
 }
 // Le renfo est compté tout de suite, même si la course de la séance n'est pas encore validée
+const renfoDone=t=>peek(activeId(),()=>!!(done[t.i]?.renfo||t.src&&done[t.i]?.[t.src]?.[2]));
 function addRenfo(min){
   const t=renfoTarget();if(!t)return;
   if(vr!==activeId())use(activeId());
-  const d=done[t.i]||(done[t.i]={}),v=t.src&&d[t.src];
+  const old=JSON.stringify(done[t.i]||null),d=done[t.i]||(done[t.i]={}),v=t.src&&d[t.src];
   if(v){const [m,k,f]=Array.isArray(v)?v:[0,0,0];d[t.src]=[m,k,(f||0)+min]}else d.renfo=(d.renfo||0)+min;
   commit();vw=t.i;redraw();
+  return ()=>{const o=JSON.parse(old);if(o)done[t.i]=o;else delete done[t.i];commit();redraw()};
 }
 if(!RO){
   $("player").addEventListener("cancel",e=>{e.preventDefault();stopPlayer()});
@@ -1289,6 +1294,8 @@ if(!RO){
     else if(id==="pl-f"||id==="pl-go")goStep(P.k+1);
     else if(id==="pl-p")prevStep();
     else if(id==="pl-no")closePlayer();
+    else if(id==="pl-end"){closePlayer();show("week")}
+    else if(id==="pl-undo"){P.undo();closePlayer()}
     else if(id==="pl-add"){const m=P.min;closePlayer();addRenfo(m);show("week")}
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pausePlayer();else if(P&&!P.over)awake(true)});
