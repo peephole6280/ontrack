@@ -309,6 +309,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const go=async()=>{n("sync.run=()=>{}");n("show('weight')");n("foLoad(true)");for(let i=0;i<200&&n("foBusy");i++)await wait(10)},txt=k=>n("$('fo-in').querySelector('[data-k="+k+"]')?.innerText.replace(/\\s+/g,' ')")||"";
   localStorage.clear();n=await app("gar.html");n("weights[dkey(TD)]=70.1;weights[dkey(TD-40)]=71.6;commit()");const pw=ls("prepa74-poids-v1");await go();
   ok("forme : trois mesures, dans l'ordre",n("[...$('fo-in').querySelectorAll('[data-k]')].map(x=>x.dataset.k+x.querySelectorAll('.w-line').length).join()")==="kg1,hr1,vo1",n("$('fo-in').innerHTML").slice(0,300));
+  n("delete weights[dkey(TD-40)];renderWeight()");ok("forme : une pesée récente n'est pas écrasée par l'historique de FC",n("(()=>{const s=$('fo-in').querySelector('[data-k=kg] .w-plot svg');return s.getAttribute('aria-label').includes(fmtY(dnDate(TD-6)))})()"));n("weights[dkey(TD-40)]=71.6;renderWeight()");
   ok("forme : FC au repos du jour",/50 ?bpm/.test(txt("hr"))&&n("fo.hr[dkey(TD-1)]")===51,txt("hr"));
   ok("forme : VO2 max de la course, pas du vélo",/51/.test(txt("vo"))&&n("Object.values(fo.vo).every(v=>v===51)"),n("JSON.stringify(fo.vo)"));
   ok("forme : un an lu, jamais le futur",n("fo.from.hr<=TD-365&&fo.from.vo<=TD-365&&Object.keys(fo.hr).every(d=>Date.parse(d)/DAY<=TD)&&Object.keys(fo.hr).length>=365"),n("JSON.stringify([fo.from,Object.keys(fo.hr).length])"));
@@ -325,6 +326,15 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("$('fo-in').querySelector('[data-go]').click()");ok("forme : ouvre la connexion Garmin",n("view")==="garmin");
   n("show('weight');$('w-add').click()");ok("forme : saisie du poids",n("$('wsheet').open"));n("$('ws-form').requestSubmit()");ok("forme : poids gardé",ls("prepa74-poids-v1")===pw);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
+  }
+
+  // Forme sans aucun poids : la courbe est déjà là, l'historique suit le bouton
+  {
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('weight')");const g=q=>n("$('fo-in').querySelectorAll('[data-k=kg] "+q+"').length");
+  ok("forme : historique juste sous la saisie",n("$('w-add').nextElementSibling.id")==="f-cal");
+  ok("forme : courbe présente sans poids, sans fausse valeur",g("svg .c-grid")>0&&g("svg .w-line,svg .w-end,svg .w-dot")===0&&g("svg .c-axis")===3&&/Pas de mesure/.test(n("$('fo-in').innerText")));
+  n("weights[dkey(TD)]=70.4;commit();renderWeight()");ok("forme : premier poids affiché",g("svg .w-end")===1&&/70,4/.test(n("$('fo-in').innerText")));
+  n("weights[dkey(TD-1)]=70.8;commit();renderWeight()");ok("forme : courbe dès le deuxième poids",/L/.test(n("$('fo-in').querySelector('[data-k=kg] .w-line').getAttribute('d')")));localStorage.clear();
   }
 
   // Réglages : deux accordéons, rappel du poids déplacé avec son réglage

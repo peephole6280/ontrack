@@ -499,14 +499,14 @@ button.set-r{cursor:pointer}
   <div class="page-h"><h1>Forme</h1></div>
   <div class="fo">
     <button type="button" id="w-add"></button>
-    <div class="w-rg" id="w-rg" role="group" aria-label="Période"><button type="button" data-r="30">1 mois</button><button type="button" data-r="91">3 mois</button><button type="button" data-r="0">Tout</button></div>
-    <div class="fo" id="fo-in"></div>
     <details class="fold" id="f-cal"><summary>Historique du poids</summary>
       <div class="w-cal">
         <div class="cal-h"><button type="button" class="nav-btn" id="cal-p" aria-label="Mois précédent">‹</button><div><h2 id="cal-t"></h2><span id="cal-m"></span></div><button type="button" class="nav-btn" id="cal-n" aria-label="Mois suivant">›</button></div>
         <div class="cal" id="cal"></div>
       </div>
     </details>
+    <div class="w-rg" id="w-rg" role="group" aria-label="Période"><button type="button" data-r="30">1 mois</button><button type="button" data-r="91">3 mois</button><button type="button" data-r="0">Tout</button></div>
+    <div class="fo" id="fo-in"></div>
   </div>
 </section>
 
@@ -1677,10 +1677,11 @@ function renderWeight(){
   const has=weights[dkey(TD)]!=null,b=$("w-add");
   b.className=has?"btn":"go";b.textContent=has?"Modifier mon poids du jour":"Saisir mon poids du jour";
   $("w-rg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===wRange));
-  const ls=Object.fromEntries(Object.keys(FO).map(k=>[k,k==="kg"||foOn()?FO[k].list():[]])),n1=Math.min(TD-6,...Object.values(ls).filter(l=>l.length).map(l=>l[0].n));
-  const n0=Math.min(TD-6,Math.max(n1,wRange?TD-wRange:-1e9));
-  $("fo-in").innerHTML=Object.keys(FO).filter(k=>k==="kg"?ls.kg.length:foOn()).map(k=>foCard(k,ls[k],n0)).join("")+(foOn()?"":foRow());
-  if(view==="weight")for(const k in FO)if(ls[k].length)drawCurve(k,ls[k],n0);
+  const ls=Object.fromEntries(Object.keys(FO).map(k=>[k,k==="kg"||foOn()?FO[k].list():[]]));
+  // Chaque courbe commence à sa première mesure, une semaine au moins : quelques pesées restent lisibles à côté d'un an de FC
+  const n0=k=>Math.min(TD-6,Math.max(ls[k][0]?.n??TD,wRange?TD-wRange:-1e9));
+  $("fo-in").innerHTML=Object.keys(FO).filter(k=>k==="kg"||foOn()).map(k=>foCard(k,ls[k],n0(k))).join("")+(foOn()?"":foRow());
+  if(view==="weight")for(const k in FO)if(k==="kg"||ls[k].length)drawCurve(k,ls[k],n0(k));
   renderCal();
 }
 const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="button" class="set-r" data-go="garmin">FC et VO2 max<span class="dim">Connecter Garmin ›</span></button></div>'
@@ -1689,7 +1690,7 @@ function foCard(k,l,n0){
   const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
   const sub=!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):[last.n<TD-1&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
-  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}</div>`;
+  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||k==="kg"?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}</div>`;
 }
 function renderCal(){
   const y=calM.getFullYear(),m=calM.getMonth(),n0=dn(calM),nb=new Date(y,m+1,0).getDate(),vals=[];
@@ -1717,12 +1718,12 @@ function drawCurve(k,l,n0){
   let p=l.filter(q=>q.n>=n0);
   // Escalier : la dernière valeur connue vaut jusqu'à la suivante, et jusqu'à aujourd'hui
   if(o.step){const b=l.filter(q=>q.n<n0).at(-1);if(b)p=[{...b,at:n0},...p]}
-  const shown=p.length?p:[l.at(-1)];
+  const shown=p.length?p:[l.at(-1)||{v:0,avg:0}]; // sans mesure : cadre et dates, sans graduations
   let lo=Math.min(...shown.map(q=>Math.min(q.v,q.avg))),hi=Math.max(...shown.map(q=>Math.max(q.v,q.avg)));
   if(hi-lo<o.min){const c=(hi+lo)/2;lo=c-o.min/2;hi=c+o.min/2}
   const st=o.steps.find(x=>(hi-lo)/x<=4)||50;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
   const L=42,R=w-10,T=12,B=H-30,x=n=>L+(n-n0)/(TD-n0)*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
-  for(let v=lo;v<=hi+1e-6;v+=st){el("line",{x1:L,x2:R,y1:y(v),y2:y(v),class:"c-grid"});el("text",{x:L-8,y:y(v)+5,"text-anchor":"end",class:"c-axis"},v.toLocaleString("fr-FR",{minimumFractionDigits:st<1?1:0}))}
+  for(let v=lo;v<=hi+1e-6;v+=st){el("line",{x1:L,x2:R,y1:y(v),y2:y(v),class:"c-grid"});if(l.length)el("text",{x:L-8,y:y(v)+5,"text-anchor":"end",class:"c-axis"},v.toLocaleString("fr-FR",{minimumFractionDigits:st<1?1:0}))}
   [n0,Math.round((n0+TD)/2),TD].forEach((n,k)=>el("text",{x:x(n),y:H-6,"text-anchor":["start","middle","end"][k],class:"c-axis"},fmtY(dnDate(n))));
   if(!o.step)p.forEach(q=>el("circle",{cx:x(q.n),cy:y(q.v),r:p.length>60?2.5:4,class:"w-dot"}));
   // Pas de trait à travers un trou de plus d'une semaine
