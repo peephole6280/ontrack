@@ -466,13 +466,16 @@ button.set-r{cursor:pointer}
 .pc-r:first-child{border-top:0}
 .pc-r b{font-size:1.25rem;overflow-wrap:anywhere}
 .pc-r small{font-size:1.05rem;color:var(--muted);grid-column:1}
-.pc-r i{grid-column:2;grid-row:1/4;font-style:normal;font-weight:600;font-size:1.4rem;color:var(--muted)}
+.pc-r i{grid-column:2;grid-row:1/3;font-style:normal;font-weight:600;font-size:1.4rem;color:var(--muted)}
 .pc-m{margin:0;padding:8px 2px 12px;font-size:1.1rem;color:var(--muted)}
 .pc-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .pc-t th{font-size:1rem;font-weight:600;color:var(--muted);text-align:right;padding:0 0 8px;white-space:nowrap}
 .pc-t td{border-top:1px solid var(--line);height:58px;text-align:right;font-family:var(--f-display);font-weight:600;font-size:1.35rem;white-space:nowrap}
 .pc-t th:first-child,.pc-t td:first-child{text-align:left}
 .pc-t td:first-child{color:var(--muted);font-size:1.15rem;line-height:1.15}
+.pc-t tbody tr{cursor:pointer}
+.pc-t td button{border:0;background:none;padding:0;min-height:57px;font:inherit;line-height:inherit;color:var(--pine);text-align:left;cursor:pointer}
+.pc-t td:last-child{color:var(--muted);padding-left:6px}
 .pc-t small{font-size:.95rem;display:block}
 #v-parc .page-h h1{font-size:2rem;overflow-wrap:anywhere}
 #v-parc .page-h p{font-size:1.15rem;grid-column:1/-1}
@@ -2018,22 +2021,33 @@ async function pcLoad(again){
   }
   pcBusy=false;renderGa();pcDraw();
 }
-const pcTrips=()=>[...pcIds()].filter(g=>trips[g]?.c&&trips[g].s&&trips[g].m).map(g=>trips[g]);
-const pcMid=l=>[...l].sort((a,b)=>a-b)[l.length>>1]||0,pcPace=a=>a.s*1000/a.m,pcMs=t=>{t=Math.round(t);return Math.floor(t/60)+"’"+String(t%60).padStart(2,"0")};
+const pcTrips=()=>[...pcIds()].filter(g=>trips[g]?.c&&trips[g].s&&trips[g].m).map(g=>({...trips[g],g}));
+const pcPace=a=>a.s*1000/a.m,pcMs=t=>{t=Math.round(t);return Math.floor(t/60)+"’"+String(t%60).padStart(2,"0")};
 const pcTime=t=>{t=Math.round(t);return Math.floor(t/3600)+":"+String(Math.floor(t/60)%60).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
 // Les sorties d'un parcours, de la plus ancienne à la plus récente
 function pcOf(c){
-  const l=pcTrips().filter(a=>a.c===c).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)),m=pcMid(l.map(a=>a.m)),u=pcMid(l.map(a=>a.u)),km=fmtKm(Math.round(m/100)/10);
-  return {c,l,name:pnames[c]||"Parcours "+c,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
+  const l=pcTrips().filter(a=>a.c===c).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  return {c,l,name:pnames[c]||"Parcours "+c,nb:`${l.length} sortie${pl(l.length)}`};
 }
 function renderPcs(){
   $("f-parc").hidden=!foOn();if(!foOn())return;
   const l=[...new Set(pcTrips().map(a=>a.c))].map(pcOf).sort((a,b)=>b.l.at(-1).d.localeCompare(a.l.at(-1).d));
-  $("pc-in").innerHTML=l.map(p=>`<button type="button" class="pc-r" data-c="${p.c}"><b>${esc(p.name)}</b><small>${p.sub}</small><small>${p.nb}</small><i aria-hidden="true">›</i></button>`).join("")
+  $("pc-in").innerHTML=l.map(p=>`<button type="button" class="pc-r" data-c="${p.c}"><b>${esc(p.name)}</b><small>${p.nb}</small><i aria-hidden="true">›</i></button>`).join("")
     +(pcErr||pcBusy||!l.length?`<p class="pc-m">${pcErr||(pcBusy?"Lecture en cours":"Aucun parcours dans tes séances validées")}</p>`:"")
     +(!pcFile()&&[...pcIds()].some(g=>trips[g]?.s&&!trips[g].c)?`<a class="pc-up" href="${APK}" target="_blank" rel="noopener">Mettre à jour l'application</a>`:"");
 }
 const openParc=c=>{pcFrom=view==="week"?"Ma semaine":view==="one"?"Semaine "+(vw+1):"";step({v:"parc",w:vw,c,f:pcFrom});pcCur=c;display("parc");window.scrollTo(0,0)};
+// La séance associée à une activité, dans n'importe quelle réalisation, même terminée
+function pcSeat(g){
+  keep();for(const id of [vr,...Object.keys(D)])if(known(id)&&D[id])for(const i in D[id].done)for(const src in D[id].done[i])if(+D[id].done[i][src]?.[3]===g)return {id,i:+i,src};
+}
+// Ouvre la semaine de cette séance, dans son plan. Le retour ramène au parcours et au plan d'où l'on vient.
+function openOut(g){
+  const s=pcSeat(g);if(!s)return;
+  if(s.id!==vr){use(s.id);moving=null;open.clear()}
+  from="weight";step({v:"one",w:s.i,o:from});vw=s.i;redraw();display("one");window.scrollTo(0,0);
+  $("days").querySelector(`[data-src="${s.src}"]`)?.scrollIntoView({block:"center"});
+}
 function renderParc(){
   const p=pcOf(pcCur),l=p.l,hr=l.filter(a=>a.a),day=a=>dn(dateOf(a.d));
   $("pc-h").textContent=p.name;$("pc-ga").href="https://connect.garmin.com/modern/course/"+p.c;
@@ -2041,7 +2055,7 @@ function renderParc(){
   const diff=(l,f,u)=>{if(l.length<2)return "le "+fmtY(dateOf(l[0].d));const d=Math.round(f(l.at(-1)))-Math.round(f(l[0]));return (d>0?"+":d<0?"−":"")+Math.abs(d)+" "+u+" depuis le "+fmtY(dateOf(l[0].d))};
   $("pc-c").innerHTML=(l.length?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(pcPace(l.at(-1))),"/km",diff(l,pcPace,"s")):"")
     +(hr.length?card("h","race","FC moyenne",FO.hr.ic,hr.at(-1).a,"bpm",diff(hr,a=>a.a,"bpm")):"")
-    +(l.length?`<div class="w-box"><table class="pc-t"><thead><tr><th>Sortie</th><th>Allure</th><th>Temps</th><th>FC moy.</th><th>FC max</th></tr></thead><tbody>${[...l].reverse().map(a=>`<tr><td>${fmtY(dateOf(a.d)).replace(/ (\d{4})$/,"<small>$1</small>")}</td><td>${pcMs(pcPace(a))}</td><td>${pcTime(a.s)}</td><td>${a.a||"–"}</td><td>${a.x||"–"}</td></tr>`).join("")}</tbody></table></div>`:"");
+    +(l.length?`<div class="w-box"><table class="pc-t"><thead><tr><th>Sortie</th><th>Allure</th><th>Temps</th><th>FC moy.</th><th>FC max</th><th></th></tr></thead><tbody>${[...l].reverse().map(a=>`<tr data-g="${a.g}"><td><button type="button" aria-label="Voir la séance du ${fmtY(dateOf(a.d))}">${fmtY(dateOf(a.d)).replace(/ (\d{4})$/,"<small>$1</small>")}</button></td><td>${pcMs(pcPace(a))}</td><td>${pcTime(a.s)}</td><td>${a.a||"–"}</td><td>${a.x||"–"}</td><td aria-hidden="true">›</td></tr>`).join("")}</tbody></table></div>`:"");
   const pts=(l,f)=>l.map(a=>({n:day(a),v:f(a)}));
   if(l.length)pcPlot("a",pts(l,pcPace),[5,10,20,30,60,120,300],pcMs,true);
   if(hr.length)pcPlot("h",pts(hr,a=>a.a),[1,2,5,10,20,50],String);
@@ -2057,6 +2071,7 @@ function pcPlot(k,p,steps,fmt,up){
 }
 if(!RO){
   $("days").addEventListener("click",e=>{const b=e.target.closest("[data-parc]");if(b)openParc(+b.dataset.parc)});
+  $("pc-c").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b)openOut(+b.dataset.g)});
   $("pc-in").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)openParc(+b.dataset.c)});
   $("pc-ren").onclick=()=>{$("ns-id").textContent="Parcours "+pcCur;$("ns-n").value=pnames[pcCur]||"";$("nsheet").showModal();$("ns-n").focus()};
   $("ns-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ns-n").value.trim();if(t)pnames[pcCur]=t;else delete pnames[pcCur];commit();$("nsheet").close();renderParc();renderWeek()});

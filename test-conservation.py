@@ -547,10 +547,10 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("parcours : copié côté Android, nom saisi envoyé sur GitHub, pas les sorties",/Midi au lac/.test(nat)&&/Boucle <du> lac/.test(nat)&&/"pnames":\{"71":"Boucle <du> lac"\}/.test(n("JSON.stringify(state())"))&&n("stamps['pnames/71']")>0&&n("merge({plan:PLAN,updatedAt:0,stamps:{},...none()},state()).pnames[71]")==="Boucle <du> lac"&&!/Midi au lac|12400|"x":170/.test(n("JSON.stringify([state(),stamps])")));
   // Séances déjà associées avant cette version, dont une dans une ancienne semaine
   n("done[3]={mon:[77,12.4,0,910],wed:[79,12.4,0,911],fri:[40,8.1,0,912]};done[4]={mon:[50,9,0,901],wed:[50,9,0,999],tue:1};commit()");vus=[];n("show('weight');$('f-parc').open=true");await fin();
-  ok("parcours : séances déjà associées ajoutées",/^Boucle <du> lac 12\.4 km · D\+ 180 m 3 sorties ›\|Parcours 72 8\.1 km · D\+ 180 m 1 sortie ›$/.test(rows()),rows());
+  ok("parcours : séances déjà associées ajoutées",/^Boucle <du> lac 3 sorties ›\|Parcours 72 1 sortie ›$/.test(rows()),rows());
   ok("parcours : activité sans parcours ou supprimée, pas dans la liste",n("pcTrips().length")===4&&n("trips[901].c+trips[999].c")===0);
   vus=[];n("show('week');show('weight')");await fin();ok("parcours : rien n'est relu ensuite",!vus.length,vus);
-  n("$('f-parc').open=true;$('pc-in').querySelector('[data-c=\"71\"]').click()");const tb=()=>n("[...document.querySelectorAll('.pc-t tbody tr')].map(r=>[...r.cells].slice(1).map(c=>c.innerText).join(' ')).join('|')"),tx=()=>n("$('pc-c').innerText.replace(/\\s+/g,' ')");
+  n("$('f-parc').open=true;$('pc-in').querySelector('[data-c=\"71\"]').click()");const tb=()=>n("[...document.querySelectorAll('.pc-t tbody tr')].map(r=>[...r.cells].slice(1,5).map(c=>c.innerText).join(' ')).join('|')"),tx=()=>n("$('pc-c').innerText.replace(/\\s+/g,' ')");
   ok("parcours : allure, temps, FC moyenne et FC max, la plus récente d'abord",tb()==="5’55 1:13:24 145 170|6’11 1:16:40 150 172|6’24 1:19:24 153 174",tb());
   ok("parcours : évolution de l'allure et de la FC",/5’55 ?\/km −29 s depuis/.test(tx())&&/145 ?bpm −8 bpm depuis/.test(tx())&&n("$('pc-c').querySelectorAll('.w-plot .w-end').length")===6,tx());
   n("goBack()");await wait(120);ok("parcours : retour dans Forme, accordéon resté ouvert",n("view==='weight'&&$('f-parc').open"));
@@ -562,16 +562,25 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("done[home][S_]=[50,9,0,901];trips[901].c=73;renderWeek()");ok("parcours : lien avec le numéro sans nom",lk()==="Activité|Parcours 73 Parcours : Parcours 73",lk());n("done[home][S_]=[73,12.4,0,900];trips[901].c=0;renderWeek()");
   // Erreurs : rien de perdu, nouvel essai ensuite
   n("show('weight')");A(920,5,72,2300,8100,141,165);n("done[5]={mon:[38,8.1,0,920]};commit()");for(const [m,re] of [["reseau",/injoignable/],["http",/Trop de demandes/],["cle",/refusée/]]){MODE=m;n("pcLoad()");await fin();ok("parcours : "+m+", signalé, sorties gardées",re.test(n("$('pc-in').textContent"))&&ls(kt)===T0&&/3 sorties/.test(rows()))}
-  MODE="ok";n("ga.ko=false;pcLoad()");await fin();ok("parcours : lu au nouvel essai",/Parcours 72 8\.1 km · D\+ 180 m 2 sorties/.test(rows())&&!n("pcErr"),rows());
+  MODE="ok";n("ga.ko=false;pcLoad()");await fin();ok("parcours : lu au nouvel essai",/Parcours 72 2 sorties/.test(rows())&&!n("pcErr"),rows());
   // Parcours ajouté après coup chez Garmin, noms refusés, application 1.7
-  A(901,1,0,3000,9000,140,160,"Sortie d'essai",73);n("trips[901].d=day_".replace("day_","dkey(TD-1)"));n("pcLoad(true)");await fin();ok("parcours : ajouté depuis chez Garmin, numéro affiché sans nom",/Parcours 73 9 km/.test(rows())&&!n("pcErr"),rows());
+  A(901,1,0,3000,9000,140,160,"Sortie d'essai",73);n("trips[901].d=day_".replace("day_","dkey(TD-1)"));n("pcLoad(true)");await fin();ok("parcours : ajouté depuis chez Garmin, numéro affiché sans nom",/Parcours 73 1 sortie/.test(rows())&&!n("pcErr"),rows());
   // Application 1.8 : pas de fichier, puis 1.9 : seul le fichier est lu
   NEUF=false;A(930,3,74,3600,10000,140,160);n("done[6]={mon:[60,10,0,930]};commit()");vus=[];n("pcLoad()");await fin();ok("parcours : application 1.8, mise à jour proposée",vus.join()==="/activity-service/activity/930"&&!/Parcours 74/.test(rows())&&!!n("$('pc-in').querySelector('.pc-up')"),vus);
   NEUF=true;FMODE="http";vus=[];n("pcLoad()");await fin();ok("parcours : fichier en erreur, signalé, à relire",/Erreur de Garmin \(500\)/.test(n("$('pc-in').textContent"))&&!n("trips[930].f"));
-  FMODE="ok";vus=[];n("pcLoad()");await fin();ok("parcours : après la mise à jour, seul le fichier est lu",vus.join()==="/download-service/files/activity/930"&&/Parcours 74 10 km/.test(rows())&&!n("$('pc-in').querySelector('.pc-up')"),[vus,rows()]);
+  FMODE="ok";vus=[];n("pcLoad()");await fin();ok("parcours : après la mise à jour, seul le fichier est lu",vus.join()==="/download-service/files/activity/930"&&/Parcours 74 1 sortie/.test(rows())&&!n("$('pc-in').querySelector('.pc-up')"),[vus,rows()]);
   A(902,4,0,3600,10000,140,160);A(903,4,0,3600,10000,140,160);n("done[6].wed=[60,10,0,902];done[6].fri=[60,10,0,903];commit();pcLoad()");await fin();vus=[];n("pcLoad()");await fin();ok("parcours : fichier absent ou illisible, pas relu sans cesse",!vus.length&&n("trips[902].f+trips[903].f+trips[902].c+trips[903].c")===2&&!n("pcErr"),vus);
   n("delete trips[930].z;trips[930].c=0");vus=[];n("pcLoad()");await fin();ok("parcours : fichier déjà lu par la version précédente, relu une fois",vus.join()==="/download-service/files/activity/930"&&n("trips[930].c")===74,vus);
   ren(74,"Essai");ren(74," ");ok("parcours : nom vidé, retour au numéro",n("$('pc-h').textContent")==="Parcours 74"&&ls(kn)==='{"71":"Boucle <du> lac"}',ls(kn));n("show('weight')");
+  // Toucher une sortie ouvre sa semaine, même dans un plan terminé
+  {const w0=async()=>wait(120),tap=g=>n("openParc(71);$('pc-c').querySelector('[data-g=\"'+"+g+"+'\"] button').click()"),st0=n("JSON.stringify(flat(state()))");
+  tap(910);ok("sortie : ouvre sa semaine, sa séance visible, onglet Forme",n("view+vw+vr+from")==="one3baseweight"&&n("(r=>r.top>=0&&r.bottom<=innerHeight)($('days').querySelector('[data-src=mon]').getBoundingClientRect())"),n("view+vw+vr+from"));
+  n("goBack()");await w0();ok("sortie : retour au parcours",n("view+pcCur")==="parc71",n("view+pcCur"));ok("sortie : regarder ne change aucune saisie",n("JSON.stringify(flat(state()))")===st0);
+  n("show('weight');startRun('trail-74','2028-01-03','sat')");const r2=n("vr"),f0=n("JSON.stringify(flat(state()))");
+  n("show('weight')");ok("sortie : plan terminé, parcours toujours listé",/3 sorties/.test(rows()),rows());
+  tap(910);ok("sortie : ouverte dans l'ancien plan, non modifiable",r2!=="base"&&n("view+vw+vr")==="one3base"&&n("LOCK")&&!n("$('run-bar').hidden")&&!n("document.querySelector('#days .check,#days .day-b')")&&n("!!$('days').querySelector('[data-src=mon] .go')"),n("view+vw+vr"));
+  n("goBack()");await w0();ok("sortie : retour au parcours et au plan en cours",n("view+pcCur+vr")==="parc71"+r2&&!n("LOCK")&&n("$('run-bar').hidden"),n("view+pcCur+vr"));
+  ok("sortie : aucun plan modifié",n("JSON.stringify(flat(state()))")===f0)}
   const T1=ls(kt),f1=ls("prepa74-faites-v1");n("show('garmin');$('ga-stop').click();show('weight')");ok("parcours : déconnexion, rien de perdu",n("$('f-parc').hidden")&&ls(kt)===T1&&ls("prepa74-faites-v1")===f1);
   window.GC=true;n=await app("gar.html");n("sync.run=()=>{}");ok("parcours : gardé à la réouverture",n("JSON.stringify(trips)")===T1&&n("pnames[71]")==="Boucle <du> lac");
   localStorage.setItem("prepa74-parcours",'{"l":[],"q":[]}');n=await app("gar.html");n("sync.run=()=>{}");ok("parcours : copie de la première version effacée",ls("prepa74-parcours")===null&&ls(kt)===T1);
