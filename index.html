@@ -2033,14 +2033,11 @@ function pcOf(c){
   const l=pcTrips().filter(a=>a.c===c).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)),m=pcMid(l.map(a=>a.m)),u=pcMid(l.map(a=>a.u)),km=fmtKm(Math.round(m/100)/10);
   return {c,l,name:pnames[c]||"Parcours "+c,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
 }
-// Provisoire : pourquoi aucun parcours n'est trouvé. À retirer une fois la lecture confirmée avec le vrai Garmin.
-const pcDiag=()=>{const g=[...pcIds()].sort((a,b)=>b-a)[0],t=trips[g];return `<p class="pc-m">Diagnostic : ${pcFile()?"appli 1.9":"appli à mettre à jour"} · ${g?"activité "+g:"aucune séance associée"}${!g?"":!t?" · pas encore lue":` · ${t.s||0} s, ${t.m||0} m · fichier ${t.z==null?"pas lu":t.z===-404?"introuvable":t.z+" caractères"} · parcours ${t.c||0}`}</p>`};
 function renderPcs(){
   $("f-parc").hidden=!foOn();if(!foOn())return;
   const l=[...new Set(pcTrips().map(a=>a.c))].map(pcOf).sort((a,b)=>b.l.at(-1).d.localeCompare(a.l.at(-1).d));
   $("pc-in").innerHTML=l.map(p=>`<button type="button" class="pc-r" data-c="${p.c}"><b>${esc(p.name)}</b><small>${p.sub}</small><small>${p.nb}</small><i aria-hidden="true">›</i></button>`).join("")
     +(pcErr||pcBusy||!l.length?`<p class="pc-m">${pcErr||(pcBusy?"Lecture en cours":"Aucun parcours dans tes séances validées")}</p>`:"")
-    +(l.length||pcBusy?"":pcDiag())
     +(!pcFile()&&[...pcIds()].some(g=>trips[g]?.s&&!trips[g].c)?`<a class="pc-up" href="${APK}" target="_blank" rel="noopener">Mettre à jour l'application</a>`:"");
 }
 const openParc=c=>{pcFrom=view==="week"?"Ma semaine":view==="one"?"Semaine "+(vw+1):"";step({v:"parc",w:vw,c,f:pcFrom});pcCur=c;display("parc");window.scrollTo(0,0)};
