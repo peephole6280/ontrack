@@ -577,7 +577,7 @@ button.ga-l{background:none;font-family:inherit;cursor:pointer;overflow-wrap:any
       <h2 class="set-h">Hydratation</h2><div id="set-eau"></div>
     </div></details>
     <details class="fold" id="f-conn"><summary>Connexion</summary><div><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button><button type="button" class="set-r" id="set-icu">Intervals.icu<span class="dim" id="set-itag"></span></button></div></details>
-    <a id="set-apk" href="#" target="_blank" rel="noopener" hidden>Installer l'application 1.8</a>
+    <a id="set-apk" href="#" target="_blank" rel="noopener" hidden>Installer l'application 1.9</a>
   </div>
 </section>
 
@@ -1413,7 +1413,7 @@ function draft(){
 }
 // Ancienne adresse du site, avant le changement de nom du dépôt : la page gardée en cache y propose la nouvelle application
 const OLD=location.pathname.startsWith("/prepa-trail-74km/"),REPO="peephole6280/"+(OLD?"prepa-trail-74km":"ontrack");
-const APK=`https://github.com/${REPO}/releases/download/android-1.8/on-track.apk`;$("set-apk").href=APK;
+const APK=`https://github.com/${REPO}/releases/download/android-1.9/on-track.apk`;$("set-apk").href=APK;
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
 function renderRenfo(){
   if(RO)return;
@@ -1817,7 +1817,7 @@ function pickAct(on){
 }
 function renderGa(){
   const on=gaOn(),d=new Date(ga.at),bad=on&&!!ga.ko;
-  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.8":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
+  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.9":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
   $("ga-tag").textContent=!on?"Non connecté":gaBusy?"En cours":bad||gaErr?"Erreur":"Connecté";$("ga-tag").className="sy-tag "+(!on?"off":bad||gaErr?"error":"ok");
   $("ga-form").hidden=on&&!bad;$("ga-on").hidden=!on;$("ga-re").hidden=bad;$("ga-re").disabled=gaBusy;
   $("ga-when").hidden=!ga.at;$("ga-when").textContent=ga.at?`${ga.acts.length} activité${pl(ga.acts.length)} · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
@@ -1862,7 +1862,7 @@ function renderWeight(){
   if(view==="weight")for(const k in FO)if(FO[k].mine||ls[k].length)drawCurve(k,ls[k],n0(k));
 }
 const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="button" class="set-r" data-go="garmin">FC et VO2 max<span class="dim">Connecter Garmin ›</span></button></div>'
-  :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.8 ›</span></a></div>`;
+  :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.9 ›</span></a></div>`;
 function foCard(k,l,n0){
   const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
