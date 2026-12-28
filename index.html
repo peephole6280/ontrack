@@ -765,6 +765,7 @@ function slotInfo(w,src){
   if(/^EF/.test(what)){const m=minsOf(what);return {kind:"EF",what:fmtH(m),ef:m}}
   if(src==="mon")return {kind:"Vélo · renfo",what};
   if(/décrassage/.test(what))return {kind:"Décrassage",what};
+  if(/×Côte/.test(what))return {kind:"Côtes",what};
   if(/dont/.test(what))return {kind:"Activation",what};
   return {kind:"Fractionné",what};
 }

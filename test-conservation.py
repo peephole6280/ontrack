@@ -513,7 +513,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   }
 
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");{const k=JSON.parse(n("JSON.stringify([...new Set(W.flatMap((w,i)=>layout(i).filter(Boolean).map((x,d)=>{vw=i;renderWeek();return [...document.querySelectorAll('#days .d-kind')].map(e=>e.textContent)}).flat()))])"));
-  ok("types de séances : EF, EF · renfo, Fractionné",["EF","EF · renfo","Fractionné"].every(x=>k.includes(x))&&!k.some(x=>/endurance|Qualité|\+/.test(x)),k)}localStorage.clear();
+  ok("types de séances : EF, EF · renfo, Fractionné, Côtes",["EF","EF · renfo","Fractionné","Côtes"].every(x=>k.includes(x))&&!k.some(x=>/endurance|Qualité|\+/.test(x)),k)}localStorage.clear();
   // Parcours : rempli par les séances validées associées à une activité Garmin. DET : détail des activités ; FIT : numéro dans le fichier de la montre ; NEUF : application 1.9
   {
   const day=k=>new Date(k*864e5).toISOString().slice(0,10),kt="prepa74-parcours-v1";let DET={},FIT={},NEUF=true,FMODE="ok",MODE="ok",vus=[],nat="",ACTS=[];window.GC=true;
@@ -595,7 +595,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
 
   // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
-  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/EF · ENDURANCE/gi,"EF").replace(/QUALITÉ · (CÔTES|VMA|FARTLEK|FRACTIONNÉ)/gi,"FRACTIONNÉ").replace(/(EF|VÉLO|FRACTIONNÉ|ACTIVATION) \+ RENFO(?! \d)/g,"$1 · RENFO").replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
+  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/FRACTIONNÉ(?=( · RENFO)?\s+\d+×Côte)/gi,"CÔTES").replace(/QUALITÉ · CÔTES/gi,"CÔTES").replace(/EF · ENDURANCE/gi,"EF").replace(/QUALITÉ · (CÔTES|VMA|FARTLEK|FRACTIONNÉ)/gi,"FRACTIONNÉ").replace(/(EF|VÉLO|FRACTIONNÉ|ACTIVATION) \+ RENFO(?! \d)/g,"$1 · RENFO").replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
 
