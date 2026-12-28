@@ -1957,7 +1957,7 @@ async function foLoad(force){
 }
 const foClear=()=>{foTour++;foBusy=false;foErr="";fo=foNew();foSave()};
 // Parcours : quand une séance validée est associée à une activité Garmin qui suit un parcours, la sortie rejoint ce parcours.
-// Seules les activités associées sont lues, une fois chacune. Sans nom de parcours, celui de la dernière activité est affiché.
+// Seules les activités associées sont lues, une fois chacune. Sans nom de parcours, son numéro est affiché.
 let pcBusy=false,pcErr="",pcCur=0,pcFrom="";
 try{localStorage.removeItem("prepa74-parcours")}catch(e){} // première version : copie de l'historique Garmin, sans saisie
 // Activités associées, toutes réalisations comprises
@@ -2004,7 +2004,7 @@ const pcTime=t=>{t=Math.round(t);return Math.floor(t/3600)+":"+String(Math.floor
 // Les sorties d'un parcours, de la plus ancienne à la plus récente
 function pcOf(c){
   const l=pcTrips().filter(a=>a.c===c).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)),m=pcMid(l.map(a=>a.m)),u=pcMid(l.map(a=>a.u)),km=fmtKm(Math.round(m/100)/10);
-  return {c,l,name:l.findLast(a=>a.p)?.p||l.at(-1)?.n||"Parcours de "+km,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
+  return {c,l,name:l.findLast(a=>a.p)?.p||"Parcours "+c,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
 }
 function renderPcs(){
   $("f-parc").hidden=!foOn();if(!foOn())return;

@@ -542,11 +542,12 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Association retirée puis remise : la sortie suit la séance
   const d0=n("JSON.stringify(done[3])");n("done[3].mon=[77,12.4];commit();show('weight')");ok("parcours : association retirée, sortie retirée",/2 sorties/.test(rows()));n("done[3]=JSON.parse('"+d0+"');commit();renderWeight()");ok("parcours : association remise, sortie retrouvée sans relecture",/3 sorties/.test(rows()));
   n("apply(merge(state(),{app:'prepa74',plan:PLAN,updatedAt:Date.now()+9e6,weights:{},stamps:{}}));store()");const T0=ls(kt);ok("parcours : gardé après une synchronisation",Object.keys(JSON.parse(T0)).length===6);
+  n("done[home][S_]=[50,9,0,901];trips[901].c=73;renderWeek()");ok("parcours : lien avec le numéro sans nom",lk()==="Garmin Connect ›|Parcours 73 ›",lk());n("done[home][S_]=[73,12.4,0,900];trips[901].c=0;renderWeek()");
   // Erreurs : rien de perdu, nouvel essai ensuite
   n("show('weight')");A(920,5,72,2300,8100,141,165);n("done[5]={mon:[38,8.1,0,920]};commit()");for(const [m,re] of [["reseau",/injoignable/],["http",/Trop de demandes/],["cle",/refusée/]]){MODE=m;n("pcLoad()");await fin();ok("parcours : "+m+", signalé, sorties gardées",re.test(n("$('pc-in').textContent"))&&ls(kt)===T0&&/3 sorties/.test(rows()))}
   MODE="ok";n("ga.ko=false;pcLoad()");await fin();ok("parcours : lu au nouvel essai, nom retrouvé",/Tour du village 8,1 km · D\+ 180 m 2 sorties/.test(rows())&&!n("pcErr"),rows());
   // Parcours ajouté après coup chez Garmin, noms refusés, application 1.7
-  A(901,1,73,3000,9000,140,160,"Sortie d'essai");n("trips[901].d=day_".replace("day_","dkey(TD-1)"));NOMS="refus";n("pcLoad(true)");await fin();ok("parcours : ajouté depuis chez Garmin, nom de l'activité si le parcours est refusé",/Sortie d'essai 9 km/.test(rows())&&!n("pcErr"),rows());
+  A(901,1,73,3000,9000,140,160,"Sortie d'essai");n("trips[901].d=day_".replace("day_","dkey(TD-1)"));NOMS="refus";n("pcLoad(true)");await fin();ok("parcours : ajouté depuis chez Garmin, numéro du parcours si son nom est refusé",/Parcours 73 9 km/.test(rows())&&!n("pcErr"),rows());
   vus=[];n("pcLoad()");await fin();ok("parcours : nom refusé, pas redemandé sans cesse",!vus.length,vus);
   NOMS="";n("pcLoad(true)");await fin();ok("parcours : application 1.7, aucun nom demandé",!vus.some(x=>x.startsWith("/course"))&&!n("pcErr"),vus);
   const T1=ls(kt),f1=ls("prepa74-faites-v1");n("show('garmin');$('ga-stop').click();show('weight')");ok("parcours : déconnexion, rien de perdu",n("$('f-parc').hidden")&&ls(kt)===T1&&ls("prepa74-faites-v1")===f1);
