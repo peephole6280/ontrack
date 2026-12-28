@@ -191,10 +191,10 @@ try:
     G["annule"]=True;js("gaLoad(true)");attendre("!gaBusy");check("garmin : nouveau jeton si l'ancien est annulé",G["jetons"]==n+1 and js("!gaErr&&ga.acts.length===2"),[G,js("gaErr")])
     prefs=sh(f"run-as {PKG} cat shared_prefs/donnees.xml");check("garmin : clé absente des saisies et de la page","cle-essai" not in prefs and not js("JSON.stringify({...localStorage}).includes('cle-essai')"))
     js("vw=0;done[0]=done[0]||{};done[0].wed=[62,9.4,0,19000000001];commit();show('week');renderWeek()");time.sleep(1);shot("14-lien-garmin")
-    check("garmin : lien sur la séance",js("document.querySelector('.ga-l').href")=="https://connect.garmin.com/modern/activity/19000000001")
+    check("garmin : lien sur la séance",js("document.querySelector('#days .go').href")=="https://connect.garmin.com/modern/activity/19000000001")
     js("pcLoad()");check("parcours : numéro lu dans le fichier de la montre",attendre("!pcBusy&&pcOf(71).name==='Parcours 71'&&pcOf(71).l.length===1",40),js("JSON.stringify([pcBusy,pcErr,trips])"));js("openParc(71)");time.sleep(1);shot("16-parcours");js("show('week');renderWeek()");time.sleep(1)
     # Vrai appui sur le lien : l'app laisse la place à l'application ou au navigateur
-    devant();x=js("(()=>{const l=document.querySelector('.ga-l');l.scrollIntoView({block:'center'});const r=l.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()")
+    devant();x=js("(()=>{const l=document.querySelector('#days .go');l.scrollIntoView({block:'center'});const r=l.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()")
     haut=int(re.search(r"statusBars.*?frame=\[0,0\]\[\d+,(\d+)\]",sh("dumpsys window | grep -i statusBars",ok=False)+" statusBars frame=[0,0][0,128]",re.S).group(1))
     sh("logcat -c",ok=False);sh(f"input tap {int(x[0])} {int(x[1])+haut}");time.sleep(4)
     lance=[l for l in sh("logcat -d -b system,events",ok=False).splitlines() if "connect.garmin.com" in l];check("garmin : le lien s'ouvre hors de l'app",bool(lance),[x,haut,sh("dumpsys window | grep mCurrentFocus",ok=False)])

@@ -267,7 +267,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const wh=()=>n("[colGet($('w-h')),colGet($('w-m')),colGet($('w-k')),colGet($('w-d'))].join()"),op=async s=>{n("vw=1;openSheet('"+s+"')");await wait(120)},sub=()=>n("$('sh-form').requestSubmit()");
   await op(a1);ok("garmin : activité du jour choisie, temps et distance remplis",n("gaPick")===101&&wh()==="1,2,9,4",[n("gaPick"),wh()]);
   sub();ok("garmin : numéro enregistré avec la séance",n("done[1]['"+a1+"'].join()")==="62,9.4,0,101",n("JSON.stringify(done)"));
-  ok("garmin : lien sur la séance",n("(renderWeek(),$('days').querySelector('.ga-l').href)")==="https://connect.garmin.com/modern/activity/101");
+  ok("garmin : lien sur la séance",n("(renderWeek(),$('days').querySelector('.go').href)")==="https://connect.garmin.com/modern/activity/101");
   ok("garmin : km de la semaine justes",n("kmOf(1)")===9.4);
   await op(bk);ok("garmin : vélo associé au vélo",n("gaPick")===104&&wh()==="1,0,25,0",[n("gaPick"),wh()]);n("$('sheet').close()");
   await op(a1);ok("garmin : association retrouvée",n("gaPick")===101);n("$('sh-ga').querySelector('[data-a]').click()");sub();ok("garmin : association retirée, saisie gardée",n("done[1]['"+a1+"'].join()")==="62,9.4",n("JSON.stringify(done)"));
@@ -289,7 +289,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("garmin : clé transmise à Android, jamais gardée dans la page",GK_==="secret"&&!J({...localStorage}).includes("secret")&&!n("JSON.stringify(state())").includes("secret")&&n("$('ga-k').value")==="");
   n("$('ga-stop').click()");ok("garmin : déconnexion, associations gardées",GC===false&&ls("prepa74-faites-v1")===dd&&n("$('ga-form').hidden")===false);
   ok("garmin : activités absentes des saisies envoyées",!n("JSON.stringify(state())").includes("startTime")&&!n("JSON.stringify(state())").includes("running"));
-  const st_=dd;n=await app("new.html");n("sync.run=()=>{}");ok("garmin : lien gardé sans l'application",ls("prepa74-faites-v1")===st_&&n("(vw=1,renderWeek(),!!document.querySelector('.ga-l'))"));
+  const st_=dd;n=await app("new.html");n("sync.run=()=>{}");ok("garmin : lien gardé sans l'application",ls("prepa74-faites-v1")===st_&&n("(vw=1,renderWeek(),!!document.querySelector('#days .go'))"));
   n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.9/.test(n("$('set-gtag').textContent")));
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
@@ -527,7 +527,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Fichier FIT : définitions petit et gros boutiste, champ de développeur, horodatage compressé, entraînement puis parcours
   function fit(c){const u4=(v,le)=>{const a=[v>>>24,v>>>16&255,v>>>8&255,v&255];return le?a.reverse():a},b=[0x60,0,0,20,0,1,253,4,134,1,0,2,0,0,...u4(9,true),7,7,0x80,...u4(9,true),7,7,0x41,0,1,0,72,2,3,4,140,0,1,0,1,...u4(1806388073),5];if(c)b.push(1,...u4(c),6);
     return btoa(String.fromCharCode(14,32,0,0,...u4(b.length,true),46,70,73,84,0,0,...b,0,0))}
-  const fin=async()=>{await wait(15);for(let i=0;i<300&&n("pcBusy");i++)await wait(10)},rows=()=>n("[...$('pc-in').querySelectorAll('.pc-r')].map(b=>b.innerText.replace(/\\s+/g,' ')).join('|')"),lk=()=>n("[...$('days').querySelectorAll('.ga-l')].map(x=>x.textContent).join('|')");
+  const fin=async()=>{await wait(15);for(let i=0;i<300&&n("pcBusy");i++)await wait(10)},rows=()=>n("[...$('pc-in').querySelectorAll('.pc-r')].map(b=>b.innerText.replace(/\\s+/g,' ')).join('|')"),lk=()=>n("[...$('days').querySelectorAll('.go')].map(x=>x.textContent+(x.dataset.parc?' '+x.dataset.parc+' '+x.getAttribute('aria-label'):'')).join('|')");
   A(900,0,71,4404.4,12400,145,170,"Midi au lac");A(901,1,null,3000,9000,140,160);A(910,30,71,4600,12400,150.4,172);A(911,80,71,4764,12400,153,174);A(912,60,72,2400,8100,null,null);
   n("show('weight')");await fin();ok("parcours : accordéon fermé, vide sans séance associée, aucune lecture",n("!$('f-parc').hidden&&!$('f-parc').open")&&/Aucun parcours dans tes séances/.test(n("$('pc-in').textContent"))&&!vus.length,vus);
   // Vraie validation : l'activité du jour est choisie puis enregistrée
@@ -536,11 +536,11 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("openSheet(S_)");ok("parcours : activité du jour choisie",n("gaPick")===900);n("$('sh-form').requestSubmit()");await fin();
   ok("parcours : validation, la sortie rejoint son parcours",J(JSON.parse(ls(kt)))===J({900:{c:71,n:"Midi au lac",d:day(T),h:"12:05",s:4404,m:12400,a:145,x:170,u:180,f:1,z:n("trips[900].z")}})&&n("trips[900].z")>50,ls(kt));
   ok("parcours : seule cette activité est lue, puis le fichier de la montre",vus.join()==="/activity-service/activity/900,/download-service/files/activity/900",vus);
-  ok("parcours : lien au numéro du parcours sous Garmin Connect",lk()==="Garmin Connect ›|Parcours 71 ›",lk());
+  ok("parcours : lien au numéro du parcours sous Garmin Connect",lk()==="Activité|Parcours 71 Parcours : Parcours 71"&&n("(([a,b])=>a.innerHTML===b.innerHTML)([...document.querySelectorAll('#days .go svg')])"),lk());
   const kn="prepa74-noms-parcours-v1",ren=(c,t)=>{n("openParc("+c+");$('pc-ren').click()");n("$('ns-n').value="+J(t)+";$('ns-form').requestSubmit()")};
   n("openParc(71);$('pc-ren').click()");ok("parcours : renommer, numéro rappelé et champ vide",n("$('nsheet').open+$('ns-id').textContent+$('ns-n').value")==="trueParcours 71");n("$('ns-n').value='x';$('ns-no').click()");ok("parcours : renommage annulé",!n("$('nsheet').open")&&n("$('pc-h').textContent")==="Parcours 71");
   ok("parcours : lien vers sa page chez Garmin",n("$('pc-ga').href")==="https://connect.garmin.com/modern/course/71");ren(71," Boucle <du> lac ");ok("parcours : nom saisi, lié au numéro",ls(kn)==='{"71":"Boucle <du> lac"}'&&n("$('pc-h').textContent")==="Boucle <du> lac"&&!n("$('nsheet').open"),ls(kn));
-  n("show('week')");ok("parcours : lien au nom saisi",lk()==="Garmin Connect ›|Boucle <du> lac ›",lk());
+  n("show('week')");ok("parcours : lien au nom saisi",lk()==="Activité|Parcours 71 Parcours : Boucle <du> lac",lk());
   ok("parcours : copié côté Android, nom saisi envoyé sur GitHub, pas les sorties",/Midi au lac/.test(nat)&&/Boucle <du> lac/.test(nat)&&/"pnames":\{"71":"Boucle <du> lac"\}/.test(n("JSON.stringify(state())"))&&n("stamps['pnames/71']")>0&&n("merge({plan:PLAN,updatedAt:0,stamps:{},...none()},state()).pnames[71]")==="Boucle <du> lac"&&!/Midi au lac|12400|"x":170/.test(n("JSON.stringify([state(),stamps])")));
   // Séances déjà associées avant cette version, dont une dans une ancienne semaine
   n("done[3]={mon:[77,12.4,0,910],wed:[79,12.4,0,911],fri:[40,8.1,0,912]};done[4]={mon:[50,9,0,901],wed:[50,9,0,999],tue:1};commit()");vus=[];n("show('weight');$('f-parc').open=true");await fin();
@@ -551,12 +551,12 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("parcours : allure, temps, FC moyenne et FC max, la plus récente d'abord",tb()==="5’55 1:13:24 145 170|6’11 1:16:40 150 172|6’24 1:19:24 153 174",tb());
   ok("parcours : évolution de l'allure et de la FC",/5’55 ?\/km −29 s depuis/.test(tx())&&/145 ?bpm −8 bpm depuis/.test(tx())&&n("$('pc-c').querySelectorAll('.w-plot .w-end').length")===6,tx());
   n("$('pc-back').click()");await wait(120);ok("parcours : retour dans Forme, accordéon resté ouvert",n("view==='weight'&&$('f-parc').open"));
-  n("openParc(72)");ok("parcours : une seule sortie sans FC, pas de courbe",tb()==="4’56 0:40:00 – –"&&n("$('pc-c').querySelectorAll('svg').length")===0,tb());
+  n("openParc(72)");ok("parcours : une seule sortie sans FC, allure seule, sans résumé sous le titre",tb()==="4’56 0:40:00 – –"&&n("$('pc-c').querySelectorAll('.w-plot .w-end').length")===1&&/le \d/.test(tx())&&!/depuis|FC moyenne|NaN/.test(n("$('pc-c').querySelector('.w-box').innerText"))&&!/D\+|sortie/.test(n("document.querySelector('.pc-top').innerText")),[tb(),tx()]);
   n("show('week');$('days').querySelector('[data-parc]').click()");ok("parcours : le lien ouvre le parcours",n("view+pcCur+$('pc-back').textContent")==="parc71‹ Ma semaine");n("$('pc-back').click()");await wait(120);ok("parcours : retour à la semaine",n("view")==="week");
   // Association retirée puis remise : la sortie suit la séance
   const d0=n("JSON.stringify(done[3])");n("done[3].mon=[77,12.4];commit();show('weight')");ok("parcours : association retirée, sortie retirée",/2 sorties/.test(rows()));n("done[3]=JSON.parse('"+d0+"');commit();renderWeight()");ok("parcours : association remise, sortie retrouvée sans relecture",/3 sorties/.test(rows()));
   n("apply(merge(state(),{app:'prepa74',plan:PLAN,updatedAt:Date.now()+9e6,weights:{},stamps:{}}));store()");const T0=ls(kt);ok("parcours : gardé après une synchronisation",Object.keys(JSON.parse(T0)).length===6);
-  n("done[home][S_]=[50,9,0,901];trips[901].c=73;renderWeek()");ok("parcours : lien avec le numéro sans nom",lk()==="Garmin Connect ›|Parcours 73 ›",lk());n("done[home][S_]=[73,12.4,0,900];trips[901].c=0;renderWeek()");
+  n("done[home][S_]=[50,9,0,901];trips[901].c=73;renderWeek()");ok("parcours : lien avec le numéro sans nom",lk()==="Activité|Parcours 73 Parcours : Parcours 73",lk());n("done[home][S_]=[73,12.4,0,900];trips[901].c=0;renderWeek()");
   // Erreurs : rien de perdu, nouvel essai ensuite
   n("show('weight')");A(920,5,72,2300,8100,141,165);n("done[5]={mon:[38,8.1,0,920]};commit()");for(const [m,re] of [["reseau",/injoignable/],["http",/Trop de demandes/],["cle",/refusée/]]){MODE=m;n("pcLoad()");await fin();ok("parcours : "+m+", signalé, sorties gardées",re.test(n("$('pc-in').textContent"))&&ls(kt)===T0&&/3 sorties/.test(rows()))}
   MODE="ok";n("ga.ko=false;pcLoad()");await fin();ok("parcours : lu au nouvel essai",/Parcours 72 8\.1 km · D\+ 180 m 2 sorties/.test(rows())&&!n("pcErr"),rows());
