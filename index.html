@@ -2051,10 +2051,9 @@ function openOut(g){
 function renderParc(){
   const p=pcOf(pcCur),l=p.l,hr=l.filter(a=>a.a),day=a=>dn(dateOf(a.d));
   $("pc-h").textContent=p.name;$("pc-ga").href="https://connect.garmin.com/modern/course/"+p.c;
-  const card=(k,c,name,ic,big,unit,sub)=>`<div class="w-box fo-c" data-p="${k}" style="--c:var(--${c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${name}</h2><p>${big}<small>${unit}</small></p><span>${sub}</span></div><div class="w-plot"><svg role="img"></svg></div></div>`;
-  const diff=(l,f,u)=>{if(l.length<2)return "le "+fmtY(dateOf(l[0].d));const d=Math.round(f(l.at(-1)))-Math.round(f(l[0]));return (d>0?"+":d<0?"−":"")+Math.abs(d)+" "+u+" depuis le "+fmtY(dateOf(l[0].d))};
-  $("pc-c").innerHTML=(l.length?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(pcPace(l.at(-1))),"/km",diff(l,pcPace,"s")):"")
-    +(hr.length?card("h","race","FC moyenne",FO.hr.ic,hr.at(-1).a,"bpm",diff(hr,a=>a.a,"bpm")):"")
+  const card=(k,c,name,ic,big,unit)=>`<div class="w-box fo-c" data-p="${k}" style="--c:var(--${c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${name}</h2><p>${big}<small>${unit}</small></p></div><div class="w-plot"><svg role="img"></svg></div></div>`;
+  $("pc-c").innerHTML=(l.length?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(pcPace(l.at(-1))),"/km"):"")
+    +(hr.length?card("h","race","FC moyenne",FO.hr.ic,hr.at(-1).a,"bpm"):"")
     +(l.length?`<div class="w-box"><table class="pc-t"><thead><tr><th>Sortie</th><th>Allure</th><th>Temps</th><th>FC moy.</th><th>FC max</th><th></th></tr></thead><tbody>${[...l].reverse().map(a=>`<tr data-g="${a.g}"><td><button type="button" aria-label="Voir la séance du ${fmtY(dateOf(a.d))}">${fmtY(dateOf(a.d)).replace(/ (\d{4})$/,"<small>$1</small>")}</button></td><td>${pcMs(pcPace(a))}</td><td>${pcTime(a.s)}</td><td>${a.a||"–"}</td><td>${a.x||"–"}</td><td aria-hidden="true">›</td></tr>`).join("")}</tbody></table></div>`:"");
   const pts=(l,f)=>l.map(a=>({n:day(a),v:f(a)}));
   if(l.length)pcPlot("a",pts(l,pcPace),[5,10,20,30,60,120,300],pcMs,true);
