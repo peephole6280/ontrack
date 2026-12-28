@@ -762,14 +762,11 @@ function slotInfo(w,src){
   }
   const what=c[src];
   if(what==="Repos")return {kind:"Repos",what,rest:true};
-  if(/^EF/.test(what)){const m=minsOf(what);return {kind:"EF · endurance",what:fmtH(m),ef:m}}
-  if(src==="mon")return {kind:"Vélo + renfo",what};
+  if(/^EF/.test(what)){const m=minsOf(what);return {kind:"EF",what:fmtH(m),ef:m}}
+  if(src==="mon")return {kind:"Vélo · renfo",what};
   if(/décrassage/.test(what))return {kind:"Décrassage",what};
-  if(/×Côte/.test(what))return {kind:"Qualité · côtes",what};
-  if(/30"\/30"/.test(what))return {kind:"Qualité · VMA",what};
-  if(/Fartlek/.test(what))return {kind:"Qualité · fartlek",what};
   if(/dont/.test(what))return {kind:"Activation",what};
-  return {kind:"Qualité · fractionné",what};
+  return {kind:"Fractionné",what};
 }
 
 // Modifications de l'utilisateur : ordre des jours (échanges) et durées (EF ou sortie longue), par semaine
@@ -971,14 +968,14 @@ function daySlot(i,src){
     if(at!=="mon")return s.was?{...s,was:"prévu : "+bike}:{...s,kind:"Vélo",what:bike};
     return s;
   }
-  if(src===at)return {...s,kind:s.kind+" + renfo",what:s.what+" + "+renfo};
+  if(src===at)return {...s,kind:s.kind+" · renfo",what:s.what+" + "+renfo};
   return s;
 }
 function effSlot(w,i,src){
   const b=slotInfo(w,src),m=mods[i]?.[src];
   if(b.fixed||m==null)return b;
   if(b.long!=null)return {...b,what:fmtH(m),long:m,was:"prévu "+fmtH(b.long)};
-  return {kind:"EF · endurance",what:fmtH(m),ef:m,was:"prévu : "+(b.ef!=null?"EF "+fmtH(b.ef):b.what)};
+  return {kind:"EF",what:fmtH(m),ef:m,was:"prévu : "+(b.ef!=null?"EF "+fmtH(b.ef):b.what)};
 }
 function commit(){
   updatedAt=Date.now();
@@ -1598,7 +1595,7 @@ function renfoTarget(){
   return peek(activeId(),()=>{
     if(cur<0||cur>=W.length)return null;
     const src=renfoSrc(cur),k=src?layout(cur).indexOf(src):-1;
-    return {i:cur,src:k<0?null:src,today:k>=0&&dn(monday(cur))+k===TD,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+daySlot(cur,src).kind.replace(" · endurance","")};
+    return {i:cur,src:k<0?null:src,today:k>=0&&dn(monday(cur))+k===TD,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+daySlot(cur,src).kind};
   });
 }
 function endPlayer(cut){
@@ -1705,7 +1702,7 @@ const colSet=(c,v,smooth)=>c.scrollTo({top:v*ROW,behavior:smooth?"smooth":"insta
 function openSheet(src){
   const s=daySlot(vw,src),r=resOf(vw,src),was=isDone(vw,src),m=r?r[0]:plannedMin(effSlot(W[vw],vw,src)),km=Math.round((r?.[1]||0)*10);
   editing=src;moving=null;
-  $("sh-t").textContent=s.kind.replace("EF · endurance","EF").replace("Qualité · ","").replace(/^./,c=>c.toUpperCase());
+  $("sh-t").textContent=s.kind.replace(/^./,c=>c.toUpperCase());
   $("sh-p").textContent="Prévu : "+s.what;
   $("sh-ok").textContent=was?"Enregistrer":"Valider la séance";$("sh-undo").hidden=!was;
   const pre=src===renfoSrc(vw)&&done[vw]?.renfo||0,rf=pre||r?.[2]||renfoMin(vw,src);$("sh-rf").hidden=!rf;$("sh-rl").textContent="Renfo "+fmtS(rf);$("sh-rf").setAttribute("aria-checked",!!(pre||r?.[2]));$("sh-rf").dataset.min=rf;
