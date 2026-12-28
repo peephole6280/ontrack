@@ -829,7 +829,7 @@ function peek(id,f){const v=vr;if(id===v)return f();use(id);try{return f()}final
 // Tension : tension["2026-12-28"] = [[124,78,"07:05"],…], plusieurs mesures par jour, heure connue seulement si saisie le jour même.
 // La première version gardait une seule mesure, [124,78] : taOf() lit les deux formes. Envoyée sur GitHub comme le poids, à la demande de l'utilisateur.
 let tension=load(K.ta,{}),warned=false;
-// Activités Garmin associées à une séance validée : trips[numéro] = {c: parcours (0 : aucun), f: 1 si le fichier de la montre a été lu, n: nom de l'activité, d: jour, h: heure, s: secondes, m: mètres, a: FC moyenne, x: FC max, u: D+}.
+// Activités Garmin associées à une séance validée : trips[numéro] = {c: parcours (0 : aucun), f: 1 si le fichier de la montre a été lu, z: sa taille en base64, n: nom de l'activité, d: jour, h: heure, s: secondes, m: mètres, a: FC moyenne, x: FC max, u: D+}.
 // Relues chez Garmin si besoin, elles restent sur le téléphone. L'association elle-même est dans done.
 let trips=load(K.trips,{});
 // Noms saisis pour les parcours : pnames[numéro du parcours] = nom. Envoyés sur GitHub comme les autres saisies.
@@ -1982,7 +1982,7 @@ function pcIds(){
 }
 const pcDraw=()=>{if(view==="weight")renderPcs();if(view==="parc")renderParc()};
 // Application 1.9 : elle peut lire le fichier de la montre, seul endroit où Garmin garde le numéro du parcours suivi
-const pcFile=()=>!!NAT.garminPermis?.("/download-service/files/activity/1"),pcTodo=g=>!trips[g]||pcFile()&&trips[g].s&&!trips[g].c&&!trips[g].f;
+const pcFile=()=>!!NAT.garminPermis?.("/download-service/files/activity/1"),pcTodo=g=>!trips[g]||pcFile()&&trips[g].s&&!trips[g].c&&trips[g].z==null;
 // Numéro du parcours dans un fichier FIT en base64 : message 72 (fichiers utilisés), type 6 (parcours), champ 3
 function fitCourse(b64){
   let c=0;
@@ -2015,11 +2015,11 @@ async function pcLoad(again){
       let j=null;try{j=JSON.parse(r.corps)}catch(e){}
       const s=j?.summaryDTO,n=x=>Number.isFinite(+x)&&+x>0?+x:0,t=String(s?.startTimeLocal||"");
       if(!s||!/^\d{4}-\d\d-\d\d/.test(t)){pcErr="Réponse de Garmin non reconnue";break}
-      const was=trips[g];trips[g]={c:n(j.metadataDTO?.associatedCourseId??j.associatedCourseId??j.courseId),n:String(j.activityName||"").trim(),d:t.slice(0,10),h:t.slice(11,16),s:Math.round(n(s.duration)),m:Math.round(n(s.distance)),a:Math.round(n(s.averageHR)),x:Math.round(n(s.maxHR)),u:Math.round(n(s.elevationGain)),...(was?.f?{f:1}:{})};store();
+      const was=trips[g];trips[g]={c:n(j.metadataDTO?.associatedCourseId??j.associatedCourseId??j.courseId),n:String(j.activityName||"").trim(),d:t.slice(0,10),h:t.slice(11,16),s:Math.round(n(s.duration)),m:Math.round(n(s.distance)),a:Math.round(n(s.averageHR)),x:Math.round(n(s.maxHR)),u:Math.round(n(s.elevationGain)),...(was?.f&&!again?{f:1,z:was.z}:{})};store();
     }
     if(r.etat==="ok"&&pcTodo(g)){file=true;r=await gaRead1("/download-service/files/activity/"+g)}
-    if(r.etat==="ok"){if(file&&trips[g]){trips[g].f=1;trips[g].c=fitCourse(r.corps)}
-    }else if(r.etat==="http"&&r.code===404){if(!trips[g])trips[g]={c:0};else if(file)trips[g].f=1} // activité supprimée chez Garmin
+    if(r.etat==="ok"){if(file&&trips[g]){const c=String(r.corps||"");trips[g].f=1;trips[g].z=c.length;trips[g].c=fitCourse(c)}
+    }else if(r.etat==="http"&&r.code===404){if(!trips[g])trips[g]={c:0};else if(file){trips[g].f=1;trips[g].z=-404}} // activité supprimée chez Garmin
     else{pcErr=r.etat==="cle"?"Clé Garmin refusée ou expirée":r.etat==="reseau"?"Garmin est injoignable":r.code===429?"Trop de demandes, à réessayer plus tard":"Erreur de Garmin ("+(r.code||0)+")";if(r.etat==="cle"){ga.ko=true;gaErr="";gaSave()}break}
     store();if(trips[g].c&&!moving)renderWeek();pcDraw();
   }
@@ -2033,11 +2033,14 @@ function pcOf(c){
   const l=pcTrips().filter(a=>a.c===c).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)),m=pcMid(l.map(a=>a.m)),u=pcMid(l.map(a=>a.u)),km=fmtKm(Math.round(m/100)/10);
   return {c,l,name:pnames[c]||"Parcours "+c,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
 }
+// Provisoire : pourquoi aucun parcours n'est trouvé. À retirer une fois la lecture confirmée avec le vrai Garmin.
+const pcDiag=()=>{const g=[...pcIds()].sort((a,b)=>b-a)[0],t=trips[g];return `<p class="pc-m">Diagnostic : ${pcFile()?"appli 1.9":"appli à mettre à jour"} · ${g?"activité "+g:"aucune séance associée"}${!g?"":!t?" · pas encore lue":` · ${t.s||0} s, ${t.m||0} m · fichier ${t.z==null?"pas lu":t.z===-404?"introuvable":t.z+" caractères"} · parcours ${t.c||0}`}</p>`};
 function renderPcs(){
   $("f-parc").hidden=!foOn();if(!foOn())return;
   const l=[...new Set(pcTrips().map(a=>a.c))].map(pcOf).sort((a,b)=>b.l.at(-1).d.localeCompare(a.l.at(-1).d));
   $("pc-in").innerHTML=l.map(p=>`<button type="button" class="pc-r" data-c="${p.c}"><b>${esc(p.name)}</b><small>${p.sub}</small><small>${p.nb}</small><i aria-hidden="true">›</i></button>`).join("")
     +(pcErr||pcBusy||!l.length?`<p class="pc-m">${pcErr||(pcBusy?"Lecture en cours":"Aucun parcours dans tes séances validées")}</p>`:"")
+    +(l.length||pcBusy?"":pcDiag())
     +(!pcFile()&&[...pcIds()].some(g=>trips[g]?.s&&!trips[g].c)?`<a class="pc-up" href="${APK}" target="_blank" rel="noopener">Mettre à jour l'application</a>`:"");
 }
 const openParc=c=>{pcFrom=view==="week"?"Ma semaine":view==="one"?"Semaine "+(vw+1):"";step({v:"parc",w:vw,c,f:pcFrom});pcCur=c;display("parc");window.scrollTo(0,0)};
