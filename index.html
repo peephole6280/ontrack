@@ -1964,26 +1964,42 @@ async function foLoad(force){
 const foClear=()=>{foTour++;foBusy=false;foErr="";fo=foNew();foSave()};
 // Parcours Garmin : les activités faites en suivant un parcours enregistré. Lues chez Garmin, gardées sur le téléphone, jamais envoyées.
 // l : {i: activité, d: jour, h: heure, c: parcours, s: secondes, m: mètres, a: FC moyenne, x: FC max, u: D+}. co[parcours] = {n: nom, m, u} donnés par Garmin.
+// ls : la liste des activités donne le parcours. Sinon il est lu dans le détail de chaque activité : q = activités à vérifier, v[activité] = parcours trouvé ou 0.
 // to : dernier jour lu. next : rang de la suite à lire dans l'historique. full : historique lu en entier.
-const PCK="prepa74-parcours",pcNew=()=>({l:[],co:{},to:null,next:0,full:false,at:0});
+const PCK="prepa74-parcours",pcNew=()=>({l:[],co:{},q:[],v:{},ls:false,to:null,next:0,full:false,at:0});
 let pc=pcNew(),pcBusy=false,pcErr="",pcTour=0,pcCur=0,pcFrom="";
-try{pc={...pc,...JSON.parse(localStorage.getItem(PCK)||"{}")}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(PCK)||"{}");if(o.q)pc={...pc,...o}}catch(e){} // sans q : première version, à relire en entier
 const pcSave=()=>{try{localStorage.setItem(PCK,JSON.stringify(pc))}catch(e){}},pcClear=()=>{pcTour++;pcBusy=false;pcErr="";pc=pcNew();pcSave()};
 const pcDraw=end=>{if(view==="weight")renderPcs();if(view==="parc")renderParc();if(end&&!moving)renderWeek()};
+// Numéro du parcours, où qu'il soit dans la réponse
+function pcId(o,deep=4){
+  if(!o||typeof o!=="object"||deep<0)return 0;
+  for(const k in o)if(/^(associated)?course(id|pk)$/i.test(k)&&+o[k]>0)return +o[k];
+  for(const k in o){const c=pcId(o[k],deep-1);if(c)return c}
+  return 0;
+}
+// Range des activités lues : avec un parcours, sans, ou à vérifier
+function pcPut(n){
+  n=n.filter(a=>a.s&&a.m);const ids=new Set(n.map(a=>a.i));
+  n.forEach(a=>{if(a.c)pc.ls=true;else a.c=pc.v[a.i]||0});
+  pc.l=[...pc.l.filter(a=>!ids.has(a.i)),...n.filter(a=>a.c)];
+  pc.q=[...pc.q.filter(a=>!ids.has(a.i)),...n.filter(a=>!a.c&&!(a.i in pc.v))];
+}
 function pcRead(list){
-  return list.map(a=>{const t=String(a?.startTimeLocal||""),n=x=>Number.isFinite(+x)&&+x>0?+x:0;return {i:+a?.activityId,d:t.slice(0,10),h:t.slice(11,16),c:n(a?.courseId??a?.associatedCourseId),s:n(a?.duration),m:n(a?.distance),a:Math.round(n(a?.averageHR)),x:Math.round(n(a?.maxHR)),u:Math.round(n(a?.elevationGain))}}).filter(a=>a.i>0&&/^\d{4}-\d\d-\d\d$/.test(a.d));
+  return list.map(a=>{const t=String(a?.startTimeLocal||""),n=x=>Number.isFinite(+x)&&+x>0?+x:0;return {i:+a?.activityId,d:t.slice(0,10),h:t.slice(11,16),c:pcId(a),s:n(a?.duration),m:n(a?.distance),a:Math.round(n(a?.averageHR)),x:Math.round(n(a?.maxHR)),u:Math.round(n(a?.elevationGain))}}).filter(a=>a.i>0&&/^\d{4}-\d\d-\d\d$/.test(a.d));
 }
 // Les activités lues pour valider une séance donnent aussi leur parcours, sans attendre la prochaine lecture
 function pcAdd(list){
-  const n=pcRead(list).filter(a=>a.c&&a.s&&a.m),ids=new Set(n.map(a=>a.i));if(!n.length)return;
-  pc.l=[...pc.l.filter(a=>!ids.has(a.i)),...n];pcSave();pcDraw(true);
+  const q=pc.q.length;pcPut(pcRead(list));pcSave();pcDraw(true);
+  if(pc.q.length>q&&!pc.ls){pc.at=0;pcLoad()}
 }
 async function pcLoad(force){
   if(!foOn()||pcBusy||!force&&Date.now()-pc.at<18e5)return;
   pcBusy=true;pcErr="";const tour=pcTour;pcDraw();
-  const get=async path=>{ // réponse lue, ou null avec pcErr
+  const get=async(path,bad)=>{ // réponse lue, ou null avec pcErr
     const r=await gaRead1(path);if(tour!==pcTour)return null;
     if(r.etat==="cle"){ga.ko=true;gaErr="";gaSave();pcErr="Clé Garmin refusée ou expirée";return null}
+    if(r.etat==="http"&&bad&&(bad(r.code),r.code===404))return null;
     if(r.etat!=="ok"){pcErr=r.etat==="reseau"?"Garmin est injoignable":r.code===429?"Trop de demandes, à réessayer plus tard":"Erreur de Garmin ("+(r.code||0)+")";return null}
     try{return r.corps?.trim()?JSON.parse(r.corps):[]}catch(e){pcErr="Réponse de Garmin non reconnue";return null}
   };
@@ -1996,13 +2012,20 @@ async function pcLoad(force){
     first=n[0].i;
     // Une activité supprimée ou modifiée chez Garmin l'est aussi ici : la page lue remplace ses jours
     const ds=n.map(a=>a.d).sort(),ids=new Set(n.map(a=>a.i)),lo=ds[0],hi=off?ds.at(-1):"9";
-    pc.l=[...pc.l.filter(a=>!ids.has(a.i)&&!(a.d>lo&&a.d<hi)),...n.filter(a=>a.c&&a.s&&a.m)];
+    for(const k of ["l","q"])pc[k]=pc[k].filter(a=>ids.has(a.i)||!(a.d>lo&&a.d<hi));pcPut(n);
     off+=raw.length;
     if(!tail&&Date.parse(lo)/DAY<=pc.to-3){if(pc.full)break;tail=true;off=Math.max(off,pc.next-5)}
     if(tail){pc.next=off;pc.to??=TD}
     pcSave();pcDraw();
   }
   if(!pcErr&&off)pc.to=TD;
+  // Détail des activités, les plus récentes d'abord : 60 au plus à la fois, la suite à la prochaine ouverture
+  if(!pcErr&&!pc.ls)for(const a of [...pc.q].sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h)).slice(0,60)){
+    let no=false;const r=await get("/activity-service/activity/"+a.i,c=>no=c===404);if(tour!==pcTour)return;
+    if(!r&&!no)break;
+    const c=pc.v[a.i]=r?pcId(r):0;pc.q=pc.q.filter(x=>x.i!==a.i);if(c)pc.l=[...pc.l.filter(x=>x.i!==a.i),{...a,c}];
+    pcSave();if(c)pcDraw();
+  }
   // Noms des parcours : l'application Android doit permettre cette lecture, et Garmin l'accepter. Sinon l'utilisateur les donne.
   if(!pcErr&&NAT.garminPermis?.("/course-service/course")){
     const put=o=>{const id=+o?.courseId,n=String(o?.courseName||"").trim();if(id>0&&n)pc.co[id]={n,m:+(o.distanceInMeters??o.distanceMeter)||0,u:Math.round(+(o.elevationGainInMeters??o.elevationGainMeter)||0)}};
@@ -2011,7 +2034,7 @@ async function pcLoad(force){
     if(!ga.ko)for(const c of [...new Set(pc.l.map(a=>a.c))].filter(c=>!pc.co[c]).slice(0,no?1:10)){const o=await get("/course-service/course/"+c);if(tour!==pcTour)return;if(o)put(o)}
     if(!ga.ko)pcErr=""; // un nom refusé n'empêche pas de voir les sorties
   }
-  pcBusy=false;if(!pcErr)pc.at=Date.now();pcSave();renderGa();pcDraw(true);
+  pcBusy=false;if(!pcErr)pc.at=pc.q.length&&!pc.ls?0:Date.now();pcSave();renderGa();pcDraw(true);
 }
 const pcMid=l=>[...l].sort((a,b)=>a-b)[l.length>>1]||0,pcPace=a=>a.s*1000/a.m,pcMs=t=>{t=Math.round(t);return Math.floor(t/60)+"’"+String(t%60).padStart(2,"0")};
 const pcTime=t=>{t=Math.round(t);return Math.floor(t/3600)+":"+String(Math.floor(t/60)%60).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
@@ -2024,7 +2047,7 @@ function renderPcs(){
   $("f-parc").hidden=!foOn();if(!foOn())return;
   const l=[...new Set(pc.l.map(a=>a.c))].map(pcOf).sort((a,b)=>b.l.at(-1).d.localeCompare(a.l.at(-1).d));
   $("pc-in").innerHTML=l.map(p=>`<button type="button" class="pc-r" data-c="${p.c}"><b>${esc(p.name)}</b><small>${p.sub}</small><small>${p.nb}</small><i aria-hidden="true">›</i></button>`).join("")
-    +(pcErr?`<p class="pc-m">${pcErr}</p>`:!l.length?`<p class="pc-m">${pcBusy||!pc.at?"Lecture en cours":"Aucun parcours suivi"}</p>`:"");
+    +(pcErr?`<p class="pc-m">${pcErr}</p>`:!l.length?`<p class="pc-m">${pcBusy||pc.to===null&&!pc.at?"Lecture en cours":"Aucun parcours suivi"+(Object.keys(pc.v).length?` sur ${Object.keys(pc.v).length} activités lues`+(pc.q.length?`, ${pc.q.length} à lire`:""):"")}</p>`:"");
 }
 const openParc=c=>{pcFrom=view==="week"?"Ma semaine":view==="one"?"Semaine "+(vw+1):"";step({v:"parc",w:vw,c,f:pcFrom});pcCur=c;$("pc-form").hidden=true;display("parc");window.scrollTo(0,0)};
 function renderParc(){

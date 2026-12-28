@@ -509,11 +509,12 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
 
   // Parcours : activités faites en suivant un parcours Garmin. L : la liste du faux Garmin. NOMS : ok, refus (403) ou "" (application 1.7)
   {
-  const day=k=>new Date(k*864e5).toISOString().slice(0,10);let L=[],NOMS="ok",MODE="ok",vus=[],nat="";window.GC=true;
+  const day=k=>new Date(k*864e5).toISOString().slice(0,10);let L=[],DET={},NOMS="ok",MODE="ok",vus=[],nat="";window.GC=true;
   window.NATIF={...window.NATIF,garminConnecte:()=>GC,garminCle(c){GC=!!c},garmin(){},ecrire(x){nat=x;return true},garminPermis:()=>!!NOMS,garminLire(id,ch){vus.push(ch);const w=document.querySelector("iframe").contentWindow;let x={etat:"ok",code:200,corps:"[]"};
     const m=ch.match(/start=(\d+)&limit=(\d+)/);
     if(MODE!=="ok")x={etat:MODE,code:MODE==="http"?429:0,corps:""};
     else if(m)x.corps=J(L.slice(+m[1],+m[1]+50)); // Garmin peut rendre moins que demandé
+    else if(ch.startsWith("/activity-service")){const a=DET[ch.split("/").pop()];x=a===undefined?{etat:"http",code:404,corps:""}:{...x,corps:J({activityId:1,metadataDTO:{fileFormat:{formatId:7},associatedCourseId:a}})}}
     else if(ch.startsWith("/course-service"))x=NOMS==="refus"?{etat:"http",code:403,corps:""}:ch.endsWith("/course")?{...x,corps:J([{courseId:71,courseName:"Boucle <du> lac",distanceInMeters:12400,elevationGainInMeters:181.4}])}:{etat:"http",code:404,corps:""};
     setTimeout(()=>w.garminLu(id,J(x)),1)}};
   localStorage.clear();n=await app("gar.html");n("sync.run=()=>{}");const T=n("TD"),A=(id,k,c,sec,m,a,x)=>({activityId:id,startTimeLocal:day(T-k)+" 08:00:00",courseId:c,duration:sec,distance:m,averageHR:a,maxHR:x,elevationGain:180,activityType:{typeKey:"running"}});
@@ -550,7 +551,17 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Lecture coupée en cours d'historique, puis reprise
   n("pcClear()");const LL=L;let c=0;const lire=window.NATIF.garminLire;window.NATIF.garminLire=(id,ch)=>{if(++c===2){MODE="reseau";lire(id,ch);MODE="ok"}else lire(id,ch)};await go();ok("parcours : lecture coupée, début gardé",n("!pc.full&&pc.l.length")===1,n("JSON.stringify(pc)"));window.NATIF.garminLire=lire;await go();ok("parcours : lecture reprise jusqu'au bout",n("pc.full&&pc.l.length")===3,n("JSON.stringify(pc)"));
   n("show('garmin');$('ga-stop').click();show('weight')");ok("parcours : déconnexion, noms et séances gardés",n("$('f-parc').hidden&&pc.l.length")===0&&JSON.parse(ls(kn))[72]==="Tour du village"&&ls("prepa74-faites-v1")===dn_);
-  window.GC=true;n=await app("gar.html");n("sync.run=()=>{}");ok("parcours : nom gardé à la réouverture",n("pnames[72]")==="Tour du village");
+  // Garmin ne donne le parcours que dans le détail de chaque activité
+  window.GC=true;NOMS="ok";localStorage.setItem("prepa74-parcours",J({l:[],co:{},to:T,next:9,full:true,at:Date.now()}));
+  L=[];for(let k=0;k<90;k++)L.push(A(2000+k,k,null,3000,9000,140,160));DET=Object.fromEntries(L.map(a=>[a.activityId,null]));DET[2000]=71;DET[2010]=71;DET[2080]=72;delete DET[2005];
+  n=await app("gar.html");n("sync.run=()=>{}");const fin=async()=>{for(let i=0;i<400&&n("pcBusy");i++)await wait(10)};await fin();
+  ok("parcours : lu dans le détail, dès l'ouverture, malgré l'ancienne lecture vide",n("pc.l.map(a=>a.i+':'+a.c).join()")==="2000:71,2010:71"&&n("pc.q.length")===30&&!n("pcErr"),n("JSON.stringify([pc.l,pc.q.length,pcErr])"));
+  n("show('weight')");await fin();ok("parcours : la suite des détails à la prochaine ouverture",n("pc.l.length+'/'+pc.q.length")==="3/0",n("JSON.stringify([pc.l,pc.q.length,pcErr])"));
+  vus=[];await go();ok("parcours : détails gardés, jamais relus",n("pc.l.length")===3&&!vus.some(x=>x.startsWith("/activity-service")),vus);
+  L.unshift(A(2500,0,null,2900,9000,139,158));DET[2500]=71;n("garminRecu("+J(J({etat:"ok",code:200,corps:J([L[0]])}))+")");await fin();ok("parcours : activité du jour vérifiée dès sa lecture",n("pc.l.some(a=>a.i===2500&&a.c===71)"));
+  L.unshift(A(2501,0,null,2900,9000,139,158));DET[2501]=71;const li=window.NATIF.garminLire;window.NATIF.garminLire=(id,ch)=>{if(ch.startsWith("/activity-service")){MODE="http";li(id,ch);MODE="ok"}else li(id,ch)};await go();ok("parcours : détail refusé pour l'instant, réessayé ensuite",/Trop de demandes/.test(n("pcErr"))&&n("pc.q.length")===1&&n("pc.l.length")===4);window.NATIF.garminLire=li;await go();ok("parcours : détail lu au nouvel essai",n("pc.l.length")===5);
+  DET=Object.fromEntries(L.map(a=>[a.activityId,null]));n("pcClear();show('weight')");await go();ok("parcours : aucun parcours, nombre d'activités lues affiché",/Aucun parcours suivi sur 60 activités lues, 32 à lire/.test(n("$('pc-in').textContent")),n("$('pc-in').textContent"));
+  n=await app("gar.html");n("sync.run=()=>{}");ok("parcours : nom gardé à la réouverture",n("pnames[72]")==="Tour du village");
   window.NATIF.ecrire=()=>true;delete window.NATIF.garminPermis;window.NATIF.garminLire=()=>{};localStorage.clear();
   }
 
