@@ -3,12 +3,15 @@ package io.github.arnaudlerouge.prepatrail;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -19,6 +22,9 @@ import org.json.JSONObject;
 final class Garmin {
     private static final String JETON = "/personalapitoken-service/personal-api/personal-api-key/token";
     private static final String LISTE = "/activitylist-service/activities/search/activities?start=0&limit=100&startDate=%s&endDate=%s";
+
+    /** Fichier de la montre, dans un zip : seul endroit où se trouve le parcours suivi. */
+    private static final String FICHIER = "/download-service/files/activity/";
 
     private Garmin() { }
 
@@ -35,7 +41,8 @@ final class Garmin {
     private static final class Reponse {
         final int code;
         final String corps;
-        Reponse(int code, String corps) { this.code = code; this.corps = corps; }
+        final byte[] octets;
+        Reponse(int code, byte[] octets) { this.code = code; this.octets = octets; this.corps = new String(octets, StandardCharsets.UTF_8); }
     }
 
     static String activites(Context c, String debut, String fin) { return lire(c, String.format(LISTE, debut, fin)); }
@@ -43,7 +50,7 @@ final class Garmin {
     /** Services de Garmin que la page peut lire. Le service des clés n'en fait pas partie. */
     static boolean permis(String chemin) {
         return chemin.length() < 300 && !chemin.contains("..")
-                && chemin.matches("/(activitylist|activity|metrics|wellness|usersummary|sleep|hrv|course)-service/[A-Za-z0-9/_.?=&-]+");
+                && chemin.matches("/(activitylist|activity|metrics|wellness|usersummary|sleep|hrv)-service/[A-Za-z0-9/_.?=&-]+|" + FICHIER + "[0-9]+");
     }
 
     /** À appeler hors de l'affichage. Rend {etat: ok | cle | reseau | http, code, corps}. */
@@ -64,7 +71,7 @@ final class Garmin {
                     continue;
                 }
                 if (r.code == 401) return rendre("cle", r.code, "");
-                return rendre(r.code == 200 || r.code == 204 ? "ok" : "http", r.code, r.code == 200 ? r.corps : "");
+                return rendre(r.code == 200 || r.code == 204 ? "ok" : "http", r.code, r.code != 200 ? "" : chemin.startsWith(FICHIER) ? fit(r.octets) : r.corps);
             }
         } catch (IOException e) {
             return rendre("reseau", 0, "");
@@ -81,7 +88,7 @@ final class Garmin {
             h.setConnectTimeout(15_000);
             h.setReadTimeout(30_000);
             h.setRequestProperty("Authorization", acces);
-            h.setRequestProperty("Accept", methode.equals("POST") ? "*/*" : "application/json");
+            h.setRequestProperty("Accept", methode.equals("POST") || chemin.startsWith(FICHIER) ? "*/*" : "application/json");
             if (methode.equals("POST")) {
                 h.setDoOutput(true);
                 h.setFixedLengthStreamingMode(0);
@@ -94,10 +101,24 @@ final class Garmin {
                 byte[] b = new byte[8192];
                 for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
             }
-            return new Reponse(code, new String(out.toByteArray(), StandardCharsets.UTF_8));
+            return new Reponse(code, out.toByteArray());
         } finally {
             h.disconnect();
         }
+    }
+
+    /** Le fichier .fit du zip, en base64. Vide s'il n'y en a pas ou s'il est illisible. */
+    private static String fit(byte[] zip) {
+        try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                if (!e.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".fit")) continue;
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                for (int n; (n = z.read(b)) > 0 && out.size() < 20_000_000; ) out.write(b, 0, n);
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            }
+        } catch (IOException | RuntimeException ignored) { }
+        return "";
     }
 
     /** Fin de validité inscrite dans le jeton, une heure à défaut. */

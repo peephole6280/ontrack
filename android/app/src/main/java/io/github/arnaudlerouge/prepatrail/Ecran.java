@@ -91,10 +91,10 @@ public class Ecran extends Activity {
                 "text/html", "utf-8", null);
     }
 
-    /** Une activité Garmin s'ouvre dans Garmin Connect s'il est installé, tout le reste selon les réglages du téléphone. */
+    /** Une activité ou un parcours Garmin s'ouvre dans Garmin Connect s'il est installé, tout le reste selon les réglages du téléphone. */
     private void ouvrir(Uri u) {
         Intent i = new Intent(Intent.ACTION_VIEW, u);
-        if ("connect.garmin.com".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/modern/activity/")) {
+        if ("connect.garmin.com".equals(u.getHost()) && String.valueOf(u.getPath()).matches("/modern/(activity|course)/.+")) {
             try { startActivity(new Intent(i).setPackage("com.garmin.android.apps.connectmobile")); return; } catch (Exception ignored) { }
         }
         try { startActivity(i); } catch (Exception ignored) { }

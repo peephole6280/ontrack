@@ -474,7 +474,12 @@ button.ga-l{background:none;font-family:inherit;cursor:pointer;overflow-wrap:any
 .pc-t td:first-child{color:var(--muted);font-size:1.15rem;line-height:1.15}
 .pc-t small{font-size:.95rem;display:block}
 #v-parc .page-h h1{font-size:2rem;overflow-wrap:anywhere}
-#v-parc .page-h p{font-size:1.15rem}
+#v-parc .page-h p{font-size:1.15rem;grid-column:1/-1}
+#pc-ga{grid-column:1/-1;justify-self:start}
+#v-parc .pc-top{grid-template-columns:1fr auto;align-items:center}
+#pc-ren{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--pine);cursor:pointer}
+#pc-ren svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.pc-up{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600;color:var(--pine)}
 .w-tip{position:absolute;top:0;display:grid;gap:1px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:1rem;line-height:1.3;white-space:nowrap;pointer-events:none}
 .w-tip b{font-size:1.15rem}
 .w-sw{width:9px;height:9px;border-radius:50%;background:var(--muted);opacity:.6}
@@ -549,7 +554,7 @@ button.ga-l{background:none;font-family:inherit;cursor:pointer;overflow-wrap:any
 
 <section id="v-parc" class="view" aria-label="Parcours" hidden>
   <button type="button" class="p-back" id="pc-back">‹ Forme</button>
-  <div class="page-h"><h1 id="pc-h"></h1><p id="pc-s"></p></div>
+  <div class="page-h pc-top"><h1 id="pc-h"></h1><button type="button" id="pc-ren" aria-label="Renommer le parcours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20zM14.500 6l3.500 3.500"/></svg></button><p id="pc-s"></p><a class="ga-l" id="pc-ga" target="_blank" rel="noopener">Garmin Connect ›</a></div>
   <div class="fo" id="pc-c"></div>
 </section>
 
@@ -659,6 +664,15 @@ button.ga-l{background:none;font-family:inherit;cursor:pointer;overflow-wrap:any
   </form>
 </dialog>
 
+<dialog id="nsheet" class="sheet" aria-labelledby="ns-t">
+  <form method="dialog" id="ns-form">
+    <div class="sh-head"><h2 id="ns-t">Nom du parcours</h2><p class="sub" id="ns-id"></p></div>
+    <label class="ps-l">Nom<input id="ns-n" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>
+    <button type="submit" class="go">Enregistrer</button>
+    <button type="button" class="link-btn" id="ns-no">Annuler</button>
+  </form>
+</dialog>
+
 <dialog id="wsheet" class="sheet" aria-labelledby="ws-t">
   <form method="dialog" id="ws-form">
     <div class="sh-head" id="ws-head"><span class="grab" aria-hidden="true"></span><div class="ws-d"><button type="button" class="nav-btn" id="ws-p" aria-label="Jour précédent">‹</button><h2 id="ws-t" aria-live="polite"></h2><button type="button" class="nav-btn" id="ws-n" aria-label="Jour suivant">›</button></div></div>
@@ -681,7 +695,7 @@ button.ga-l{background:none;font-family:inherit;cursor:pointer;overflow-wrap:any
     <div class="acts" id="sh-acts" hidden></div>
     <div class="wheels">
       <div role="group" aria-label="Temps"><span class="wl">Temps</span><div class="wheel"><div class="col" id="w-h" data-n="16" aria-label="Heures"></div><u>h</u><div class="col" id="w-m" data-n="60" data-pad aria-label="Minutes"></div><u>min</u></div></div>
-      <div role="group" aria-label="Distance"><span class="wl">Distance</span><div class="wheel"><div class="col" id="w-k" data-n="100" aria-label="Kilomètres"></div><u>,</u><div class="col" id="w-d" data-n="10" aria-label="Centaines de mètres"></div><u>km</u></div></div>
+      <div role="group" aria-label="Distance"><span class="wl">Distance</span><div class="wheel"><div class="col" id="w-k" data-n="100" aria-label="Kilomètres"></div><u>.</u><div class="col" id="w-d" data-n="10" aria-label="Centaines de mètres"></div><u>km</u></div></div>
     </div>
     <button type="button" class="rf" id="sh-rf" role="checkbox" aria-checked="false"><span id="sh-rl"></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
     <button type="submit" class="go" id="sh-ok"></button>
@@ -761,7 +775,7 @@ function slotInfo(w,src){
 // Modifications de l'utilisateur : ordre des jours (échanges) et durées (EF ou sortie longue), par semaine
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"],DLBL={mon:"lun.",tue:"mar.",wed:"mer.",thu:"jeu.",fri:"ven.",sat:"sam.",sun:"dim."};
 const WEEK=[["LUN",0],["MAR",1],["MER",2],["JEU",3],["VEN",4],["SAM",5],["DIM",6]];
-const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1",series:"prepa74-series-v1",core:"prepa74-gainage-v1",prefs:"prepa74-reglages-v1",ta:"prepa74-tension-v1",trips:"prepa74-parcours-v1"};
+const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1",series:"prepa74-series-v1",core:"prepa74-gainage-v1",prefs:"prepa74-reglages-v1",ta:"prepa74-tension-v1",trips:"prepa74-parcours-v1",pn:"prepa74-noms-parcours-v1"};
 // Application Android (window.Natif) : elle garde sa propre copie des saisies, sauvegardée sur le compte Google.
 // Elle est reprise au démarrage si le navigateur interne n'a rien ou est en retard.
 const NAT=!RO&&window.Natif||null;
@@ -815,28 +829,30 @@ const known=id=>!!id&&(id.startsWith("plan:")?PLANS.some(p=>p.id===id.slice(5)):
 // Lit une autre réalisation sans changer ce qui est affiché.
 function peek(id,f){const v=vr;if(id===v)return f();use(id);try{return f()}finally{use(v)}}
 // Tension : tension["2026-12-28"] = [[124,78,"07:05"],…], plusieurs mesures par jour, heure connue seulement si saisie le jour même.
-// La première version gardait une seule mesure, [124,78] : taOf() lit les deux formes. Donnée de santé et dépôt public : elle n'entre jamais dans state(), donc jamais sur GitHub.
+// La première version gardait une seule mesure, [124,78] : taOf() lit les deux formes. Envoyée sur GitHub comme le poids, à la demande de l'utilisateur.
 let tension=load(K.ta,{}),warned=false;
-// Activités Garmin associées à une séance validée : trips[numéro] = {c: parcours (0 : aucun), p: nom du parcours, n: nom de l'activité, d: jour, h: heure, s: secondes, m: mètres, a: FC moyenne, x: FC max, u: D+}.
-// Comme la tension, elles restent sur le téléphone. L'association elle-même est dans done.
+// Activités Garmin associées à une séance validée : trips[numéro] = {c: parcours (0 : aucun), f: 1 si le fichier de la montre a été lu, n: nom de l'activité, d: jour, h: heure, s: secondes, m: mètres, a: FC moyenne, x: FC max, u: D+}.
+// Relues chez Garmin si besoin, elles restent sur le téléphone. L'association elle-même est dans done.
 let trips=load(K.trips,{});
-function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.ta,JSON.stringify(tension));localStorage.setItem(K.trips,JSON.stringify(trips));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
+// Noms saisis pour les parcours : pnames[numéro du parcours] = nom. Envoyés sur GitHub comme les autres saisies.
+let pnames=load(K.pn,{});
+function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.ta,JSON.stringify(tension));localStorage.setItem(K.trips,JSON.stringify(trips));localStorage.setItem(K.pn,JSON.stringify(pnames));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
-const PLAN=10;
+const PLAN=11;
 function migrate(d){
   // Plan 3 : départ au 28 déc. (anciennes modifs abandonnées). Plan 4 : courses recalées, seules les semaines 1 et 2 restent identiques.
   const v=d.plan||1;
   if(v>=PLAN)return d;
   const keep=o=>v<3?{}:Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k<2));
-  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Plan 10 : numéro d'activité Garmin. Rien à convertir.
+  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Plan 10 : numéro d'activité Garmin. Plan 11 : tension et noms de parcours. Rien à convertir.
   if(v>=5)return {...d,plan:PLAN};
   const sw=o=>{const r={...o};delete r[22];delete r[23];if(o[22])r[23]=o[22];if(o[23])r[22]=o[23];return r};
   const o4=v<4?keep(d.order):d.order||{},m4=v<4?keep(d.mods):d.mods||{};
   return {...d,plan:PLAN,order:sw(o4),mods:sw(m4)};
 }
 // Chaque saisie a sa propre date (stamps), suppression comprise : deux appareils se complètent au lieu de s'écraser.
-const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,series,core,prefs,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
+const state=()=>{keep();const {base,...rest}=D;return {app:"prepa74",plan:PLAN,updatedAt,order,...base,weights,stamps,runs,series,core,prefs,tension,pnames,data:Object.fromEntries(Object.entries(rest).filter(([id])=>runs[id]))}};
 // Numéro de plan perdu mais données récentes présentes : elles sont déjà à jour, surtout ne pas les migrer.
 const planV=+load(K.plan,[done,weights,stamps].some(o=>Object.keys(o).length)?PLAN:1);
 // Série ajoutée une seule fois. Sa date (1, puis 2 avec 15 s de repos) est la plus ancienne possible : toute modification ou suppression l'emporte, sur tous les appareils.
@@ -859,12 +875,12 @@ function flat(d){
     for(const g of ["mods","done"])for(const i in o[g]||{})for(const k in o[g][i])f[p+g+"/"+i+"/"+k]=JSON.stringify(o[g][i][k]);
   };
   add(d,"");
-  for(const g of ["weights","runs","series","core","prefs"])for(const k in d[g]||{})f[g+"/"+k]=JSON.stringify(d[g][k]);
+  for(const g of ["weights","runs","series","core","prefs","tension","pnames"])for(const k in d[g]||{})f[g+"/"+k]=JSON.stringify(d[g][k]);
   for(const id in d.data||{})add(d.data[id],"data/"+id+"/");
   return f;
 }
 function unflat(f){
-  const d={...none(),weights:{},runs:{},series:{},core:{},prefs:{},data:{}};
+  const d={...none(),weights:{},runs:{},series:{},core:{},prefs:{},tension:{},pnames:{},data:{}};
   for(const p in f){
     const a=p.split("/"),o=a[0]==="data"?d.data[a[1]]||(d.data[a[1]]=none()):d,[g,i,k]=a[0]==="data"?a.slice(2):a,v=JSON.parse(f[p]);
     if(k)(o[g][i]||(o[g][i]={}))[k]=v;else o[g][i]=v;
@@ -885,7 +901,7 @@ const canon=d=>JSON.stringify([d.plan||1,Object.entries(flat(d)).sort(),Object.e
 let seen=flat(state());
 function apply(d){
   const was=vr===activeId();
-  ({weights,stamps,updatedAt}=d);runs=d.runs||{};series=d.series||{};core=d.core||{};prefs=d.prefs||{};
+  ({weights,stamps,updatedAt}=d);runs=d.runs||{};series=d.series||{};core=d.core||{};prefs=d.prefs||{};tension=d.tension||{};pnames=d.pnames||{};
   D={base:{mods:d.mods||{},tt:d.tt||{},swaps:d.swaps||{},done:d.done||{}},...d.data};
   use(was||!known(vr)?activeId():vr,true);vw=Math.min(vw,W.length-1);seen=flat(state());
 }
@@ -1118,7 +1134,7 @@ const resLine=(i,src)=>{
 const renfoMin=(i,src)=>src!==renfoSrc(i)||(src==="mon"&&mods[i]?.mon!=null)?0:minsOf(cells(W[i]).mon.split(" + ")[1]||"")||0;
 const isBike=(i,src)=>/^Vélo/.test(effSlot(W[i],i,src).kind);
 const fmtS=m=>m<60?m+"'":fmtH(m);
-const fmtKm=x=>x.toLocaleString("fr-FR",{maximumFractionDigits:x<100?1:0})+" km";
+const fmtKm=x=>x.toLocaleString("fr-FR",{maximumFractionDigits:x<100?1:0}).replace(",",".")+" km";
 // Avancement d'une semaine, en trois parties : course, vélo, renfo. Une séance n'est manquée qu'une fois sa semaine terminée : d'ici là, elle peut être rattrapée.
 function stats(i){
   const z=()=>({done:0,missed:0,total:0,min:0,km:0}),r={run:z(),bike:z(),renfo:z()},over=TD>=dn(monday(i+1));
@@ -1967,34 +1983,47 @@ function pcIds(){
   return u;
 }
 const pcDraw=()=>{if(view==="weight")renderPcs();if(view==="parc")renderParc()};
-// Parcours sans nom, demandés une fois par ouverture de l'application
-const pcAsked=new Set(),pcNoName=again=>NAT.garminPermis?.("/course-service/course")?[...new Set(pcTrips().filter(a=>!a.p).map(a=>a.c))].filter(c=>again||!pcAsked.has(c)):[];
+// Application 1.9 : elle peut lire le fichier de la montre, seul endroit où Garmin garde le numéro du parcours suivi
+const pcFile=()=>!!NAT.garminPermis?.("/download-service/files/activity/1"),pcTodo=g=>!trips[g]||pcFile()&&trips[g].s&&!trips[g].c&&!trips[g].f;
+// Numéro du parcours dans un fichier FIT en base64 : message 72 (fichiers utilisés), type 6 (parcours), champ 3
+function fitCourse(b64){
+  let c=0;
+  try{
+    const t=atob(b64),d=new DataView(Uint8Array.from(t,x=>x.charCodeAt(0)).buffer),end=d.getUint8(0)+d.getUint32(4,true),defs={};
+    for(let q=d.getUint8(0);q<end;){
+      const b=d.getUint8(q++);
+      if(!(b&128)&&b&64){
+        const le=!d.getUint8(q+1),m={g:d.getUint16(q+2,le),le,f:[],size:0},n=d.getUint8(q+4);q+=5;
+        for(let k=0;k<n;k++,q+=3){m.f.push([d.getUint8(q),m.size,d.getUint8(q+1)]);m.size+=d.getUint8(q+1)}
+        if(b&32)for(let k=d.getUint8(q++);k>0;k--,q+=3)m.size+=d.getUint8(q+1);
+        defs[b&15]=m;continue;
+      }
+      const m=defs[b&128?b>>5&3:b&15];if(!m)return 0;
+      if(m.g===72){const at=(id,w)=>m.f.find(x=>x[0]===id&&x[2]===w),y=at(0,1),v=at(3,4);if(y&&v&&d.getUint8(q+y[1])===6){const x=d.getUint32(q+v[1],m.le);if(x&&x!==4294967295)c=x}}
+      q+=m.size;
+    }
+  }catch(e){}
+  return c;
+}
 // again : relit aussi les activités récentes sans parcours, au cas où il a été ajouté depuis chez Garmin
 async function pcLoad(again){
   if(!foOn()||pcBusy)return;
-  const old=dkey(TD-14),redo=new Set(again?[...pcIds()].filter(g=>trips[g]&&!trips[g].c&&(!trips[g].d||trips[g].d>=old)):[]),next=()=>[...pcIds()].filter(g=>!trips[g]||redo.has(g)).sort((a,b)=>b-a)[0];
-  let g=next();if(!g&&!pcNoName(again).length)return;
+  const old=dkey(TD-14),redo=new Set(again?[...pcIds()].filter(g=>trips[g]&&!trips[g].c&&(!trips[g].d||trips[g].d>=old)):[]),next=()=>[...pcIds()].filter(g=>pcTodo(g)||redo.has(g)).sort((a,b)=>b-a)[0];
+  let g=next();if(!g)return;
   pcBusy=true;pcErr="";pcDraw();
   for(;g&&foOn();g=next()){
-    redo.delete(g);const r=await gaRead1("/activity-service/activity/"+g);
-    if(r.etat==="ok"){
+    const all=!trips[g]||redo.delete(g);let r=all?await gaRead1("/activity-service/activity/"+g):{etat:"ok"},file=false;
+    if(all&&r.etat==="ok"){
       let j=null;try{j=JSON.parse(r.corps)}catch(e){}
       const s=j?.summaryDTO,n=x=>Number.isFinite(+x)&&+x>0?+x:0,t=String(s?.startTimeLocal||"");
       if(!s||!/^\d{4}-\d\d-\d\d/.test(t)){pcErr="Réponse de Garmin non reconnue";break}
-      trips[g]={c:n(j.metadataDTO?.associatedCourseId??j.associatedCourseId??j.courseId),n:String(j.activityName||"").trim(),d:t.slice(0,10),h:t.slice(11,16),s:Math.round(n(s.duration)),m:Math.round(n(s.distance)),a:Math.round(n(s.averageHR)),x:Math.round(n(s.maxHR)),u:Math.round(n(s.elevationGain))};
-    }else if(r.etat==="http"&&r.code===404){if(!trips[g])trips[g]={c:0}} // activité supprimée chez Garmin
+      const was=trips[g];trips[g]={c:n(j.metadataDTO?.associatedCourseId??j.associatedCourseId??j.courseId),n:String(j.activityName||"").trim(),d:t.slice(0,10),h:t.slice(11,16),s:Math.round(n(s.duration)),m:Math.round(n(s.distance)),a:Math.round(n(s.averageHR)),x:Math.round(n(s.maxHR)),u:Math.round(n(s.elevationGain)),...(was?.f?{f:1}:{})};store();
+    }
+    if(r.etat==="ok"&&pcTodo(g)){file=true;r=await gaRead1("/download-service/files/activity/"+g)}
+    if(r.etat==="ok"){if(file&&trips[g]){trips[g].f=1;trips[g].c=fitCourse(r.corps)}
+    }else if(r.etat==="http"&&r.code===404){if(!trips[g])trips[g]={c:0};else if(file)trips[g].f=1} // activité supprimée chez Garmin
     else{pcErr=r.etat==="cle"?"Clé Garmin refusée ou expirée":r.etat==="reseau"?"Garmin est injoignable":r.code===429?"Trop de demandes, à réessayer plus tard":"Erreur de Garmin ("+(r.code||0)+")";if(r.etat==="cle"){ga.ko=true;gaErr="";gaSave()}break}
     store();if(trips[g].c&&!moving)renderWeek();pcDraw();
-  }
-  // Nom des parcours de ces séances : l'application Android doit permettre cette lecture (1.8), et Garmin l'accepter
-  if(!pcErr)for(const c of pcNoName(again)){
-    pcAsked.add(c);let p="";
-    for(const path of ["/course-service/course/"+c,"/course-service/course"]){
-      const r=await gaRead1(path);let j=null;try{j=JSON.parse(r.corps)}catch(e){}
-      if(r.etat==="ok")p=String((Array.isArray(j)?j.find(o=>+o?.courseId===c):j)?.courseName||"").trim();
-      if(p||r.etat==="cle"||r.etat==="reseau")break;
-    }
-    if(p){for(const g in trips)if(trips[g].c===c)trips[g].p=p;store();if(!moving)renderWeek();pcDraw()}
   }
   pcBusy=false;renderGa();pcDraw();
 }
@@ -2004,18 +2033,19 @@ const pcTime=t=>{t=Math.round(t);return Math.floor(t/3600)+":"+String(Math.floor
 // Les sorties d'un parcours, de la plus ancienne à la plus récente
 function pcOf(c){
   const l=pcTrips().filter(a=>a.c===c).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)),m=pcMid(l.map(a=>a.m)),u=pcMid(l.map(a=>a.u)),km=fmtKm(Math.round(m/100)/10);
-  return {c,l,name:l.findLast(a=>a.p)?.p||"Parcours "+c,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
+  return {c,l,name:pnames[c]||"Parcours "+c,sub:km+(u?` · D+ ${u} m`:""),nb:`${l.length} sortie${pl(l.length)}`};
 }
 function renderPcs(){
   $("f-parc").hidden=!foOn();if(!foOn())return;
   const l=[...new Set(pcTrips().map(a=>a.c))].map(pcOf).sort((a,b)=>b.l.at(-1).d.localeCompare(a.l.at(-1).d));
   $("pc-in").innerHTML=l.map(p=>`<button type="button" class="pc-r" data-c="${p.c}"><b>${esc(p.name)}</b><small>${p.sub}</small><small>${p.nb}</small><i aria-hidden="true">›</i></button>`).join("")
-    +(pcErr||pcBusy||!l.length?`<p class="pc-m">${pcErr||(pcBusy?"Lecture en cours":"Aucun parcours dans tes séances validées")}</p>`:"");
+    +(pcErr||pcBusy||!l.length?`<p class="pc-m">${pcErr||(pcBusy?"Lecture en cours":"Aucun parcours dans tes séances validées")}</p>`:"")
+    +(!pcFile()&&[...pcIds()].some(g=>trips[g]?.s&&!trips[g].c)?`<a class="pc-up" href="${APK}" target="_blank" rel="noopener">Mettre à jour l'application</a>`:"");
 }
 const openParc=c=>{pcFrom=view==="week"?"Ma semaine":view==="one"?"Semaine "+(vw+1):"";step({v:"parc",w:vw,c,f:pcFrom});pcCur=c;display("parc");window.scrollTo(0,0)};
 function renderParc(){
   const p=pcOf(pcCur),l=p.l,hr=l.filter(a=>a.a),day=a=>dn(dateOf(a.d));
-  $("pc-back").textContent="‹ "+(pcFrom||"Forme");$("pc-h").textContent=p.name;$("pc-s").textContent=p.sub+" · "+p.nb;
+  $("pc-back").textContent="‹ "+(pcFrom||"Forme");$("pc-h").textContent=p.name;$("pc-ga").href="https://connect.garmin.com/modern/course/"+p.c;$("pc-s").textContent=p.sub+" · "+p.nb;
   const card=(k,c,name,ic,big,unit,sub)=>`<div class="w-box fo-c" data-p="${k}" style="--c:var(--${c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${name}</h2><p>${big}<small>${unit}</small></p><span>${sub}</span></div><div class="w-plot"><svg role="img"></svg></div></div>`;
   const diff=(l,f,u)=>{const d=Math.round(f(l.at(-1)))-Math.round(f(l[0]));return (d>0?"+":d<0?"−":"")+Math.abs(d)+" "+u+" depuis le "+fmtY(dateOf(l[0].d))};
   $("pc-c").innerHTML=(l.length>1?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(pcPace(l.at(-1))),"/km",diff(l,pcPace,"s")):"")
@@ -2037,6 +2067,10 @@ function pcPlot(k,p,steps,fmt,up){
 if(!RO){
   $("days").addEventListener("click",e=>{const b=e.target.closest("[data-parc]");if(b)openParc(+b.dataset.parc)});
   $("pc-in").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)openParc(+b.dataset.c)});
+  $("pc-ren").onclick=()=>{$("ns-id").textContent="Parcours "+pcCur;$("ns-n").value=pnames[pcCur]||"";$("nsheet").showModal();$("ns-n").focus()};
+  $("ns-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ns-n").value.trim();if(t)pnames[pcCur]=t;else delete pnames[pcCur];commit();$("nsheet").close();renderParc();renderWeek()});
+  $("ns-no").onclick=()=>$("nsheet").close();
+  $("nsheet").addEventListener("click",e=>{if(e.target===$("nsheet"))$("nsheet").close()});
   $("pc-back").onclick=()=>{if(history.state?.n)history.back();else show("weight")};
 }
 // Saisie du poids ou de la tension, pour aujourd'hui ou un jour passé
@@ -2369,7 +2403,7 @@ function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
-  tension=load(K.ta,{});trips=load(K.trips,{});apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
+  trips=load(K.trips,{});apply({tension:load(K.ta,{}),pnames:load(K.pn,{}),mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
 addEventListener("online",()=>{sync.run();icuCheck()});

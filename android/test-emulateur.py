@@ -1,5 +1,5 @@
 """Essai de l'app sur un téléphone simulé : saisie, copie Android, reprise, sauvegarde/restauration, rappel, bouton retour."""
-import datetime,functools,http.server,json,os,re,subprocess,sys,threading,time,urllib.request,websocket
+import datetime,functools,http.server,json,os,re,subprocess,sys,threading,time,urllib.request,websocket, io, struct, zipfile
 PKG="io.github.arnaudlerouge.prepatrail";APK="android/app/build/outputs/apk/debug/app-debug.apk"
 os.makedirs("essai",exist_ok=True)
 # Faux Garmin : une clé valable, un jeton qui peut être annulé, deux activités du jour
@@ -20,8 +20,11 @@ class H(http.server.SimpleHTTPRequestHandler):
         d=[datetime.date.fromisoformat(x) for x in re.findall(r"\d{4}-\d\d-\d\d",self.path)]
         if "maxmet" in self.path:return self.rep(200,json.dumps([{"generic":{"calendarDate":str(d[0]),"vo2MaxPreciseValue":50.6,"vo2MaxValue":51}}]).encode())
         if "dailysummaries" in self.path:return self.rep(200,json.dumps([{"calendarDate":str(d[0]+datetime.timedelta(k)),"restingHeartRate":49+k%4} for k in range((d[1]-d[0]).days+1)]).encode())
-        if self.path=="/course-service/course/71":return self.rep(200,b'{"courseId":71,"courseName":"Boucle du lac"}')
-        if self.path=="/activity-service/activity/19000000001":return self.rep(200,json.dumps({"activityId":19000000001,"activityName":"Midi","metadataDTO":{"associatedCourseId":71},"summaryDTO":{"startTimeLocal":datetime.date.today().isoformat()+"T07:12:09.0","distance":9412.3,"duration":3722.5,"averageHR":146,"maxHR":169,"elevationGain":80}}).encode())
+        if self.path=="/download-service/files/activity/19000000001":
+            corps=b"\x40\0\0"+struct.pack("<H",72)+b"\2\3\4\x8c\0\1\0"+b"\0"+struct.pack("<IB",55,5)+b"\0"+struct.pack("<IB",71,6);z=io.BytesIO()
+            with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as f:f.writestr("19000000001_ACTIVITY.fit",struct.pack("<BBHI4sH",14,32,0,len(corps),b".FIT",0)+corps+b"\0\0")
+            return self.rep(200,z.getvalue())
+        if self.path=="/activity-service/activity/19000000001":return self.rep(200,json.dumps({"activityId":19000000001,"activityName":"Midi","metadataDTO":{"associatedCourseId":None},"summaryDTO":{"startTimeLocal":datetime.date.today().isoformat()+"T07:12:09.0","distance":9412.3,"duration":3722.5,"averageHR":146,"maxHR":169,"elevationGain":80}}).encode())
         if "endDate=" not in self.path:return self.rep(404,b"{}")
         j=self.path.split("endDate=")[1]
         self.rep(200,json.dumps([{"activityId":19000000001,"startTimeLocal":j+" 07:12:09","distance":9412.3,"duration":3722.5,"activityType":{"typeKey":"running"}},{"activityId":19000000002,"startTimeLocal":j+" 18:05:00","distance":15200,"duration":2700,"activityType":{"typeKey":"cycling"}}]).encode())
@@ -189,7 +192,7 @@ try:
     prefs=sh(f"run-as {PKG} cat shared_prefs/donnees.xml");check("garmin : clé absente des saisies et de la page","cle-essai" not in prefs and not js("JSON.stringify({...localStorage}).includes('cle-essai')"))
     js("vw=0;done[0]=done[0]||{};done[0].wed=[62,9.4,0,19000000001];commit();show('week');renderWeek()");time.sleep(1);shot("14-lien-garmin")
     check("garmin : lien sur la séance",js("document.querySelector('.ga-l').href")=="https://connect.garmin.com/modern/activity/19000000001")
-    js("pcLoad()");check("parcours : sortie et nom lus après association",attendre("!pcBusy&&pcOf(71).name==='Boucle du lac'&&pcOf(71).l.length===1",40),js("JSON.stringify([pcBusy,pcErr,trips])"));js("openParc(71)");time.sleep(1);shot("16-parcours");js("show('week');renderWeek()");time.sleep(1)
+    js("pcLoad()");check("parcours : numéro lu dans le fichier de la montre",attendre("!pcBusy&&pcOf(71).name==='Parcours 71'&&pcOf(71).l.length===1",40),js("JSON.stringify([pcBusy,pcErr,trips])"));js("openParc(71)");time.sleep(1);shot("16-parcours");js("show('week');renderWeek()");time.sleep(1)
     # Vrai appui sur le lien : l'app laisse la place à l'application ou au navigateur
     devant();x=js("(()=>{const l=document.querySelector('.ga-l');l.scrollIntoView({block:'center'});const r=l.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()")
     haut=int(re.search(r"statusBars.*?frame=\[0,0\]\[\d+,(\d+)\]",sh("dumpsys window | grep -i statusBars",ok=False)+" statusBars frame=[0,0][0,128]",re.S).group(1))
