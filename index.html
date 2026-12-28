@@ -196,7 +196,6 @@ button.set-r{cursor:pointer}
 .ga-a[aria-pressed=true] i{background:var(--pine);border-color:var(--pine)}
 .ga-a[aria-pressed=true] i svg{stroke:var(--surface)}
 .ga .link-btn{justify-self:center}
-.ga-l{justify-self:start;margin-top:10px;color:var(--pine);font-weight:600;font-size:1.1rem;border:1.5px solid var(--pine);border-radius:22px;padding:8px 16px;text-decoration:none;text-align:left}
 .go-r{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .go{display:inline-flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;padding:0 14px 0 11px;border:0;border-radius:12px;background:color-mix(in srgb,var(--pine) 14%,transparent);color:var(--pine);font-family:inherit;font-weight:600;font-size:1.1rem;text-decoration:none;cursor:pointer}
 .go svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -255,6 +254,7 @@ button.set-r{cursor:pointer}
 .today-tag{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--pine)}
 
 /* Pages Plan et Infos */
+.r-n1{margin-top:20px}
 .page-h{padding-block:20px 12px;display:grid;gap:4px}
 .page-h h1{font-size:2.2rem}
 .page-h p{color:var(--muted);font-size:.9rem}
@@ -327,7 +327,6 @@ button.set-r{cursor:pointer}
 .p-l{font-size:1.1rem;color:var(--muted)}
 .p-l b{color:var(--ink)}
 .p-chev{color:var(--pine);font-size:2rem;line-height:1}
-.p-back{background:none;border:0;padding:12px 8px 4px 0;color:var(--pine);font-weight:600;font-size:1.15rem;cursor:pointer}
 .p-lab{font-size:1.45rem;margin:20px 0 10px}
 .p-act{display:grid;gap:12px;margin-top:20px}
 .p-ghost{min-height:52px;width:100%;border:1px solid var(--pine);border-radius:10px;color:var(--pine);font-weight:700;font-size:1.15rem;background:none;cursor:pointer}
@@ -477,10 +476,9 @@ button.set-r{cursor:pointer}
 .pc-t small{font-size:.95rem;display:block}
 #v-parc .page-h h1{font-size:2rem;overflow-wrap:anywhere}
 #v-parc .page-h p{font-size:1.15rem;grid-column:1/-1}
-#pc-ga{grid-column:1/-1;justify-self:start}
-#v-parc .pc-top{grid-template-columns:1fr auto;align-items:center}
-#pc-ren{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--pine);cursor:pointer}
-#pc-ren svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#v-parc .pc-top{grid-template-columns:1fr auto auto;column-gap:10px;align-items:center}
+#pc-ren,#pc-ga{box-sizing:border-box;width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--pine);cursor:pointer}
+#pc-ren svg,#pc-ga svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .pc-up{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600;color:var(--pine)}
 .w-tip{position:absolute;top:0;display:grid;gap:1px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:1rem;line-height:1.3;white-space:nowrap;pointer-events:none}
 .w-tip b{font-size:1.15rem}
@@ -501,7 +499,6 @@ button.set-r{cursor:pointer}
 
 <div class="run-bar" id="run-bar" hidden><span id="rb-t"></span><button type="button" class="link-btn" id="rb-go">Plan en cours</button><button type="button" class="p-ghost" id="rb-re">Reprendre ce plan</button></div>
 <section id="v-week" class="view mine" aria-label="Semaine">
-  <button type="button" class="p-back" id="wk-back" hidden></button>
   <header class="top">
     <button type="button" class="btn" id="wk-send" hidden><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.2 6.6 9 2.5h6l.8 4.1M8.2 17.4 9 21.5h6l.8-4.1"/><circle cx="12" cy="12" r="6.6"/><path d="M12 15V9.2M9.5 11.6 12 9.1l2.5 2.5"/></svg></button>
     <div class="top-row">
@@ -555,8 +552,7 @@ button.set-r{cursor:pointer}
 </section>
 
 <section id="v-parc" class="view" aria-label="Parcours" hidden>
-  <button type="button" class="p-back" id="pc-back">‹ Forme</button>
-  <div class="page-h pc-top"><h1 id="pc-h"></h1><button type="button" id="pc-ren" aria-label="Renommer le parcours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20zM14.500 6l3.500 3.500"/></svg></button><a class="ga-l" id="pc-ga" target="_blank" rel="noopener">Garmin Connect ›</a></div>
+  <div class="page-h pc-top"><h1 id="pc-h"></h1><button type="button" id="pc-ren" aria-label="Renommer le parcours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19 4 20zM14.500 6l3.500 3.500"/></svg></button><a id="pc-ga" target="_blank" rel="noopener" aria-label="Ouvrir le parcours dans Garmin Connect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 4.500h6v6M19.500 4.500l-9 9M17.500 14v4a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 18V8A1.500 1.500 0 0 1 6 6.500h4"/></svg></a></div>
   <div class="fo" id="pc-c"></div>
 </section>
 
@@ -584,7 +580,7 @@ button.set-r{cursor:pointer}
 </section>
 
 <section id="v-icu" class="view" aria-label="Intervals.icu" hidden>
-  <button type="button" class="p-back" id="ic-back">‹ Réglages</button><div class="page-h"><h1>Intervals.icu</h1></div>
+  <div class="page-h"><h1>Intervals.icu</h1></div>
   <div class="w-box sy">
     <p class="sy-h"><b>Séances vers Garmin</b><span class="sy-tag" id="ic-tag"></span></p>
     <p class="sy-err" id="ic-err" role="alert" hidden></p>
@@ -602,7 +598,7 @@ button.set-r{cursor:pointer}
 </section>
 
 <section id="v-garmin" class="view" aria-label="Garmin" hidden>
-  <button type="button" class="p-back" id="ga-back">‹ Réglages</button><div class="page-h"><h1>Garmin</h1></div>
+  <div class="page-h"><h1>Garmin</h1></div>
   <div class="w-box sy">
     <p class="sy-h"><b>Garmin Connect</b><span class="sy-tag" id="ga-tag"></span></p>
     <p class="sy-err" id="ga-err" role="alert" hidden></p>
@@ -621,7 +617,7 @@ button.set-r{cursor:pointer}
 </section>
 
 <section id="v-sync" class="view" aria-label="Connexion" hidden>
-  <button type="button" class="p-back" id="sy-back">‹ Réglages</button><div class="page-h"><h1>Connexion</h1></div>
+  <div class="page-h"><h1>Connexion</h1></div>
   <div class="w-box sy">
       <p class="sy-h"><b>GitHub</b><span class="sy-tag" id="sy-tag"></span></p>
       <p class="sy-err" id="sy-err" role="alert" hidden></p>
@@ -1259,7 +1255,6 @@ function display(v){
 }
 function renderMode(){
   const one=view==="one";$("v-week").classList.toggle("mine",!one);
-  $("wk-back").hidden=!one;$("wk-back").textContent="‹ "+(from==="week"?"Ma semaine":"Suivi");
   $("wk-next").hidden=one||home>=W.length-1;renderSend();
 }
 // Ajoute une étape.
@@ -1332,7 +1327,7 @@ function renderPlans(){
     renderSyncTag();return;
   }
   const p=PLANS.find(x=>x.id===vp),ids=runsOf(vp),my=d=>d.toLocaleDateString("fr-FR",{month:"short",year:"numeric"}).replace(/^./,c=>c.toUpperCase());
-  box.innerHTML=`<button type="button" class="p-back" id="p-back">‹ Plans</button><div class="page-h"><h1>${p.name}</h1></div><p class="p-l">${TYPE[p.type]} · ${p.weeks.length} semaines</p>`
+  box.innerHTML=`<div class="page-h"><h1>${p.name}</h1></div><p class="p-l">${TYPE[p.type]} · ${p.weeks.length} semaines</p>`
     +(ids.length?`<h2 class="p-lab">Réalisations</h2>`:"")
     +ids.map(id=>peek(id,()=>{const t=total(),pc=Math.round(t.done/t.total*100);
       return `<button type="button" class="p-c${id===act?" on":""}" data-run="${id}"><span class="p-h"><b class="p-r">${my(START)} → ${my(addD(monday(W.length-1),6))}</b><span class="p-pc">${pc} %</span></span><span class="p-l">${status(id)} · ${t.done} séance${pl(t.done)} sur ${t.total} · ${fmtKm(t.km)}</span>${bar(t)}</button>`})).join("")
@@ -1378,7 +1373,6 @@ if(!RO){
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.plan)openPlan(b.dataset.plan);
     else if(b.dataset.run)openRun(b.dataset.run,"plan");
-    else if(b.id==="p-back"){vp&&history.state?.p&&history.state.n?history.back():openPlan(null)}
     else if(b.id==="p-view")openRun("plan:"+vp,"plan");
     else if(b.id==="p-start"){
       const p=PLANS.find(x=>x.id===vp),last=p.weeks[p.weeks.length-1],mon=addD(today,(8-(today.getDay()||7))%7||7);
@@ -1430,8 +1424,7 @@ function renderRenfo(){
     return;
   }
   if(!ed||ed.id!==vs)ed={...JSON.parse(JSON.stringify(drafts[vs]||series[vs]||{name:"",tours:3,ex:[]})),id:vs};
-  box.innerHTML=`<button type="button" class="p-back" id="r-back">‹ Renfo</button>
-    <label class="ps-l">Nom de la série<input id="r-name" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(ed.name)}"></label>
+  box.innerHTML=`<label class="ps-l r-n1">Nom de la série<input id="r-name" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(ed.name)}"></label>
     <div class="r-t"><span id="r-tl">Tours</span><div role="group" aria-labelledby="r-tl"><button type="button" data-t="-1" aria-label="Un tour de moins"${ed.tours<2?" disabled":""}>−</button><b aria-live="polite">${ed.tours}</b><button type="button" data-t="1" aria-label="Un tour de plus"${ed.tours>19?" disabled":""}>+</button></div></div>
     <h2 class="p-lab">Exercices</h2>
     ${ed.ex.length?`<ol class="r-x" id="r-x">${ed.ex.map(([n,d,p],k)=>`<li data-k="${k}"><button type="button" class="r-g" aria-label="Déplacer ${esc(n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button><button type="button" class="r-o" data-ex="${k}"><b>${esc(n)}</b><span>${fmtSec(d)}${p&&k<ed.ex.length-1?" · repos "+fmtSec(p):""}</span></button>${vidLink(ed.ex[k],"r-v")}</li>`).join("")}</ol>`:""}
@@ -1465,7 +1458,6 @@ if(!RO){
     if(b.dataset.serie)openSerie(b.dataset.serie);
     else if(b.dataset.play)openPlayer(series[b.dataset.play]);
     else if(b.id==="r-new")openSerie(Object.keys(drafts).find(id=>!series[id])||"s"+Date.now().toString(36));
-    else if(b.id==="r-back"){history.state?.s&&history.state.n?history.back():openSerie(null)}
     else if(b.dataset.t){ed.tours+=+b.dataset.t;draft();renderRenfo();const x=$("r-in").querySelector(`[data-t="${b.dataset.t}"]`);x.focus()}
     else if(b.dataset.ex)openEx(+b.dataset.ex);
     else if(b.id==="r-addx")openEx(ed.ex.length);
@@ -1646,7 +1638,6 @@ if(!RO){
 $("prev").onclick=()=>turnWeek(-1);
 $("next").onclick=()=>turnWeek(1);
 $("wk-next").onclick=()=>goWeek(home+1);
-$("wk-back").onclick=()=>{if(history.state?.n)history.back();else show(from)};
 const days=$("days");
 const srcOf=li=>li.dataset.src;
 function swapDays(a,b){
@@ -1828,7 +1819,6 @@ function renderGa(){
 }
 if(!RO){
   $("set-gar").onclick=()=>GNAT?show("garmin"):$("set-apk").click();
-  $("ga-back").onclick=()=>show("set");
   $("ga-form").addEventListener("submit",e=>{
     e.preventDefault();const t=$("ga-k").value.replace(/\s/g,"");if(!t)return;
     $("ga-k").value="";ga.ko=false;gaErr="";GNAT.garminCle(t);gaBusy=false;foClear();gaLoad(true);foLoad(true);pcLoad(true);
@@ -2046,7 +2036,7 @@ function renderPcs(){
 const openParc=c=>{pcFrom=view==="week"?"Ma semaine":view==="one"?"Semaine "+(vw+1):"";step({v:"parc",w:vw,c,f:pcFrom});pcCur=c;display("parc");window.scrollTo(0,0)};
 function renderParc(){
   const p=pcOf(pcCur),l=p.l,hr=l.filter(a=>a.a),day=a=>dn(dateOf(a.d));
-  $("pc-back").textContent="‹ "+(pcFrom||"Forme");$("pc-h").textContent=p.name;$("pc-ga").href="https://connect.garmin.com/modern/course/"+p.c;
+  $("pc-h").textContent=p.name;$("pc-ga").href="https://connect.garmin.com/modern/course/"+p.c;
   const card=(k,c,name,ic,big,unit,sub)=>`<div class="w-box fo-c" data-p="${k}" style="--c:var(--${c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${name}</h2><p>${big}<small>${unit}</small></p><span>${sub}</span></div><div class="w-plot"><svg role="img"></svg></div></div>`;
   const diff=(l,f,u)=>{if(l.length<2)return "le "+fmtY(dateOf(l[0].d));const d=Math.round(f(l.at(-1)))-Math.round(f(l[0]));return (d>0?"+":d<0?"−":"")+Math.abs(d)+" "+u+" depuis le "+fmtY(dateOf(l[0].d))};
   $("pc-c").innerHTML=(l.length?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(pcPace(l.at(-1))),"/km",diff(l,pcPace,"s")):"")
@@ -2072,7 +2062,6 @@ if(!RO){
   $("ns-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ns-n").value.trim();if(t)pnames[pcCur]=t;else delete pnames[pcCur];commit();$("nsheet").close();renderParc();renderWeek()});
   $("ns-no").onclick=()=>$("nsheet").close();
   $("nsheet").addEventListener("click",e=>{if(e.target===$("nsheet"))$("nsheet").close()});
-  $("pc-back").onclick=()=>{if(history.state?.n)history.back();else show("weight")};
 }
 // Saisie du poids ou de la tension, pour aujourd'hui ou un jour passé
 function openWeight(n,kind="kg",no=-1){
@@ -2239,7 +2228,6 @@ if(!RO){
    
     $("sy-go").disabled=true;await sync.connect(t);$("sy-go").disabled=false;i.value="";
   });
-  $("sy-back").onclick=()=>show("set");
   $("set-sync").onclick=()=>show("sync");
   $("set-eau").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;const w=eau();
@@ -2378,7 +2366,7 @@ function renderIcu(){
   renderSyncTag();renderSend();
 }
 if(!RO){
-  $("set-icu").onclick=()=>show("icu");$("ic-back").onclick=()=>show("set");
+  $("set-icu").onclick=()=>show("icu");
   $("wk-send").onclick=()=>{if(!icu.key||icu.ko)show("icu");else icuRun(true)};
   $("ic-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ic-k").value.replace(/[^\x21-\x7e]/g,"");if(!t)return;$("ic-k").value="";icu={key:t};icuErr="";icuSave();icuRun()});
   $("ic-stop").onclick=()=>{icu={};icuErr="";icuSave();renderIcu()};
