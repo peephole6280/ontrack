@@ -381,6 +381,10 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("envoi : renfo à part, une fois par semaine hors week-end choc",n("W.every((w,i)=>['mon','tue','wed','thu','sat','sun'].flatMap(x=>workouts(i,x)).filter(o=>o.type==='WeightTraining').length===(w.choc?0:1))"));
   ok("envoi : identifiants tous différents",n("(()=>{const l=W.flatMap((w,i)=>['mon','tue','wed','thu','sat','sun'].flatMap(x=>workouts(i,x).map(o=>i+x+o.part)));return new Set(l).size===l.length})()"));
   n("show('week');vw=0;open.add('0-tue');renderWeek()");ok("séance ouverte : seulement la durée à changer",n("!!$('days').querySelector('.edit')")&&!/Échauffement|Lap/.test(n("$('days').textContent")));
+  {const kd=n("JSON.stringify([done,mods,swaps])");n("mods={0:{thu:70}};done={};open.clear()");for(const x of ["tue","wed","thu","sat"]){const q=s=>n("$('days').querySelector('[data-src="+x+"] "+s+"')?1:0");
+    n("open.add('0-"+x+"');renderWeek()");const av=q(".edit");n("setDone('"+x+"',[60,9]);renderWeek()");const ap=q(".edit")+q(".d-head:not(:disabled)"),co=q(".check");n("setDone('"+x+"',null);renderWeek()");
+    ok("séance validée ("+x+") : durée non modifiable, de nouveau après annulation",av===1&&ap===0&&co===1&&q(".edit")===0&&q(".d-head:not(:disabled)")===1,[av,ap,co])}
+  ok("séance validée : durée déjà changée gardée",n("mods[0].thu")===70);n("[done,mods,swaps]="+kd+";keep();commit();open.clear();renderWeek()")}
 
   // Faux Intervals.icu : ev = calendrier ; une séance de l'utilisateur ne doit jamais bouger
   window.ev=[{id:1,external_id:null,category:"WORKOUT",start_date_local:n("dkey(TD+1)")+"T00:00:00",name:"perso"}];window.log=[];window.im="";window.thr=4;window.eid=10;

@@ -1034,7 +1034,8 @@ function renderWeek(){
     const cls="day"+(s?.race?" race":"")+(isDone(i,src)?" done":"")+(isToday?" today":"");
     const top=`<b class="d-day">${WEEK[k][0]}</b><span class="d-dt">${PREVIEW?"":fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
     const day=WEEK[k][0].toLowerCase();
-    const canEdit=!s.fixed&&!ro,isOpen=canEdit&&open.has(i+"-"+src);
+    const canEdit=!s.fixed&&!ro&&!isDone(i,src), // séance validée : la durée prévue ne se change plus
+      isOpen=canEdit&&open.has(i+"-"+src);
     return `<li class="${cls}" data-src="${src}" data-k="${k}">
       <div class="d-main">
         <div class="d-row">
@@ -1062,6 +1063,7 @@ function renderWeek(){
 const isDone=(i,src)=>!!done[i]?.[src];
 function setDone(src,v){
   const d=done[vw]||(done[vw]={});
+  open.delete(vw+"-"+src);
   if(v){d[src]=v;if(src===renfoSrc(vw))delete d.renfo;swaps[vw]=layout(vw)}else delete d[src]; // les jours d'une semaine entamée ne bougent plus
   if(!Object.keys(d).length)delete done[vw];
   commit();
