@@ -435,6 +435,12 @@ button.set-r{cursor:pointer}
 .ws-d{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center}
 .wheels[hidden]{display:none}
 #ws-err:empty{display:none}
+.ws-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ws-m[hidden]{display:none}
+.ws-m button{min-height:56px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);display:grid;align-content:center;justify-items:center;cursor:pointer}
+.ws-m b{font-family:var(--f-display);font-weight:700;font-size:1.35rem;line-height:1.1}
+.ws-m span{font-size:.95rem;color:var(--muted)}
+.ws-m [aria-pressed=true]{background:var(--taper-soft);border-color:var(--taper);box-shadow:inset 0 0 0 1px var(--taper)}
 .fo-c{gap:8px}
 .fo-h{display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 12px}
 .fo-h h2{display:flex;gap:9px;align-items:center;font-size:1.45rem;color:var(--c)}
@@ -634,6 +640,7 @@ button.set-r{cursor:pointer}
   <form method="dialog" id="ws-form">
     <div class="sh-head" id="ws-head"><span class="grab" aria-hidden="true"></span><div class="ws-d"><button type="button" class="nav-btn" id="ws-p" aria-label="Jour précédent">‹</button><h2 id="ws-t" aria-live="polite"></h2><button type="button" class="nav-btn" id="ws-n" aria-label="Jour suivant">›</button></div></div>
     <div class="wheels one" id="ws-kg"><div class="wheel" role="group" aria-label="Poids"><div class="col" id="w-kg" data-n="170" data-from="30" aria-label="Kilos"></div><u>,</u><div class="col" id="w-hg" data-n="10" aria-label="Centaines de grammes"></div><u>kg</u></div></div>
+    <div class="ws-m" id="ws-m" role="group" aria-label="Mesures du jour" hidden></div>
     <div class="wheels" id="ws-ta" hidden>
       <div role="group" aria-label="Systolique"><span class="wl">Systolique</span><div class="wheel"><div class="col c3" id="w-sy" data-n="181" data-from="70" aria-label="Systolique en millimètres de mercure"></div></div></div>
       <div role="group" aria-label="Minimale"><span class="wl">Minimale</span><div class="wheel"><div class="col c3" id="w-di" data-n="121" data-from="30" aria-label="Minimale en millimètres de mercure"></div></div></div>
@@ -784,7 +791,8 @@ function use(id,fresh){
 const known=id=>!!id&&(id.startsWith("plan:")?PLANS.some(p=>p.id===id.slice(5)):!!planOf(runOf(id)));
 // Lit une autre réalisation sans changer ce qui est affiché.
 function peek(id,f){const v=vr;if(id===v)return f();use(id);try{return f()}finally{use(v)}}
-// Tension : tension["2026-12-28"] = [124,78]. Donnée de santé et dépôt public : elle n'entre jamais dans state(), donc jamais sur GitHub.
+// Tension : tension["2026-12-28"] = [[124,78,"07:05"],…], plusieurs mesures par jour, heure connue seulement si saisie le jour même.
+// La première version gardait une seule mesure, [124,78] : taOf() lit les deux formes. Donnée de santé et dépôt public : elle n'entre jamais dans state(), donc jamais sur GitHub.
 let tension=load(K.ta,{}),warned=false;
 function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.ta,JSON.stringify(tension));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
@@ -1771,16 +1779,17 @@ if(!RO){
 const dkey=n=>new Date(n*DAY).toISOString().slice(0,10);
 const fmtKg=x=>x.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmtDelta=x=>{const r=Math.round(x*10)/10;return (r>0?"+":r<0?"−":"")+fmtKg(Math.abs(r))+" kg"};
-let wRange=91,wDay=null,wKind="kg";
+let wRange=91,wDay=null,wKind="kg",wNo=-1; // wNo : mesure de tension en cours de correction, -1 pour une nouvelle
 // Tous les relevés, du plus ancien au plus récent, avec la moyenne des 7 derniers jours : elle lisse les variations d'eau d'un jour à l'autre.
 function weightList(){
   const l=Object.keys(weights).sort().map(k=>({n:Date.parse(k)/DAY,v:weights[k]}));
   l.forEach(p=>{const s=l.filter(q=>q.n<=p.n&&q.n>p.n-7);p.avg=s.reduce((a,q)=>a+q.v,0)/s.length});
   return l;
 }
-// Même lissage pour les deux valeurs de la tension
+const taOf=k=>{const v=tension[k];return !v?[]:Array.isArray(v[0])?v:[v]};
+// Une valeur par jour : la moyenne de ses mesures (m). Même lissage pour les deux valeurs.
 function tensionList(){
-  const l=Object.keys(tension).sort().map(k=>({n:Date.parse(k)/DAY,v:tension[k][0],v2:tension[k][1]}));
+  const l=Object.keys(tension).sort().map(k=>{const m=taOf(k),avg=i=>m.reduce((a,x)=>a+x[i],0)/m.length;return {n:Date.parse(k)/DAY,m,v:avg(0),v2:avg(1)}});
   l.forEach(p=>{const s=l.filter(q=>q.n<=p.n&&q.n>p.n-7);p.avg=s.reduce((a,q)=>a+q.v,0)/s.length;p.avg2=s.reduce((a,q)=>a+q.v2,0)/s.length});
   return l;
 }
@@ -1798,8 +1807,8 @@ const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="
 function foCard(k,l,n0){
   const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
-  const sub=o.duo&&last?(last.n===TD?"Aujourd'hui":day(last.n)):!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):[last.n<TD-1&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
-  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.duo?"/"+o.fmt(last.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n===TD?"Modifier":"Saisir"} ${o.mine}</button>`:""}</div>`;
+  const sub=o.duo&&last?last.m.length<2?(last.n===TD?"Aujourd'hui":day(last.n)):last.n===TD?`Moyenne de ${last.m.length} mesures`:`${day(last.n)} · ${last.m.length} mesures`:!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):[last.n<TD-1&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
+  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.duo?"/"+o.fmt(last.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n!==TD?"Saisir "+o.mine:o.duo?"Ajouter une mesure":"Modifier "+o.mine}</button>`:""}</div>`;
 }
 // Les mesures de l'onglet Forme. Points : valeurs du jour ; ligne : moyenne des 7 derniers jours, ou escalier pour la VO2 max.
 const FO={
@@ -1816,14 +1825,14 @@ function drawCurve(k,l,n0){
   let p=l.filter(q=>q.n>=n0);
   // Escalier : la dernière valeur connue vaut jusqu'à la suivante, et jusqu'à aujourd'hui
   if(o.step){const b=l.filter(q=>q.n<n0).at(-1);if(b)p=[{...b,at:n0},...p]}
-  const shown=p.length?p:[l.at(-1)||{v:0,avg:0,v2:0,avg2:0}]; // sans mesure : cadre et dates, sans graduations
-  let lo=Math.min(...shown.map(q=>o.duo?Math.min(q.v2,q.avg2):Math.min(q.v,q.avg))),hi=Math.max(...shown.map(q=>Math.max(q.v,q.avg)));
+  const shown=p.length?p:[l.at(-1)||{v:0,avg:0,v2:0,avg2:0,m:[[0,0]]}]; // sans mesure : cadre et dates, sans graduations
+  let lo=Math.min(...shown.map(q=>o.duo?Math.min(...q.m.map(a=>a[1])):Math.min(q.v,q.avg))),hi=Math.max(...shown.map(q=>o.duo?Math.max(...q.m.map(a=>a[0])):Math.max(q.v,q.avg)));
   if(hi-lo<o.min){const c=(hi+lo)/2;lo=c-o.min/2;hi=c+o.min/2}
   const st=o.steps.find(x=>(hi-lo)/x<=4)||50;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
   const L=42,R=w-10,T=12,B=H-30,x=n=>L+(n-n0)/(TD-n0)*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
   for(let v=lo;v<=hi+1e-6;v+=st){el("line",{x1:L,x2:R,y1:y(v),y2:y(v),class:"c-grid"});if(l.length)el("text",{x:L-8,y:y(v)+5,"text-anchor":"end",class:"c-axis"},v.toLocaleString("fr-FR",{minimumFractionDigits:st<1?1:0}))}
   [n0,Math.round((n0+TD)/2),TD].forEach((n,k)=>el("text",{x:x(n),y:H-6,"text-anchor":["start","middle","end"][k],class:"c-axis"},fmtY(dnDate(n))));
-  if(!o.step)p.forEach(q=>[q.v,q.v2].forEach(v=>v!=null&&el("circle",{cx:x(q.n),cy:y(v),r:p.length>60?2.5:4,class:"w-dot"})));
+  if(!o.step)p.forEach(q=>(o.duo?q.m.flatMap(a=>[a[0],a[1]]):[q.v]).forEach(v=>el("circle",{cx:x(q.n),cy:y(v),r:p.length>60?2.5:4,class:"w-dot"})));
   // Pas de trait à travers un trou de plus d'une semaine
   if(p.length)el("path",{class:"w-line",d:o.step?p.map((q,k)=>(k?"H"+x(q.n).toFixed(1)+"V":"M"+x(q.at??q.n).toFixed(1)+" ")+y(q.v).toFixed(1)).join("")+"H"+x(TD).toFixed(1)
     :p.map((q,k)=>(k&&q.n-p[k-1].n<=7?"L":"M")+x(q.n).toFixed(1)+" "+y(q.avg).toFixed(1)).join("")});
@@ -1841,7 +1850,7 @@ function pointCurve(svg,cx){
   hideTips(svg);
   const q=o.step?svg.pts.filter(c=>c.x<=px).at(-1)||svg.pts[0]:svg.pts.reduce((a,c)=>Math.abs(c.x-px)<Math.abs(a.x-px)?c:a),u=o.unit?" "+o.unit:"";
   svg.cross.setAttribute("x1",q.x);svg.cross.setAttribute("x2",q.x);svg.cross.setAttribute("visibility","visible");
-  t.innerHTML=`<span>${o.step?"Depuis le ":""}${fmtY(dnDate(q.n))}</span><b>${o.fmt(q.v)}${o.duo?"/"+o.fmt(q.v2):""}${u}</b>${o.step?"":`<span>moy. ${o.fmt(q.avg)}${o.duo?"/"+o.fmt(q.avg2):""}</span>`}`;t.hidden=false;
+  t.innerHTML=`<span>${o.step?"Depuis le ":""}${fmtY(dnDate(q.n))}${q.m?.length>1?` · ${q.m.length} mesures`:""}</span><b>${o.fmt(q.v)}${o.duo?"/"+o.fmt(q.v2):""}${u}</b>${o.step?"":`<span>moy. ${o.fmt(q.avg)}${o.duo?"/"+o.fmt(q.avg2):""}</span>`}`;t.hidden=false;
   t.style.left=(q.x>b.width/2?q.x-t.offsetWidth-10:q.x+10)+"px";
 }
 const hideTips=not=>$("fo-in").querySelectorAll(".w-plot svg").forEach(s=>{if(s===not)return;s.parentNode.querySelector(".w-tip").hidden=true;s.cross?.setAttribute("visibility","hidden")});
@@ -1903,27 +1912,34 @@ async function foLoad(force){
 }
 const foClear=()=>{foTour++;foBusy=false;foErr="";fo=foNew();foSave()};
 // Saisie du poids ou de la tension, pour aujourd'hui ou un jour passé
-function openWeight(n,kind="kg"){
-  const o=kind==="ta"?tension:weights,l=FO[kind].list(),v=o[dkey(n)],near=[...l].reverse().find(p=>p.n<=n)||l[0];
-  wDay=n;wKind=kind;
+function openWeight(n,kind="kg",no=-1){
+  const day=kind==="ta"?taOf(dkey(n)):[],l=FO[kind].list(),v=kind==="ta"?day[no]:weights[dkey(n)],near=[...l].reverse().find(p=>p.n<=n)||l[0];
+  wDay=n;wKind=kind;wNo=no;
   $("ws-t").textContent=n===TD?"Aujourd'hui":n===TD-1?"Hier":dnDate(n).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase())+yr(dnDate(n));
   $("ws-n").disabled=n>=TD;$("ws-del").hidden=v==null;$("ws-err").textContent="";
+  $("ws-ok").textContent=kind==="ta"&&day.length&&no<0?"Ajouter":"Enregistrer";$("ws-del").textContent=kind==="ta"&&day.length>1?"Supprimer cette mesure":"Supprimer";
+  $("ws-m").hidden=!day.length;$("ws-m").innerHTML=day.map((m,k)=>`<button type="button" data-m="${k}" aria-pressed="${k===no}"><b>${m[0]}/${m[1]}</b>${m[2]?`<span>${m[2]}</span>`:""}</button>`).join("");
   $("ws-kg").hidden=kind==="ta";$("ws-ta").hidden=kind!=="ta";
   const first=!$("wsheet").open;if(first)$("wsheet").showModal();
   const set=(id,k)=>{colSet($(id),k);$(id).setAttribute("aria-valuenow",k+ +($(id).dataset.from||0))};
-  if(kind==="ta"){const [a,b]=v||(near?[near.v,near.v2]:[120,80]);set("w-sy",a-70);set("w-di",b-30)}
+  if(kind==="ta"){const [a,b]=v||day.at(-1)||near?.m.at(-1)||[120,80];set("w-sy",a-70);set("w-di",b-30)}
   else{const kg=Math.round((v??near?.v??70)*10);set("w-kg",Math.floor(kg/10)-30);set("w-hg",kg%10)}
   if(first)$("ws-ok").focus({preventScroll:true});
 }
 function closeWeight(v){
-  const o=wKind==="ta"?tension:weights;
-  if(v===null)delete o[dkey(wDay)];else if(v!==undefined)o[dkey(wDay)]=v;
+  const k=dkey(wDay);
+  if(wKind==="ta"&&v!==undefined){
+    const l=[...taOf(k)],now=new Date(),h=dn(now)===wDay?[String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")]:[];
+    if(v===null)l.splice(wNo,1);else if(wNo<0)l.push([...v,...h]);else l[wNo]=[...v,...l[wNo].slice(2)];
+    if(l.length)tension[k]=l;else delete tension[k];
+  }else if(v===null)delete weights[k];else if(v!==undefined)weights[k]=v;
   $("wsheet").close();
   if(v!==undefined){commit();renderWeight()}
   $("fo-in").querySelector(`[data-in="${wKind}"]`)?.focus({preventScroll:true});
 }
 if(!RO){
   $("ws-p").onclick=()=>openWeight(wDay-1,wKind);
+  $("ws-m").addEventListener("click",e=>{const b=e.target.closest("button");if(b)openWeight(wDay,"ta",+b.dataset.m===wNo?-1:+b.dataset.m)});
   $("ws-n").onclick=()=>openWeight(wDay+1,wKind);
   $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in]");if(b)b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
   $("w-rg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wRange=+b.dataset.r;renderWeight()}});
