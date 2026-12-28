@@ -53,7 +53,11 @@ def start():
     sh(f"am start -W -n {PKG}/.Ecran")
     for _ in range(60):
         try:
-            pid=sh(f"pidof {PKG}")
+            pid=sh(f"pidof {PKG}",ok=False)
+            if not pid: # fermée avec les services Google du téléphone simulé : on relance. Un plantage de l'app, lui, reste un échec
+                morts=[l for l in sh("logcat -d -b events",ok=False).splitlines() if "am_kill" in l and PKG in l]
+                if not morts or "depends on provider com.google.android.gms" not in morts[-1]:raise RuntimeError("app fermée")
+                print("note  app fermée avec les services Google, relancée",flush=True);sh("logcat -c -b events",ok=False);time.sleep(5);sh(f"am start -W -n {PKG}/.Ecran");pid=sh(f"pidof {PKG}")
             adb("forward","tcp:9222",f"localabstract:webview_devtools_remote_{pid}")
             t=[x for x in json.load(urllib.request.urlopen("http://127.0.0.1:9222/json",timeout=3)) if x["type"]=="page"][0]
             ws=websocket.create_connection(t["webSocketDebuggerUrl"].replace("localhost","127.0.0.1"),suppress_origin=True,timeout=20)
