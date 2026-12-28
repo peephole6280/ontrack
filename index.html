@@ -427,7 +427,14 @@ button.set-r{cursor:pointer}
 /* Poids */
 .fo{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .fo .fold{margin:0}
-.fo #w-add.btn{min-height:50px;font-size:1.15rem}
+.fo-c>.btn{min-height:50px;font-size:1.15rem}
+.fo-l{display:flex;gap:18px;color:var(--muted);font-size:1.05rem}
+.fo-l i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle;background:var(--c)}
+.w-line.b{stroke:var(--c2)}
+.w-end.b,.fo-l i.b{fill:var(--c2);background:var(--c2)}
+.ws-d{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center}
+.wheels[hidden]{display:none}
+#ws-err:empty{display:none}
 .fo-c{gap:8px}
 .fo-h{display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 12px}
 .fo-h h2{display:flex;gap:9px;align-items:center;font-size:1.45rem;color:var(--c)}
@@ -435,7 +442,6 @@ button.set-r{cursor:pointer}
 .fo-h p{margin:0;grid-row:1/3;grid-column:2;font-family:var(--f-display);font-weight:700;font-size:2.7rem;line-height:1;white-space:nowrap}
 .fo-h p small{margin-left:5px;font-size:1.15rem;font-weight:600;color:var(--muted)}
 .fo-h span{color:var(--muted);font-size:1.05rem}
-.w-cal{display:grid;gap:12px}
 .fo-r .dim{white-space:nowrap}
 .w-box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 12px;display:grid;gap:12px}
 .w-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -451,18 +457,6 @@ button.set-r{cursor:pointer}
 .w-tip b{font-size:1.15rem}
 .w-sw{width:9px;height:9px;border-radius:50%;background:var(--muted);opacity:.6}
 .w-sw.l{width:18px;height:3px;border-radius:2px;background:var(--pine);opacity:1}
-.cal-h{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center}
-.cal-h h2{font-size:1.6rem}
-.cal-h span{font-size:1rem;color:var(--muted)}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cal>span{text-align:center;font-weight:600;font-size:.95rem;color:var(--muted)}
-.cal button{height:58px;padding:0;border-radius:8px;border:1px solid transparent;background:none;display:grid;align-content:center;justify-items:center;gap:3px;cursor:pointer}
-.cal button i{font-style:normal;font-size:.88rem;line-height:1;color:var(--muted)}
-.cal button b{font-family:var(--f-display);font-weight:700;font-size:1.3rem;line-height:1}
-.cal .has{background:var(--pine-soft)}
-.cal .miss{border:1px dashed var(--line)}
-.cal .now{border:2px solid var(--pine)}
-.cal button:disabled{opacity:.45;cursor:default}
 .wheels.one{grid-template-columns:minmax(0,1fr)}
 
 /* Barre d'onglets */
@@ -525,13 +519,6 @@ button.set-r{cursor:pointer}
 <section id="v-weight" class="view" aria-label="Forme" hidden>
   <div class="page-h"><h1>Forme</h1></div>
   <div class="fo">
-    <button type="button" id="w-add"></button>
-    <details class="fold" id="f-cal"><summary>Historique du poids</summary>
-      <div class="w-cal">
-        <div class="cal-h"><button type="button" class="nav-btn" id="cal-p" aria-label="Mois précédent">‹</button><div><h2 id="cal-t"></h2><span id="cal-m"></span></div><button type="button" class="nav-btn" id="cal-n" aria-label="Mois suivant">›</button></div>
-        <div class="cal" id="cal"></div>
-      </div>
-    </details>
     <div class="w-rg" id="w-rg" role="group" aria-label="Période"><button type="button" data-r="30">1 mois</button><button type="button" data-r="91">3 mois</button><button type="button" data-r="0">Tout</button></div>
     <div class="fo" id="fo-in"></div>
   </div>
@@ -546,8 +533,8 @@ button.set-r{cursor:pointer}
   <div class="fo">
     <details class="fold" id="f-al"><summary>Allures</summary><div class="al" id="set-al"></div></details>
     <details class="fold" id="f-notif"><summary>Notifications</summary><div>
-      <div id="set-kg" hidden><h2 class="set-h">Poids</h2>
-        <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel du poids"></button></div>
+      <div id="set-kg" hidden><h2 class="set-h">Forme</h2>
+        <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel de forme"></button></div>
         <div id="rem-r">
           <div class="set-r" id="rem-t" hidden><label for="rem-ht">Télétravail</label><input type="time" id="rem-ht" required></div>
           <div class="set-r"><label for="rem-h" id="rem-l">Heure</label><input type="time" id="rem-h" required></div>
@@ -645,8 +632,13 @@ button.set-r{cursor:pointer}
 
 <dialog id="wsheet" class="sheet" aria-labelledby="ws-t">
   <form method="dialog" id="ws-form">
-    <div class="sh-head" id="ws-head"><span class="grab" aria-hidden="true"></span><h2 id="ws-t"></h2></div>
-    <div class="wheels one"><div class="wheel" role="group" aria-label="Poids"><div class="col" id="w-kg" data-n="170" data-from="30" aria-label="Kilos"></div><u>,</u><div class="col" id="w-hg" data-n="10" aria-label="Centaines de grammes"></div><u>kg</u></div></div>
+    <div class="sh-head" id="ws-head"><span class="grab" aria-hidden="true"></span><div class="ws-d"><button type="button" class="nav-btn" id="ws-p" aria-label="Jour précédent">‹</button><h2 id="ws-t" aria-live="polite"></h2><button type="button" class="nav-btn" id="ws-n" aria-label="Jour suivant">›</button></div></div>
+    <div class="wheels one" id="ws-kg"><div class="wheel" role="group" aria-label="Poids"><div class="col" id="w-kg" data-n="170" data-from="30" aria-label="Kilos"></div><u>,</u><div class="col" id="w-hg" data-n="10" aria-label="Centaines de grammes"></div><u>kg</u></div></div>
+    <div class="wheels" id="ws-ta" hidden>
+      <div role="group" aria-label="Systolique"><span class="wl">Systolique</span><div class="wheel"><div class="col c3" id="w-sy" data-n="181" data-from="70" aria-label="Systolique en millimètres de mercure"></div></div></div>
+      <div role="group" aria-label="Minimale"><span class="wl">Minimale</span><div class="wheel"><div class="col c3" id="w-di" data-n="121" data-from="30" aria-label="Minimale en millimètres de mercure"></div></div></div>
+    </div>
+    <p class="sy-err" id="ws-err" role="alert"></p>
     <button type="submit" class="go" id="ws-ok">Enregistrer</button>
     <button type="button" class="link-btn" id="ws-del">Supprimer</button>
   </form>
@@ -739,7 +731,7 @@ function slotInfo(w,src){
 // Modifications de l'utilisateur : ordre des jours (échanges) et durées (EF ou sortie longue), par semaine
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"],DLBL={mon:"lun.",tue:"mar.",wed:"mer.",thu:"jeu.",fri:"ven.",sat:"sam.",sun:"dim."};
 const WEEK=[["LUN",0],["MAR",1],["MER",2],["JEU",3],["VEN",4],["SAM",5],["DIM",6]];
-const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1",series:"prepa74-series-v1",core:"prepa74-gainage-v1",prefs:"prepa74-reglages-v1"};
+const K={order:"prepa74-ordre-v1",mods:"prepa74-mods-v1",at:"prepa74-maj-v1",tt:"prepa74-teletravail-v1",sw:"prepa74-echanges-v1",done:"prepa74-faites-v1",w:"prepa74-poids-v1",st:"prepa74-dates-v1",plan:"prepa74-plan",runs:"prepa74-realisations-v1",series:"prepa74-series-v1",core:"prepa74-gainage-v1",prefs:"prepa74-reglages-v1",ta:"prepa74-tension-v1"};
 // Application Android (window.Natif) : elle garde sa propre copie des saisies, sauvegardée sur le compte Google.
 // Elle est reprise au démarrage si le navigateur interne n'a rien ou est en retard.
 const NAT=!RO&&window.Natif||null;
@@ -792,8 +784,9 @@ function use(id,fresh){
 const known=id=>!!id&&(id.startsWith("plan:")?PLANS.some(p=>p.id===id.slice(5)):!!planOf(runOf(id)));
 // Lit une autre réalisation sans changer ce qui est affiché.
 function peek(id,f){const v=vr;if(id===v)return f();use(id);try{return f()}finally{use(v)}}
-let warned=false;
-function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
+// Tension : tension["2026-12-28"] = [124,78]. Donnée de santé et dépôt public : elle n'entre jamais dans state(), donc jamais sur GitHub.
+let tension=load(K.ta,{}),warned=false;
+function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.ta,JSON.stringify(tension));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
 const PLAN=10;
@@ -1157,11 +1150,11 @@ function renderWc(){
         return (q?`<path class="b${i===hl?" on":""}" d="M${x} ${h}V${t+4}q0-4 4-4h${b-8}q4 0 4 4V${h}z"/><text class="v" x="${m}" y="${t-6}" text-anchor="middle">${q}</text>`:`<rect class="z${i===hl?" on":""}" x="${x}" y="${h-3}" width="${b}" height="3"/>`)
           +`<text${i===hl?' class="on"':""} x="${m}" y="${h+18}" text-anchor="middle">S${i+1}</text>`}).join("")+"</svg></figure>";
   };
-  box.dataset.x=Math.max(0,(Math.max(last,hl)+2)*bw);
+  box.dataset.x=(hl+2)*bw;
   box.innerHTML=plot("Temps","minutes",d.map(x=>x.min))+plot("Distance","km",d.map(x=>Math.round(x.km)));
   box.scrollLeft=x0;
 }
-// À l'ouverture : les dernières semaines courues
+// À l'ouverture : la semaine en cours
 $("f-chart").addEventListener("toggle",()=>{const b=$("chart").parentNode,m=$("chart").querySelector(".c-now");if($("f-chart").open&&m){const q=m.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollLeft+=q.left+q.width/2-c.left-c.width/2}});
 $("f-weeks").addEventListener("toggle",()=>{const b=$("wk-chart");if($("f-weeks").open&&!b.hidden)b.scrollLeft=b.dataset.x-b.clientWidth});
 
@@ -1778,48 +1771,40 @@ if(!RO){
 const dkey=n=>new Date(n*DAY).toISOString().slice(0,10);
 const fmtKg=x=>x.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmtDelta=x=>{const r=Math.round(x*10)/10;return (r>0?"+":r<0?"−":"")+fmtKg(Math.abs(r))+" kg"};
-let calM=new Date(today.getFullYear(),today.getMonth(),1),wRange=91,wDay=null;
+let wRange=91,wDay=null,wKind="kg";
 // Tous les relevés, du plus ancien au plus récent, avec la moyenne des 7 derniers jours : elle lisse les variations d'eau d'un jour à l'autre.
 function weightList(){
   const l=Object.keys(weights).sort().map(k=>({n:Date.parse(k)/DAY,v:weights[k]}));
   l.forEach(p=>{const s=l.filter(q=>q.n<=p.n&&q.n>p.n-7);p.avg=s.reduce((a,q)=>a+q.v,0)/s.length});
   return l;
 }
+// Même lissage pour les deux valeurs de la tension
+function tensionList(){
+  const l=Object.keys(tension).sort().map(k=>({n:Date.parse(k)/DAY,v:tension[k][0],v2:tension[k][1]}));
+  l.forEach(p=>{const s=l.filter(q=>q.n<=p.n&&q.n>p.n-7);p.avg=s.reduce((a,q)=>a+q.v,0)/s.length;p.avg2=s.reduce((a,q)=>a+q.v2,0)/s.length});
+  return l;
+}
 function renderWeight(){
   if(RO)return;
-  const has=weights[dkey(TD)]!=null,b=$("w-add");
-  b.className=has?"btn":"go";b.textContent=has?"Modifier mon poids du jour":"Saisir mon poids du jour";
   $("w-rg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===wRange));
-  const ls=Object.fromEntries(Object.keys(FO).map(k=>[k,k==="kg"||foOn()?FO[k].list():[]]));
+  const ls=Object.fromEntries(Object.keys(FO).map(k=>[k,FO[k].mine||foOn()?FO[k].list():[]]));
   // Chaque courbe commence à sa première mesure, une semaine au moins : quelques pesées restent lisibles à côté d'un an de FC
   const n0=k=>Math.min(TD-6,Math.max(ls[k][0]?.n??TD,wRange?TD-wRange:-1e9));
-  $("fo-in").innerHTML=Object.keys(FO).filter(k=>k==="kg"||foOn()).map(k=>foCard(k,ls[k],n0(k))).join("")+(foOn()?"":foRow());
-  if(view==="weight")for(const k in FO)if(k==="kg"||ls[k].length)drawCurve(k,ls[k],n0(k));
-  renderCal();
+  $("fo-in").innerHTML=Object.keys(FO).filter(k=>FO[k].mine||foOn()).map(k=>foCard(k,ls[k],n0(k))).join("")+(foOn()?"":foRow());
+  if(view==="weight")for(const k in FO)if(FO[k].mine||ls[k].length)drawCurve(k,ls[k],n0(k));
 }
 const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="button" class="set-r" data-go="garmin">FC et VO2 max<span class="dim">Connecter Garmin ›</span></button></div>'
   :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.6 ›</span></a></div>`;
 function foCard(k,l,n0){
   const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
-  const sub=!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):[last.n<TD-1&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
-  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||k==="kg"?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}</div>`;
+  const sub=o.duo&&last?(last.n===TD?"Aujourd'hui":day(last.n)):!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):[last.n<TD-1&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
+  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.duo?"/"+o.fmt(last.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n===TD?"Modifier":"Saisir"} ${o.mine}</button>`:""}</div>`;
 }
-function renderCal(){
-  const y=calM.getFullYear(),m=calM.getMonth(),n0=dn(calM),nb=new Date(y,m+1,0).getDate(),vals=[];
-  let h=LETTER.map(x=>`<span>${x}</span>`).join("")+"<span></span>".repeat((calM.getDay()+6)%7);
-  for(let k=0;k<nb;k++){
-    const n=n0+k,v=weights[dkey(n)];if(v!=null)vals.push(v);
-    h+=`<button type="button" data-n="${n}" class="${v!=null?"has":n<=TD?"miss":""}${n===TD?" now":""}"${n>TD?" disabled":""} aria-label="${k+1} : ${v!=null?fmtKg(v)+" kg":"pas de poids"}"><i>${k+1}</i>${v!=null?`<b>${fmtKg(v)}</b>`:""}</button>`;
-  }
-  $("cal").innerHTML=h;
-  $("cal-t").textContent=calM.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase());
-  $("cal-m").textContent=vals.length?"Moyenne "+fmtKg(vals.reduce((a,v)=>a+v,0)/vals.length)+" kg":"";
-  $("cal-n").disabled=y===today.getFullYear()&&m===today.getMonth();
-}
-// Les trois mesures de l'onglet Forme. Points : valeurs du jour ; ligne : moyenne des 7 derniers jours, ou escalier pour la VO2 max.
+// Les mesures de l'onglet Forme. Points : valeurs du jour ; ligne : moyenne des 7 derniers jours, ou escalier pour la VO2 max.
 const FO={
-  kg:{name:"Poids",unit:"kg",c:"pine",dec:10,min:2,steps:[.5,1,2,5,10,20],fmt:fmtKg,list:weightList,ic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10.5a4 4 0 0 1 8 0zM12 10.500l1.200-2"/>'},
+  kg:{mine:"mon poids",name:"Poids",unit:"kg",c:"pine",dec:10,min:2,steps:[.5,1,2,5,10,20],fmt:fmtKg,list:weightList,ic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10.5a4 4 0 0 1 8 0zM12 10.500l1.200-2"/>'},
+  ta:{mine:"ma tension",name:"Tension",unit:"mmHg",c:"taper",c2:"bike",duo:true,dec:1,min:40,steps:[10,20,50],fmt:x=>String(Math.round(x)),list:tensionList,ic:'<path d="M12 3.500s-6 6.700-6 11a6 6 0 0 0 12 0c0-4.300-6-11-6-11z"/><path d="M9 15h1.700l1.300-2.500 1.300 4 1-1.500H16"/>'},
   hr:{name:"FC au repos",unit:"bpm",c:"race",dec:1,min:6,steps:[1,2,5,10,20],fmt:x=>String(Math.round(x)),list:()=>avgList(fo.hr),ic:'<path d="M12 20S4 14.500 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 5.500-8 11-8 11z"/>'},
   vo:{name:"VO2 max",unit:"",c:"bike",dec:1,min:2,steps:[1,2,5,10],step:true,fmt:x=>String(Math.round(x)),list:()=>Object.keys(fo.vo).sort().map(k=>({n:Date.parse(k)/DAY,v:fo.vo[k],avg:fo.vo[k]})),ic:'<path d="M12 4v8M12 9c-1 3-2.500 3.500-4 4M12 9c1 3 2.500 3.500 4 4M8.500 7C5.500 8 4 13 4 17c0 3 5 2.500 5-1zM15.500 7c3 1 4.500 6 4.500 10 0 3-5 2.500-5-1z"/>'}
 };
@@ -1831,17 +1816,21 @@ function drawCurve(k,l,n0){
   let p=l.filter(q=>q.n>=n0);
   // Escalier : la dernière valeur connue vaut jusqu'à la suivante, et jusqu'à aujourd'hui
   if(o.step){const b=l.filter(q=>q.n<n0).at(-1);if(b)p=[{...b,at:n0},...p]}
-  const shown=p.length?p:[l.at(-1)||{v:0,avg:0}]; // sans mesure : cadre et dates, sans graduations
-  let lo=Math.min(...shown.map(q=>Math.min(q.v,q.avg))),hi=Math.max(...shown.map(q=>Math.max(q.v,q.avg)));
+  const shown=p.length?p:[l.at(-1)||{v:0,avg:0,v2:0,avg2:0}]; // sans mesure : cadre et dates, sans graduations
+  let lo=Math.min(...shown.map(q=>o.duo?Math.min(q.v2,q.avg2):Math.min(q.v,q.avg))),hi=Math.max(...shown.map(q=>Math.max(q.v,q.avg)));
   if(hi-lo<o.min){const c=(hi+lo)/2;lo=c-o.min/2;hi=c+o.min/2}
   const st=o.steps.find(x=>(hi-lo)/x<=4)||50;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
   const L=42,R=w-10,T=12,B=H-30,x=n=>L+(n-n0)/(TD-n0)*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
   for(let v=lo;v<=hi+1e-6;v+=st){el("line",{x1:L,x2:R,y1:y(v),y2:y(v),class:"c-grid"});if(l.length)el("text",{x:L-8,y:y(v)+5,"text-anchor":"end",class:"c-axis"},v.toLocaleString("fr-FR",{minimumFractionDigits:st<1?1:0}))}
   [n0,Math.round((n0+TD)/2),TD].forEach((n,k)=>el("text",{x:x(n),y:H-6,"text-anchor":["start","middle","end"][k],class:"c-axis"},fmtY(dnDate(n))));
-  if(!o.step)p.forEach(q=>el("circle",{cx:x(q.n),cy:y(q.v),r:p.length>60?2.5:4,class:"w-dot"}));
+  if(!o.step)p.forEach(q=>[q.v,q.v2].forEach(v=>v!=null&&el("circle",{cx:x(q.n),cy:y(v),r:p.length>60?2.5:4,class:"w-dot"})));
   // Pas de trait à travers un trou de plus d'une semaine
   if(p.length)el("path",{class:"w-line",d:o.step?p.map((q,k)=>(k?"H"+x(q.n).toFixed(1)+"V":"M"+x(q.at??q.n).toFixed(1)+" ")+y(q.v).toFixed(1)).join("")+"H"+x(TD).toFixed(1)
     :p.map((q,k)=>(k&&q.n-p[k-1].n<=7?"L":"M")+x(q.n).toFixed(1)+" "+y(q.avg).toFixed(1)).join("")});
+  if(p.length&&o.duo){
+    el("path",{class:"w-line b",d:p.map((q,k)=>(k&&q.n-p[k-1].n<=7?"L":"M")+x(q.n).toFixed(1)+" "+y(q.avg2).toFixed(1)).join("")});
+    el("circle",{cx:x(p.at(-1).n),cy:y(p.at(-1).avg2),r:5,class:"w-end b"});
+  }
   const e=p.at(-1);if(e)el("circle",{cx:x(o.step?TD:e.n),cy:y(e.avg),r:5,class:"w-end"});
   svg.pts=p.map(q=>({...q,x:x(q.at??q.n)}));
   svg.cross=el("line",{y1:T,y2:B,class:"w-cross",visibility:"hidden"});
@@ -1852,7 +1841,7 @@ function pointCurve(svg,cx){
   hideTips(svg);
   const q=o.step?svg.pts.filter(c=>c.x<=px).at(-1)||svg.pts[0]:svg.pts.reduce((a,c)=>Math.abs(c.x-px)<Math.abs(a.x-px)?c:a),u=o.unit?" "+o.unit:"";
   svg.cross.setAttribute("x1",q.x);svg.cross.setAttribute("x2",q.x);svg.cross.setAttribute("visibility","visible");
-  t.innerHTML=`<span>${o.step?"Depuis le ":""}${fmtY(dnDate(q.n))}</span><b>${o.fmt(q.v)}${u}</b>${o.step?"":`<span>moy. ${o.fmt(q.avg)}</span>`}`;t.hidden=false;
+  t.innerHTML=`<span>${o.step?"Depuis le ":""}${fmtY(dnDate(q.n))}</span><b>${o.fmt(q.v)}${o.duo?"/"+o.fmt(q.v2):""}${u}</b>${o.step?"":`<span>moy. ${o.fmt(q.avg)}${o.duo?"/"+o.fmt(q.avg2):""}</span>`}`;t.hidden=false;
   t.style.left=(q.x>b.width/2?q.x-t.offsetWidth-10:q.x+10)+"px";
 }
 const hideTips=not=>$("fo-in").querySelectorAll(".w-plot svg").forEach(s=>{if(s===not)return;s.parentNode.querySelector(".w-tip").hidden=true;s.cross?.setAttribute("visibility","hidden")});
@@ -1913,31 +1902,37 @@ async function foLoad(force){
   foBusy=false;if(!foErr)fo.at=Date.now();foSave();renderGa();if(view==="weight")renderWeight();
 }
 const foClear=()=>{foTour++;foBusy=false;foErr="";fo=foNew();foSave()};
-function openWeight(n){
-  const l=weightList(),v=weights[dkey(n)],near=[...l].reverse().find(p=>p.n<=n)||l[0],kg=Math.round((v??near?.v??70)*10);
-  wDay=n;
-  $("ws-t").textContent=n===TD?"Aujourd'hui":dnDate(n).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())+yr(dnDate(n));
-  $("ws-del").hidden=v==null;
-  $("wsheet").showModal();
-  colSet($("w-kg"),Math.floor(kg/10)-30);colSet($("w-hg"),kg%10);
-  $("w-kg").setAttribute("aria-valuenow",Math.floor(kg/10));$("w-hg").setAttribute("aria-valuenow",kg%10);
-  $("ws-ok").focus({preventScroll:true});
+// Saisie du poids ou de la tension, pour aujourd'hui ou un jour passé
+function openWeight(n,kind="kg"){
+  const o=kind==="ta"?tension:weights,l=FO[kind].list(),v=o[dkey(n)],near=[...l].reverse().find(p=>p.n<=n)||l[0];
+  wDay=n;wKind=kind;
+  $("ws-t").textContent=n===TD?"Aujourd'hui":n===TD-1?"Hier":dnDate(n).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}).replace(/^./,c=>c.toUpperCase())+yr(dnDate(n));
+  $("ws-n").disabled=n>=TD;$("ws-del").hidden=v==null;$("ws-err").textContent="";
+  $("ws-kg").hidden=kind==="ta";$("ws-ta").hidden=kind!=="ta";
+  const first=!$("wsheet").open;if(first)$("wsheet").showModal();
+  const set=(id,k)=>{colSet($(id),k);$(id).setAttribute("aria-valuenow",k+ +($(id).dataset.from||0))};
+  if(kind==="ta"){const [a,b]=v||(near?[near.v,near.v2]:[120,80]);set("w-sy",a-70);set("w-di",b-30)}
+  else{const kg=Math.round((v??near?.v??70)*10);set("w-kg",Math.floor(kg/10)-30);set("w-hg",kg%10)}
+  if(first)$("ws-ok").focus({preventScroll:true});
 }
 function closeWeight(v){
-  if(v===null)delete weights[dkey(wDay)];else if(v!==undefined)weights[dkey(wDay)]=v;
+  const o=wKind==="ta"?tension:weights;
+  if(v===null)delete o[dkey(wDay)];else if(v!==undefined)o[dkey(wDay)]=v;
   $("wsheet").close();
   if(v!==undefined){commit();renderWeight()}
+  $("fo-in").querySelector(`[data-in="${wKind}"]`)?.focus({preventScroll:true});
 }
 if(!RO){
-  $("w-add").onclick=()=>openWeight(TD);
-  $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)show(b.dataset.go)});
-  $("cal").addEventListener("click",e=>{const b=e.target.closest("button");if(b)openWeight(+b.dataset.n)});
-  $("cal-p").onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderCal()};
-  $("cal-n").onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()};
+  $("ws-p").onclick=()=>openWeight(wDay-1,wKind);
+  $("ws-n").onclick=()=>openWeight(wDay+1,wKind);
+  $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in]");if(b)b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
   $("w-rg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wRange=+b.dataset.r;renderWeight()}});
   ["pointerdown","pointermove"].forEach(t=>$("fo-in").addEventListener(t,e=>{const v=e.target.closest(".w-plot svg");v?pointCurve(v,e.clientX):hideTips()}));
   $("fo-in").addEventListener("pointerleave",()=>hideTips());
-  $("ws-form").addEventListener("submit",e=>{e.preventDefault();closeWeight(((colGet($("w-kg"))+30)*10+colGet($("w-hg")))/10)});
+  $("ws-form").addEventListener("submit",e=>{
+    e.preventDefault();
+    if(wKind==="ta"){const a=colGet($("w-sy"))+70,b=colGet($("w-di"))+30;if(b>=a)$("ws-err").textContent="La systolique doit être plus haute que la minimale.";else closeWeight([a,b]);return}
+    closeWeight(((colGet($("w-kg"))+30)*10+colGet($("w-hg")))/10)});
   $("ws-del").addEventListener("click",()=>closeWeight(null));
   $("wsheet").addEventListener("click",e=>{if(e.target===$("wsheet"))closeWeight()});
   let wy=null;
@@ -2230,7 +2225,7 @@ function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
-  apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
+  tension=load(K.ta,{});apply({mods:load(K.mods,{}),tt:load(K.tt,{}),swaps:load(K.sw,{}),done:load(K.done,{}),weights:load(K.w,{}),stamps:load(K.st,{}),updatedAt:+load(K.at,0),...load(K.runs,{}),series:load(K.series,{}),core:load(K.core,{}),prefs:load(K.prefs,{})});redraw();
 }
 addEventListener("storage",e=>{if(e.key===K.at)reread()});
 addEventListener("online",()=>{sync.run();icuCheck()});

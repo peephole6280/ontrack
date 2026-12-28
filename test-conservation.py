@@ -308,7 +308,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
     setTimeout(()=>w.garminLu(id,r),slow)}};
   const go=async()=>{n("sync.run=()=>{}");n("show('weight')");n("foLoad(true)");for(let i=0;i<200&&n("foBusy");i++)await wait(10)},txt=k=>n("$('fo-in').querySelector('[data-k="+k+"]')?.innerText.replace(/\\s+/g,' ')")||"";
   localStorage.clear();n=await app("gar.html");n("weights[dkey(TD)]=70.1;weights[dkey(TD-40)]=71.6;commit()");const pw=ls("prepa74-poids-v1");await go();
-  ok("forme : trois mesures, dans l'ordre",n("[...$('fo-in').querySelectorAll('[data-k]')].map(x=>x.dataset.k+x.querySelectorAll('.w-line').length).join()")==="kg1,hr1,vo1",n("$('fo-in').innerHTML").slice(0,300));
+  ok("forme : trois mesures, dans l'ordre",n("[...$('fo-in').querySelectorAll('[data-k]')].map(x=>x.dataset.k+x.querySelectorAll('.w-line').length).join()")==="kg1,ta0,hr1,vo1",n("$('fo-in').innerHTML").slice(0,300));
   n("delete weights[dkey(TD-40)];renderWeight()");ok("forme : une pesée récente n'est pas écrasée par l'historique de FC",n("(()=>{const s=$('fo-in').querySelector('[data-k=kg] .w-plot svg');return s.getAttribute('aria-label').includes(fmtY(dnDate(TD-6)))})()"));n("weights[dkey(TD-40)]=71.6;renderWeight()");
   ok("forme : FC au repos du jour",/50 ?bpm/.test(txt("hr"))&&n("fo.hr[dkey(TD-1)]")===51,txt("hr"));
   ok("forme : VO2 max de la course, pas du vélo",/51/.test(txt("vo"))&&n("Object.values(fo.vo).every(v=>v===51)"),n("JSON.stringify(fo.vo)"));
@@ -316,15 +316,15 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   vus=[];await go();ok("forme : ensuite, seuls les derniers jours sont relus",vus.length===2,vus);
   vus=[];n("foLoad()");ok("forme : pas de demande répétée",vus.length===0);
   ok("forme : mesures Garmin hors des saisies envoyées",!/"hr"|"vo"|restingHeart/.test(n("JSON.stringify(state())")),"");
-  n("$('w-rg').querySelector('[data-r=\"30\"]').click()");ok("forme : la période change les trois graphiques",n("[...$('fo-in').querySelectorAll('.w-plot svg')].every(s=>s.pts.every(q=>(q.at??q.n)>=TD-30))"));
+  n("$('w-rg').querySelector('[data-r=\"30\"]').click()");ok("forme : la période change les graphiques",n("[...$('fo-in').querySelectorAll('.w-plot svg')].every(s=>s.pts.every(q=>(q.at??q.n)>=TD-30))"));
   n("pointCurve($('fo-in').querySelector('[data-k=hr] .w-plot svg'),9999)");ok("forme : valeur au toucher",/50 bpm/.test(n("$('fo-in').querySelector('[data-k=hr] .w-tip').innerText")));
   for(const [m,re] of [["cle",/x/],["reseau",/x/],["http",/x/]]){MODE=m;const a=n("Object.keys(fo.hr).length");await go();ok("forme : "+m+", mesures et poids gardés",n("Object.keys(fo.hr).length")===a&&ls("prepa74-poids-v1")===pw&&!n("foBusy"))}
   n("ga.ko=false;foClear()");MODE="reseau";await go();ok("forme : hors ligne sans mesure, signalé",/injoignable/.test(txt("hr"))&&/70,1/.test(txt("kg")),txt("hr"));
   for(const m of ["jour","refus"]){MODE=m;n("foClear()");await go();ok("forme : FC lue jour par jour ("+m+")",n("fo.day&&fo.hr[dkey(TD-1)]===51&&Object.keys(fo.hr).length>=28"),n("JSON.stringify([fo.day,foErr,Object.keys(fo.hr).length])"))}
   MODE="resume";slow=60;n("foClear();foLoad(true)");await wait(20);n("show('garmin');$('ga-stop').click()");slow=0;await wait(200);ok("forme : déconnexion pendant la lecture, rien ne revient",n("Object.keys(fo.hr).length+Object.keys(fo.vo).length")===0&&!n("foBusy"));
-  n("show('weight')");ok("forme : sans Garmin, le poids et la connexion",n("$('fo-in').querySelectorAll('[data-k]').length")===1&&/Connecter Garmin/.test(n("$('fo-in').innerText"))&&ls("prepa74-poids-v1")===pw);
+  n("show('weight')");ok("forme : sans Garmin, le poids et la connexion",n("$('fo-in').querySelectorAll('[data-k]').length")===2&&/Connecter Garmin/.test(n("$('fo-in').innerText"))&&ls("prepa74-poids-v1")===pw);
   n("$('fo-in').querySelector('[data-go]').click()");ok("forme : ouvre la connexion Garmin",n("view")==="garmin");
-  n("show('weight');$('w-add').click()");ok("forme : saisie du poids",n("$('wsheet').open"));n("$('ws-form').requestSubmit()");ok("forme : poids gardé",ls("prepa74-poids-v1")===pw);
+  n("show('weight');$('fo-in').querySelector('[data-in=kg]').click()");ok("forme : saisie du poids",n("$('wsheet').open"));n("$('ws-form').requestSubmit()");ok("forme : poids gardé",ls("prepa74-poids-v1")===pw);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 
@@ -455,10 +455,32 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Forme sans aucun poids : la courbe est déjà là, l'historique suit le bouton
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('weight')");const g=q=>n("$('fo-in').querySelectorAll('[data-k=kg] "+q+"').length");
-  ok("forme : historique juste sous la saisie",n("$('w-add').nextElementSibling.id")==="f-cal");
+  ok("forme : calendrier retiré, boutons dans les sections",!n("!!($('f-cal')||$('w-add'))")&&n("[...$('fo-in').querySelectorAll('[data-in]')].map(b=>b.textContent).join()")==="Saisir mon poids,Saisir ma tension");
   ok("forme : courbe présente sans poids, sans fausse valeur",g("svg .c-grid")>0&&g("svg .w-line,svg .w-end,svg .w-dot")===0&&g("svg .c-axis")===3&&/Pas de mesure/.test(n("$('fo-in').innerText")));
   n("weights[dkey(TD)]=70.4;commit();renderWeight()");ok("forme : premier poids affiché",g("svg .w-end")===1&&/70,4/.test(n("$('fo-in').innerText")));
   n("weights[dkey(TD-1)]=70.8;commit();renderWeight()");ok("forme : courbe dès le deuxième poids",/L/.test(n("$('fo-in').querySelector('[data-k=kg] .w-line').getAttribute('d')")));localStorage.clear();
+  }
+
+  // Tension : saisie, jours passés, conservation, et jamais sur GitHub
+  {
+  const kt="prepa74-tension-v1",sub="$('ws-form').requestSubmit()";let nat="";
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{};weights[dkey(TD-1)]=70.8;commit();show('weight')");const pw=ls("prepa74-poids-v1"),d0=n("dkey(TD)"),d1=n("dkey(TD-1)"),card=q=>n("$('fo-in').querySelectorAll('[data-k=ta] "+q+"').length");
+  n("$('fo-in').querySelector('[data-in=ta]').click()");ok("tension : fenêtre de saisie",n("$('wsheet').open&&!$('ws-ta').hidden&&$('ws-kg').hidden&&$('ws-n').disabled&&$('ws-del').hidden"));
+  ok("tension : 120/80 proposé au départ",n("colGet($('w-sy'))+70+'/'+(colGet($('w-di'))+30)")==="120/80");
+  n("colSet($('w-sy'),0);colSet($('w-di'),60)");n(sub);ok("tension : valeurs inversées refusées",n("$('wsheet').open&&!!$('ws-err').textContent")&&ls(kt)==="{}",ls(kt));
+  n("colSet($('w-sy'),54);colSet($('w-di'),48)");n(sub);ok("tension : enregistrée",!n("$('wsheet').open")&&ls(kt)===J({[d0]:[124,78]}),ls(kt));
+  ok("tension : affichée",/124\/78/.test(n("$('fo-in').innerText"))&&n("$('fo-in').querySelector('[data-in=ta]').textContent")==="Modifier ma tension"&&card(".w-end")===2);
+  n("openWeight(TD,'ta');$('ws-p').click();colSet($('w-sy'),60);colSet($('w-di'),50)");n(sub);ok("tension : jour passé saisi avec la flèche",J(JSON.parse(ls(kt))[d1])==="[130,80]"&&J(JSON.parse(ls(kt))[d0])==="[124,78]",ls(kt));
+  ok("tension : deux courbes",card(".w-line")===2&&card(".w-dot")===4);n("pointCurve($('fo-in').querySelector('[data-k=ta] .w-plot svg'),9999)");ok("tension : valeur au toucher",/124\/78 mmHg/.test(n("$('fo-in').querySelector('[data-k=ta] .w-tip').innerText")));
+  ok("tension : poids intacts",ls("prepa74-poids-v1")===pw);
+  n("openWeight(TD);$('ws-p').click();colSet($('w-kg'),41);colSet($('w-hg'),5)");n(sub);ok("poids : jour passé corrigé avec la flèche",JSON.parse(ls("prepa74-poids-v1"))[d1]===71.5&&JSON.parse(ls(kt))[d0][0]===124);
+  ok("tension : absente de ce qui part sur GitHub",!/tension|124,78|130,80/.test(n("JSON.stringify([state(),stamps])")));
+  const T0=ls(kt);n("apply(merge(state(),{app:'prepa74',plan:PLAN,updatedAt:Date.now()+9e6,weights:{'2026-12-20':70},stamps:{}}));store()");ok("tension : gardée après une synchronisation",ls(kt)===T0&&n("tension[dkey(TD)][0]")===124);
+  n=await app("new.html");n("sync.run=()=>{}");ok("tension : gardée à la réouverture",n("JSON.stringify(tension)")===T0);
+  const f3=document.createElement("iframe");f3.src="new.html";document.body.append(f3);await new Promise(r=>f3.onload=r);f3.contentWindow.eval("sync.run=()=>{};Date.now=()=>"+(Date.now()+3e9)+";tension['2026-12-01']=[118,75];commit()");await wait(300);n("weights['2026-12-02']=70;commit()");ok("tension : deux fenêtres ouvertes, rien d'écrasé",!!JSON.parse(ls(kt))["2026-12-01"]);f3.remove();
+  const snap=Object.keys(localStorage).find(k=>k.startsWith("prepa74-sauvegarde-"));localStorage.removeItem(snap);n=await app("new.html");localStorage.setItem(kt,'{"2026');n=await app("new.html");n("sync.run=()=>{}");ok("tension : abîmée, reprise de la copie de secours",n("tension[dkey(TD)]?.[1]")===78,n("JSON.stringify(tension)"));
+  n("openWeight(TD,'ta');$('ws-del').click()");ok("tension : suppression",!(d0 in JSON.parse(ls(kt)))&&d1 in JSON.parse(ls(kt)));
+  window.NATIF={...window.NATIF,ecrire(x){nat=x;return true},lire:()=>nat};n=await app("gar.html");n("sync.run=()=>{};tension[dkey(TD)]=[125,79];commit()");ok("tension : copiée côté Android",/125,79/.test(nat));localStorage.clear();n=await app("gar.html");n("sync.run=()=>{}");ok("tension : reprise si le navigateur est vidé",n("tension[dkey(TD)]?.[0]")===125);window.NATIF.lire=()=>"";window.NATIF.ecrire=()=>true;localStorage.clear();
   }
 
   // Réglages : deux accordéons, rappel du poids déplacé avec son réglage

@@ -137,13 +137,16 @@ try:
     check("rappel : deux heures enregistrées",js("NAT.rappel()+NAT.rappelTele()")=="1|06:4507:50")
     ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
     has=lambda n=1:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG)+rf" .*id={n} ",sh("dumpsys notification --noredact")))
-    sh(ring);time.sleep(2);check("rappel : muet si déjà pesé",not has())
-    js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);vu=has();check("rappel : affiché sinon",vu,"" if vu else "\n".join([out,
+    js(f"tension['{today}']=[124,78];commit()");sh(ring);time.sleep(2);check("rappel : muet si tout est saisi",not has())
+    dit=lambda t:t in sh("dumpsys notification --noredact")
+    js(f"delete tension['{today}'];commit()");sh(ring);time.sleep(2);check("rappel : tension seule",has() and dit("Tension à saisir"))
+    js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);vu=has() and dit("Ta forme du jour") and dit("Poids et tension à saisir");check("rappel : poids et tension",vu,"" if vu else "\n".join([out,
         "page : "+str(js("JSON.stringify([weights,stamps,Date.now(),localStorage['prepa74-poids-v1'],JSON.parse(NAT.lire())['prepa74-poids-v1'],NAT.rappel()])")),
         "date : "+sh("date"),sh(f"dumpsys package {PKG} | grep -E 'POST_NOTIF|stopped='",ok=False),
         *[l[:260] for l in sh("logcat -d -b main,system,events",ok=False).splitlines() if re.search(r"notification_(enqueue|cancel)|NotificationService|BroadcastQueue|prepatrail",l)][-45:]]))
     sh("cmd statusbar expand-notifications");time.sleep(2);shot("5-notification");sh("cmd statusbar collapse");time.sleep(1)
-    js(f"weights['{today}']=72.4;commit()");time.sleep(1);check("rappel : disparaît après la pesée",not has())
+    js(f"weights['{today}']=72.4;commit()");time.sleep(1);check("rappel : corrigé après la pesée",has() and dit("Tension à saisir") and not dit("Poids et tension"))
+    js(f"tension['{today}']=[124,78];commit()");time.sleep(1);check("rappel : disparaît quand tout est saisi",not has())
     js("NAT.reglerRappel(false,'06:45')");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.rappel()")=="0|06:45")
     # Rappels d'eau
     check("eau : réglages de départ transmis",js("NAT.eau()")=="1|09:00,11:30,14:30,17:00|250",js("NAT.eau()"))
@@ -191,7 +194,7 @@ try:
     sh("bmgr enable true");sh("bmgr transport com.android.localtransport/.LocalTransport")
     out=sh(f"bmgr backupnow {PKG}");check("sauvegarde Android faite","Success" in out,out)
     adb("uninstall",PKG);adb("install",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
-    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&done[0].wed[1]===9.5&&NAT.rappel()==='0|06:45'&&NAT.eau()==='1|10:15,16:00|300'&&prefs.eau.ml===300"),js("JSON.stringify([weights,done,NAT.rappel(),NAT.eau()])"))
+    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&tension['{today}'][1]===78&&done[0].wed[1]===9.5&&NAT.rappel()==='0|06:45'&&NAT.eau()==='1|10:15,16:00|300'&&prefs.eau.ml===300"),js("JSON.stringify([weights,done,NAT.rappel(),NAT.eau()])"))
     # Mode sombre et icône
     ws.close();sh(f"am force-stop {PKG}");sh("cmd uimode night yes");start();time.sleep(1);shot("6-sombre")
     check("mode sombre suivi",js("matchMedia('(prefers-color-scheme:dark)').matches"))

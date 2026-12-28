@@ -156,7 +156,7 @@ public class Ecran extends Activity {
         @JavascriptInterface
         public boolean ecrire(String tout) {
             boolean ok = getSharedPreferences("donnees", Context.MODE_PRIVATE).edit().putString("tout", tout).commit();
-            Rappel.effacerSiPese(Ecran.this);
+            Rappel.actualiser(Ecran.this);
             return ok;
         }
 
