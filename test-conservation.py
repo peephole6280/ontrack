@@ -39,7 +39,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("séance retirée du plan : choix toujours enregistré",J(JSON.parse(ls("prepa74-echanges-v1"))[2])===J(["sun","thu","wed","tue","mon","sat",null]));
   ok("séance retirée du plan : autres jours gardés",n("layout(2)[1]+layout(2)[3]")==="thutue",n("JSON.stringify(layout(2))"));
   ok("aucune séance perdue ou doublée, tous cas",n(`(()=>{const keep={tt,swaps};let bad=0;for(let m=0;m<16;m++)for(let i=0;i<W.length;i++)for(let r=0;r<7;r++){tt={[i]:SITES.filter((d,k)=>m>>k&1)};const b=baseLayout(i);const s=[...DAYS.slice(0,4),"sat","sun",null];swaps={[i]:s.slice(r).concat(s.slice(0,r))};
-    if(String([...layout(i)].filter(Boolean).sort())!==String([...b].filter(Boolean).sort())||layout(i).length!==7)bad++;b.forEach((x,k)=>{if(x&&slotInfo(W[i],x).race&&layout(i)[k]!==x)bad++})}({tt,swaps}=keep);return bad})()`)===0);
+    if(String([...layout(i)].filter(Boolean).sort())!==String([...new Set([...b.filter(Boolean),...DAYS.filter(d=>done[i]?.[d]&&s.includes(d))])].sort())||layout(i).length!==7)bad++;b.forEach((x,k)=>{if(x&&slotInfo(W[i],x).race&&layout(i)[k]!==x)bad++})}({tt,swaps}=keep);return bad})()`)===0);
 
   // Donnée illisible ou absente
   const w0=ls("prepa74-faites-v1");n("weights={'2026-12-28':71.5};commit()");
@@ -384,6 +384,19 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   {const kd=n("JSON.stringify([done,mods,swaps])");n("mods={0:{thu:70}};done={};open.clear()");for(const x of ["tue","wed","thu","sat"]){const q=s=>n("$('days').querySelector('[data-src="+x+"] "+s+"')?1:0");
     n("open.add('0-"+x+"');renderWeek()");const av=q(".edit");n("setDone('"+x+"',[60,9]);renderWeek()");const ap=q(".edit")+q(".d-head:not(:disabled)"),co=q(".check");n("setDone('"+x+"',null);renderWeek()");
     ok("séance validée ("+x+") : durée non modifiable, de nouveau après annulation",av===1&&ap===0&&co===1&&q(".edit")===0&&q(".d-head:not(:disabled)")===1,[av,ap,co])}
+  // Jour figé : pas de bouton, pas d'échange, et télétravail ou « Rétablir l'ordre » ne la déplacent pas
+  n("mods={};done={};swaps={};tt={};vw=1;renderWeek()");n("setDone('wed',[60,9]);renderWeek()");const q2=s=>n("!!$('days').querySelector('"+s+"')"),l1=n("String(layout(1))");
+  ok("séance validée : jour non modifiable",!q2("[data-src=wed] .day-b")&&q2("[data-src=tue] .day-b"));n("$('days').querySelector('[data-src=tue] .day-b').click()");
+  ok("séance validée : jour refusé pour un échange",n("$('days').querySelector('.day-pick .lock').disabled")===true&&n("$('days').querySelectorAll('.day-pick .lock').length")===1);
+  n("swapDays(layout(1).indexOf('tue'),layout(1).indexOf('wed'))");ok("séance validée : échange sans effet",n("String(layout(1))")===l1);n("moving=null");
+  const bad=n(`(()=>{const e=[];for(let i=0;i<W.length;i++)for(let m=0;m<16;m++)for(const x0 of ["mon","tue","thu","sat"])for(let m2=0;m2<16;m2+=3){
+    vw=i;done={};swaps={};tt={[i]:SITES.filter((d,k)=>m>>k&1)};const l=layout(i),k=l.indexOf(x0);if(k<0||slotInfo(W[i],x0).fixed)continue;
+    done[i]={[x0]:[60,9]};swaps[i]=l;tt[i]=SITES.filter((d,z)=>m2>>z&1);resetDays(i,l);const a=layout(i),b=baseLayout(i),w=[...new Set([...b.filter(Boolean),x0])].sort();
+    if(a[k]!==x0||a.length!==7||String(a.filter(Boolean).sort())!==String(w)||customDays(i)||b.some((x,z)=>x&&slotInfo(W[i],x).race&&a[z]!==x))e.push([i,m,x0,m2,a,b])}
+    done={};swaps={};tt={};vw=0;return JSON.stringify([e.length,e[0]])})()`);ok("séance validée : jour gardé pour tous les télétravails, aucune séance perdue",JSON.parse(bad)[0]===0,bad);
+  n("vw=1;setDone('wed',[60,9]);renderWeek();swapDays(layout(1).indexOf('mon'),layout(1).indexOf('tue'))");const kw=n("layout(1).indexOf('wed')");ok("jours modifiés : rétablir proposé",n("!$('wk-swap').hidden"));n("$('swap-undo').click()");
+  ok("jours modifiés : rétablis, séance validée au même jour",n("$('wk-swap').hidden")&&n("layout(1).indexOf('wed')")===kw&&n("String(layout(1))")===l1);
+  n("setDone('wed',null);renderWeek()");ok("séance dévalidée : jour de nouveau modifiable",q2("[data-src=wed] .day-b"));n("vw=0;mods={0:{thu:70}}");
   ok("séance validée : durée déjà changée gardée",n("mods[0].thu")===70);n("[done,mods,swaps]="+kd+";keep();commit();open.clear();renderWeek()")}
 
   // Faux Intervals.icu : ev = calendrier ; une séance de l'utilisateur ne doit jamais bouger

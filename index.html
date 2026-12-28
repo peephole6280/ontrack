@@ -139,7 +139,8 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .day-pick .empty{background:transparent;border:1.5px dashed var(--muted);color:var(--muted)}
 .day-pick .busy{background:var(--pine-soft);border:1px solid transparent;color:var(--ink)}
 .day-pick .busy::after{background:var(--pine)}
-.day.done .day-pick .busy{background:var(--surface)}
+.day-pick .lock{background:var(--pine-soft);border:1px solid transparent;color:var(--pine);opacity:.55;cursor:default}
+.day-pick .lock::after{background:var(--pine)}
 .day-pick .race{background:var(--race-soft);border:1px solid transparent;color:var(--race);opacity:.6;cursor:default}
 .day-pick .race::after{background:var(--race)}
 .day-pick .now{background:var(--pine);border:1px solid var(--pine);color:var(--surface);cursor:default}
@@ -887,16 +888,28 @@ const FEW={
  race:t=>{const u=t.filter(d=>d!=="fri");return !u.length?{}:!u[1]?{[u[0]]:"tue"}:{[u[0]]:"tue",[u[1]]:"mon"}},
  post:t=>t[0]!=="mon"?FEW.load(t):!t[1]?{mon:"mon"}:{mon:"mon",[t[1]]:t[1]==="fri"?"thu":"tue"}
 };
-// swaps[semaine] = ordre choisi à la main, ou ordre affiché quand une séance a été validée (lundi → dimanche). Changer le télétravail recalcule l'ordre.
+// swaps[semaine] = ordre choisi à la main, ou ordre affiché quand une séance a été validée (lundi → dimanche). Changer le télétravail recalcule l'ordre des séances non validées.
 // Si le plan change, l'ordre est adapté sans être effacé : les séances qui existent encore gardent leur jour, les courses leur date.
 function layout(i){
   const b=baseLayout(i),o=swaps[i];if(!o)return b;
   const fixed=x=>x&&slotInfo(W[i],x).fixed&&!slotInfo(W[i],x).rest,r=b.map(x=>fixed(x)?x:null);
-  o.forEach((x,k)=>{if(x&&b.includes(x)&&!r.includes(x)&&!r[k])r[k]=x});
+  o.forEach((x,k)=>{if(x&&(b.includes(x)||done[i]?.[x])&&!r.includes(x)&&!r[k])r[k]=x});
   b.forEach((x,k)=>{if(x&&!r.includes(x))r[r[k]?r.indexOf(null):k]=x});
   return r;
 }
-const customDays=i=>!!swaps[i]&&String(layout(i))!==String(baseLayout(i));
+// Ordre prévu, sans bouger les séances validées de l : la séance qui devait prendre ce jour prend la place de la validée.
+function pinned(i,l){
+  const b=[...baseLayout(i)];
+  l.forEach((x,k)=>{
+    if(!x||!done[i]?.[x]||b[k]===x)return;
+    const j=b.indexOf(x),y=b[k];b[k]=x;
+    if(j>=0)b[j]=y;else if(y)b[b.indexOf(null)]=y;
+  });
+  return b;
+}
+const customDays=i=>!!swaps[i]&&String(layout(i))!==String(pinned(i,layout(i)));
+// Recalcule les jours de la semaine à partir de l'affichage l
+const resetDays=(i,l)=>{if(l.some(x=>x&&done[i]?.[x]))swaps[i]=pinned(i,l);else delete swaps[i]};
 function baseLayout(i){
   const t=ttOf(i),k=kindOf(W[i]);
   if(t.length===1||t.length===2){const f={wed:"wed",sat:"sat",...FEW[k](t)};return DAYS.map(d=>f[d]||(d==="sun"&&cells(W[i]).sun||d===rday(W[i])||d===W[i].longDay?d:null))}
@@ -1017,9 +1030,9 @@ function renderWeek(){
   if(moving&&moving.i!==i)moving=null;
   // Pastille de chaque jour : now = jour actuel, race = course (fixe), busy = séance prévue, empty = jour vide
   const dayChip=(j,k)=>{
-    const x=lay[j]&&slotInfo(w,lay[j]),t=j===k?"now":!x||x.rest?"empty":x.fixed?"race":"busy";
-    const say={now:"jour actuel",race:"course, date fixe",busy:"échanger avec la séance prévue",empty:"jour vide"}[t];
-    return `<button type="button" class="${t}" data-to="${j}" aria-label="${DAYNAME[j]} : ${say}"${t==="now"||t==="race"?" disabled":""}>${LETTER[j]}</button>`;
+    const x=lay[j]&&slotInfo(w,lay[j]),t=j===k?"now":!x||x.rest?"empty":x.fixed?"race":isDone(i,lay[j])?"lock":"busy";
+    const say={now:"jour actuel",race:"course, date fixe",busy:"échanger avec la séance prévue",lock:"séance validée",empty:"jour vide"}[t];
+    return `<button type="button" class="${t}" data-to="${j}" aria-label="${DAYNAME[j]} : ${say}"${t==="now"||t==="race"||t==="lock"?" disabled":""}>${LETTER[j]}</button>`;
   };
   $("site-b").innerHTML=SITES.map(d=>`<button type="button" data-site="${d}" aria-pressed="${tw.includes(d)}" aria-label="${SNAME[d]}">${DLBL[d].replace(".","").toUpperCase()}</button>`).join("");
   const out=["mon","tue","thu"].filter(x=>!lay.includes(x)&&!effSlot(w,i,x).rest).map(x=>x==="mon"?"vélo":x==="thu"?"EF "+fmtH(effSlot(w,i,x).ef):effSlot(w,i,x).what);
@@ -1048,7 +1061,7 @@ function renderWeek(){
             ${resLine(i,src)}${gaLink(i,src)}
           </div>
           ${ro?"":`<div class="d-act">
-            ${s.fixed?"":`<button type="button" class="day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}">${LETTER[k]}</button>`}
+            ${s.fixed||isDone(i,src)?"":`<button type="button" class="day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}">${LETTER[k]}</button>`}
             <button type="button" class="check" aria-pressed="${isDone(i,src)}" aria-label="Valider la séance de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
           </div>`}
         </div>
@@ -1592,17 +1605,18 @@ $("wk-back").onclick=()=>{if(history.state?.n)history.back();else show(from)};
 const days=$("days");
 const srcOf=li=>li.dataset.src;
 function swapDays(a,b){
-  const o=[...layout(vw)];[o[a],o[b]]=[o[b],o[a]];
+  const o=[...layout(vw)];if(isDone(vw,o[a])||isDone(vw,o[b]))return;
+  [o[a],o[b]]=[o[b],o[a]];
   swaps[vw]=o;
   commit();renderWeek();days.querySelector(`.day[data-k="${b}"] .day-b`)?.focus();
 }
-$("swap-undo").addEventListener("click",()=>{delete swaps[vw];moving=null;commit();renderWeek()});
+$("swap-undo").addEventListener("click",()=>{resetDays(vw,layout(vw));moving=null;commit();renderWeek()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&moving){moving=null;renderWeek()}});
 $("site-b").addEventListener("click",e=>{
   const d=e.target.closest("[data-site]")?.dataset.site;if(!d)return;
-  const n=ttOf(vw).includes(d)?ttOf(vw).filter(x=>x!==d):[...ttOf(vw),d];
+  const n=ttOf(vw).includes(d)?ttOf(vw).filter(x=>x!==d):[...ttOf(vw),d],l=layout(vw);
   if(n.length)tt[vw]=n;else delete tt[vw];
-  delete swaps[vw];moving=null;
+  resetDays(vw,l);moving=null;
   commit();renderWeek();$("site-b").querySelector(`[data-site="${d}"]`)?.focus();
 });
 days.addEventListener("click",e=>{
