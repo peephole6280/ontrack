@@ -20,10 +20,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         d=[datetime.date.fromisoformat(x) for x in re.findall(r"\d{4}-\d\d-\d\d",self.path)]
         if "maxmet" in self.path:return self.rep(200,json.dumps([{"generic":{"calendarDate":str(d[0]),"vo2MaxPreciseValue":50.6,"vo2MaxValue":51}}]).encode())
         if "dailysummaries" in self.path:return self.rep(200,json.dumps([{"calendarDate":str(d[0]+datetime.timedelta(k)),"restingHeartRate":49+k%4} for k in range((d[1]-d[0]).days+1)]).encode())
-        if self.path=="/course-service/course":return self.rep(200,b'[{"courseId":71,"courseName":"Boucle du lac","distanceInMeters":9400}]')
-        if "endDate=" not in self.path: # parcours : une page, puis plus rien
-            l=[{"activityId":19000000001,"startTimeLocal":datetime.date.today().isoformat()+" 07:12:09","distance":9412.3,"duration":3722.5,"courseId":71,"averageHR":146,"maxHR":169,"activityType":{"typeKey":"running"}}] if "start=0&" in self.path else []
-            return self.rep(200,json.dumps(l).encode())
+        if self.path=="/course-service/course/71":return self.rep(200,b'{"courseId":71,"courseName":"Boucle du lac"}')
+        if self.path=="/activity-service/activity/19000000001":return self.rep(200,json.dumps({"activityId":19000000001,"activityName":"Midi","metadataDTO":{"associatedCourseId":71},"summaryDTO":{"startTimeLocal":datetime.date.today().isoformat()+"T07:12:09.0","distance":9412.3,"duration":3722.5,"averageHR":146,"maxHR":169,"elevationGain":80}}).encode())
+        if "endDate=" not in self.path:return self.rep(404,b"{}")
         j=self.path.split("endDate=")[1]
         self.rep(200,json.dumps([{"activityId":19000000001,"startTimeLocal":j+" 07:12:09","distance":9412.3,"duration":3722.5,"activityType":{"typeKey":"running"}},{"activityId":19000000002,"startTimeLocal":j+" 18:05:00","distance":15200,"duration":2700,"activityType":{"typeKey":"cycling"}}]).encode())
     def log_message(self,*a):pass
@@ -184,13 +183,13 @@ try:
     js("$('ga-k').value=' cle-essai\\n';$('ga-form').requestSubmit()");check("garmin : activités lues",attendre("ga.acts.length===2"),js("JSON.stringify([ga,gaErr])")+str(G))
     check("garmin : temps et distance justes",js("ga.acts.some(a=>a.id===19000000001&&a.min===62&&a.km===9.4&&a.h==='7:12')"),js("JSON.stringify(ga.acts)"));time.sleep(1);shot("13-garmin")
     js("show('weight')");check("forme : FC au repos et VO2 max lues",attendre("!foBusy&&Object.keys(fo.hr).length>=365&&Object.values(fo.vo).includes(51)",40),js("JSON.stringify([foBusy,foErr,fo.from,Object.keys(fo.hr).length])"));time.sleep(1);shot("15-forme")
-    check("parcours : sortie et nom lus",attendre("!pcBusy&&pcOf(71).name==='Boucle du lac'&&pcOf(71).l.length===1",40),js("JSON.stringify([pcBusy,pcErr,pc])"));js("openParc(71)");time.sleep(1);shot("16-parcours");js("show('weight')")
     v=len(G["vus"]);js("NAT.garminLire(9999,'/personalapitoken-service/x');NAT.garminLire(9999,'/wellness-service/../x');NAT.garminLire(9999,'https://exemple.test/')");time.sleep(1);check("forme : autres adresses refusées",len(G["vus"])==v,G["vus"][v:])
     js("show('garmin')");n=G["jetons"];js("gaLoad(true)");attendre("!gaBusy");check("garmin : jeton réutilisé",G["jetons"]==n,G)
     G["annule"]=True;js("gaLoad(true)");attendre("!gaBusy");check("garmin : nouveau jeton si l'ancien est annulé",G["jetons"]==n+1 and js("!gaErr&&ga.acts.length===2"),[G,js("gaErr")])
     prefs=sh(f"run-as {PKG} cat shared_prefs/donnees.xml");check("garmin : clé absente des saisies et de la page","cle-essai" not in prefs and not js("JSON.stringify({...localStorage}).includes('cle-essai')"))
     js("vw=0;done[0]=done[0]||{};done[0].wed=[62,9.4,0,19000000001];commit();show('week');renderWeek()");time.sleep(1);shot("14-lien-garmin")
     check("garmin : lien sur la séance",js("document.querySelector('.ga-l').href")=="https://connect.garmin.com/modern/activity/19000000001")
+    js("pcLoad()");check("parcours : sortie et nom lus après association",attendre("!pcBusy&&pcOf(71).name==='Boucle du lac'&&pcOf(71).l.length===1",40),js("JSON.stringify([pcBusy,pcErr,trips])"));js("openParc(71)");time.sleep(1);shot("16-parcours");js("show('week');renderWeek()");time.sleep(1)
     # Vrai appui sur le lien : l'app laisse la place à l'application ou au navigateur
     devant();x=js("(()=>{const l=document.querySelector('.ga-l');l.scrollIntoView({block:'center'});const r=l.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()")
     haut=int(re.search(r"statusBars.*?frame=\[0,0\]\[\d+,(\d+)\]",sh("dumpsys window | grep -i statusBars",ok=False)+" statusBars frame=[0,0][0,128]",re.S).group(1))
