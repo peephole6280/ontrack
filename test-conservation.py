@@ -290,7 +290,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("$('ga-stop').click()");ok("garmin : déconnexion, associations gardées",GC===false&&ls("prepa74-faites-v1")===dd&&n("$('ga-form').hidden")===false);
   ok("garmin : activités absentes des saisies envoyées",!n("JSON.stringify(state())").includes("startTime")&&!n("JSON.stringify(state())").includes("running"));
   const st_=dd;n=await app("new.html");n("sync.run=()=>{}");ok("garmin : lien gardé sans l'application",ls("prepa74-faites-v1")===st_&&n("(vw=1,renderWeek(),!!document.querySelector('.ga-l'))"));
-  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.7/.test(n("$('set-gtag').textContent")));
+  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.8/.test(n("$('set-gtag').textContent")));
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 
