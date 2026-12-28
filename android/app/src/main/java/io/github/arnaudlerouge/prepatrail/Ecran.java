@@ -178,6 +178,10 @@ public class Ecran extends Activity {
             }).start();
         }
 
+        /** Vrai si cette version peut lire ce service : la page est plus récente que l'application. */
+        @JavascriptInterface
+        public boolean garminPermis(String chemin) { return Garmin.permis(chemin); }
+
         /** Lecture d'un service Garmin permis. La réponse arrive dans garminLu(numéro, réponse). */
         @JavascriptInterface
         public void garminLire(int numero, String chemin) {

@@ -43,7 +43,7 @@ final class Garmin {
     /** Services de Garmin que la page peut lire. Le service des clés n'en fait pas partie. */
     static boolean permis(String chemin) {
         return chemin.length() < 300 && !chemin.contains("..")
-                && chemin.matches("/(activitylist|activity|metrics|wellness|usersummary|sleep|hrv)-service/[A-Za-z0-9/_.?=&-]+");
+                && chemin.matches("/(activitylist|activity|metrics|wellness|usersummary|sleep|hrv|course)-service/[A-Za-z0-9/_.?=&-]+");
     }
 
     /** À appeler hors de l'affichage. Rend {etat: ok | cle | reseau | http, code, corps}. */
