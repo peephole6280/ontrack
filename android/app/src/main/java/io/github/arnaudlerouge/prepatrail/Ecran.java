@@ -203,30 +203,22 @@ public class Ecran extends Activity {
         @JavascriptInterface
         public String eau() { return (Eau.actif(Ecran.this) ? "1|" : "0|") + Eau.heures(Ecran.this) + "|" + Eau.quantite(Ecran.this); }
 
+        /** Rappel de forme : « 1|06:45,07:50 ». */
         @JavascriptInterface
-        public String rappel() { return (Rappel.actif(Ecran.this) ? "1|" : "0|") + Rappel.heure(Ecran.this); }
+        public String forme() { return (Rappel.allume(Ecran.this) ? "1|" : "0|") + Rappel.heures(Ecran.this); }
 
         @JavascriptInterface
-        public void reglerRappel(boolean actif, String heure) {
-            if (!heure.matches("([01]\\d|2[0-3]):[0-5]\\d")) return;
-            reglerRappels(actif, heure, Rappel.heureTele(Ecran.this));
+        public void reglerForme(boolean actif, String heures) {
+            if (!heures.matches("(([01]\\d|2[0-3]):[0-5]\\d(,(?!$)|$))*")) return;
+            Rappel.regler(Ecran.this, actif, heures);
+            if (Rappel.actif(Ecran.this)) runOnUiThread(Ecran.this::demanderNotifications);
         }
 
+        /** Pour une page d'avant la 1.10, encore en mémoire hors ligne : une seule heure. */
         @JavascriptInterface
-        public String rappelTele() { return Rappel.heureTele(Ecran.this); }
+        public String rappel() { return (Rappel.actif(Ecran.this) ? "1|" : "0|") + Rappel.heures(Ecran.this).split(",")[0]; }
 
         @JavascriptInterface
-        public void reglerRappels(boolean actif, String heure, String heureTele) {
-            String h = "([01]\\d|2[0-3]):[0-5]\\d";
-            if (!heure.matches(h) || !heureTele.matches(h)) return;
-            Rappel.regler(Ecran.this, actif, heure, heureTele);
-            if (actif) runOnUiThread(Ecran.this::demanderNotifications);
-        }
-
-        /** Jours de télétravail à venir, séparés par des virgules. */
-        @JavascriptInterface
-        public void joursTele(String jours) {
-            if (jours.matches("(\\d{4}-\\d\\d-\\d\\d(,(?!$)|$))*")) Rappel.joursTele(Ecran.this, jours);
-        }
+        public void reglerRappel(boolean actif, String heure) { if (!heure.isEmpty()) reglerForme(actif, heure); }
     }
 }

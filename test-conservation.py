@@ -606,6 +606,19 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n=await app("new.html");n("sync.run=()=>{};show('set')");ok("réglages : sans l'application, hydratation seule",n("$('set-kg').hidden")===true&&n("!!$('set-eau').innerHTML"));
   }
 
+  // Application 1.10 : plusieurs rappels de forme, comme pour l'eau
+  {let FO="1|06:45,07:50",fr=[];localStorage.clear();const N0=window.NATIF;window.NATIF={...N0,forme:()=>FO,reglerForme(a,h){fr.push(a+" "+h);FO=(a?1:0)+"|"+h}};n=await app("gar.html");n("sync.run=()=>{};show('set')");
+  const hs=()=>n("[...$('set-fo').querySelectorAll('input')].map(x=>x.value).join()"),ea=n("[...$('set-eau').querySelectorAll('input')].map(x=>x.value).join()");
+  ok("forme : les deux heures déjà réglées reprises",hs()==="06:45,07:50"&&!fr.length&&n("$('rem-old').hidden&&!$('set-kg').hidden"),[hs(),fr]);
+  n("$('fo-add').click()");ok("forme : heure ajoutée",hs()==="06:45,07:50,09:50"&&fr.at(-1)==="true 06:45,07:50,09:50",[hs(),fr]);
+  n("$('fo-2').value='05:30';$('fo-2').dispatchEvent(new Event('change',{bubbles:true}))");ok("forme : heure changée, remise dans l'ordre",hs()==="05:30,06:45,07:50",hs());
+  n("$('set-fo').querySelector('[data-x=\"1\"]').click()");ok("forme : heure retirée",hs()==="05:30,07:50",hs());
+  n("$('fo-on').click()");ok("forme : rappels coupés, heures gardées",fr.at(-1)==="false 05:30,07:50"&&n("$('fo-on').getAttribute('aria-checked')")==="false"&&hs()==="05:30,07:50",fr);
+  ok("forme : les rappels d'eau ne bougent pas",n("[...$('set-eau').querySelectorAll('input')].map(x=>x.value).join()")===ea&&ea.split(",").length===4,ea);
+  n("$('eau-add').click()");ok("eau : heure ajoutée, forme inchangée",n("eau().h.length")===5&&hs()==="05:30,07:50");
+  n("tt[3]=['tue'];commit()");ok("forme : indépendant des jours d'entraînement",FO==="0|05:30,07:50");
+  FO="1|";n("renderSet();$('fo-add').click()");ok("forme : première heure ajoutée à une liste vide",hs()==="09:00",hs());window.NATIF=N0}
+
   // Jours d'entraînement
   {  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   const J5="mon,tue,wed,thu,fri,sat",ps=id=>n("[...$('"+id+"').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.site).join()"),cl=(id,d)=>n("$('"+id+"').querySelector('[data-site="+d+"]').click()");

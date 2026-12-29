@@ -133,31 +133,34 @@ try:
     ws.close();sh(f"am force-stop {PKG}");sh(f"run-as {PKG} rm -rf app_webview");start()
     check("navigateur vidé : saisies reprises",js(f"weights['{today}']===72.4&&done[0].wed[0]===60&&series.s1.tours===2"),js("JSON.stringify([weights,done])"))
     # Rappel
-    check("rappel : 7 h par défaut",js("NAT.rappel()")=="1|07:00")
-    js("NAT.reglerRappel(true,'06:45')")
-    check("rappel : heure enregistrée",js("NAT.rappel()")=="1|06:45")
-    check("rappel : programmé",PKG+".RAPPEL" in sh("dumpsys alarm"))
-    # Deux heures : télétravail et autres jours. L'heure est lue dans l'alarme posée par Android.
+    check("rappel : 7 h par défaut",js("NAT.forme()")=="1|07:00",js("NAT.forme()"))
+    # Heures réglées avec la 1.9 : reprises toutes les deux
+    ws.close();sh(f"am force-stop {PKG}")
+    vieux="<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name='actif' value='true' /><string name='heure'>07:50</string><string name='heureTele'>06:45</string></map>".replace("'",'"')
+    sh(f"echo {base64.b64encode(vieux.encode()).decode()} | base64 -d | run-as {PKG} sh -c 'cat > shared_prefs/rappel.xml'");start()
+    check("rappel : heures de la 1.9 reprises",js("NAT.forme()")=="1|06:45,07:50",[js("NAT.forme()"),sh(f"run-as {PKG} cat shared_prefs/rappel.xml",ok=False)])
     def alarme():
         m=re.search(r"origWhen[ =](\d{13})(?:(?!origWhen).)*?"+re.escape(PKG+".RAPPEL"),sh("dumpsys alarm"),re.S)
         return sh(f"date -d @{int(m.group(1))//1000} +%H:%M") if m else None
-    j0=datetime.date.fromisoformat(sh("date +%F"));deux=f"{j0},{j0+datetime.timedelta(1)}"
-    js(f"NAT.joursTele('');NAT.reglerRappels(true,'06:45','07:50')");a1=alarme();js(f"NAT.joursTele('{deux}')");a2=alarme();js("NAT.joursTele('')");a3=alarme()
-    check("rappel : heure du télétravail ou des autres jours",[a1,a2,a3]==["06:45","07:50","06:45"],[a1,a2,a3,"\n".join(l for l in sh("dumpsys alarm").splitlines() if PKG in l or "origWhen" in l)[:1500]])
-    check("rappel : deux heures enregistrées",js("NAT.rappel()+NAT.rappelTele()")=="1|06:4507:50")
+    # Alarme posée par Android : la prochaine des heures choisies, puis la suivante quand la première est retirée
+    h0=sh("date +%H:%M");dans=lambda x:(lambda m:f"{m//60:02}:{m%60:02}")((int(h0[:2])*60+int(h0[3:])+x)%1440)
+    a,b=dans(60),dans(180);js(f"setForme({{on:true,h:['{b}','{a}']}})");p1=alarme();js(f"setForme({{on:true,h:['{b}']}})");p2=alarme()
+    check("rappel : prochaine heure programmée",[p1,p2]==[a,b],[p1,p2,a,b])
+    js("setForme({on:true,h:['07:50','06:45','20:30']})");check("rappel : trois heures enregistrées",js("NAT.forme()")=="1|06:45,07:50,20:30",js("NAT.forme()"))
+    js("NAT.reglerForme(true,'25:00')");check("rappel : heure impossible refusée",js("NAT.forme()")=="1|06:45,07:50,20:30")
     ring=f"am broadcast -a {PKG}.RAPPEL -n {PKG}/.Rappel"
     has=lambda n=1:bool(re.search(r"NotificationRecord\(.*pkg="+re.escape(PKG)+rf" .*id={n} ",sh("dumpsys notification --noredact")))
     js(f"tension['{today}']=[124,78];commit()");sh(ring);time.sleep(2);check("rappel : muet si tout est saisi",not has())
     dit=lambda t:t in sh("dumpsys notification --noredact")
     js(f"delete tension['{today}'];commit()");sh(ring);time.sleep(2);check("rappel : tension seule",has() and dit("Tension à saisir"))
     js(f"delete weights['{today}'];commit()");out=sh(ring);time.sleep(2);vu=has() and dit("Ta forme du jour") and dit("Poids et tension à saisir");check("rappel : poids et tension",vu,"" if vu else "\n".join([out,
-        "page : "+str(js("JSON.stringify([weights,stamps,Date.now(),localStorage['prepa74-poids-v1'],JSON.parse(NAT.lire())['prepa74-poids-v1'],NAT.rappel()])")),
+        "page : "+str(js("JSON.stringify([weights,stamps,Date.now(),localStorage['prepa74-poids-v1'],JSON.parse(NAT.lire())['prepa74-poids-v1'],NAT.forme()])")),
         "date : "+sh("date"),sh(f"dumpsys package {PKG} | grep -E 'POST_NOTIF|stopped='",ok=False),
         *[l[:260] for l in sh("logcat -d -b main,system,events",ok=False).splitlines() if re.search(r"notification_(enqueue|cancel)|NotificationService|BroadcastQueue|prepatrail",l)][-45:]]))
     sh("cmd statusbar expand-notifications");time.sleep(2);shot("5-notification");sh("cmd statusbar collapse");time.sleep(1)
     js(f"weights['{today}']=72.4;commit()");time.sleep(1);check("rappel : corrigé après la pesée",has() and dit("Tension à saisir") and not dit("Poids et tension"))
     js(f"tension['{today}']=[124,78];commit()");time.sleep(1);check("rappel : disparaît quand tout est saisi",not has())
-    js("NAT.reglerRappel(false,'06:45')");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.rappel()")=="0|06:45")
+    js("setForme({on:false,h:['06:45','20:30']})");check("rappel : désactivable",PKG+".RAPPEL" not in "\n".join(l for l in sh("dumpsys alarm").splitlines() if "RTC_WAKEUP" in l or "tag=" in l and "history" not in l) or js("NAT.forme()")=="0|06:45,20:30")
     # Rappels d'eau
     check("eau : réglages de départ transmis",js("NAT.eau()")=="1|09:00,11:30,14:30,17:00|250",js("NAT.eau()"))
     js("show('set');$('f-notif').open=true");time.sleep(1);shot("11-reglages")
@@ -205,7 +208,7 @@ try:
     sh("bmgr enable true");sh("bmgr transport com.android.localtransport/.LocalTransport")
     out=sh(f"bmgr backupnow {PKG}");check("sauvegarde Android faite","Success" in out,out)
     adb("uninstall",PKG);adb("install",APK);sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS");start()
-    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&tension['{today}'][1]===78&&done[0].wed[1]===9.5&&NAT.rappel()==='0|06:45'&&NAT.eau()==='1|10:15,16:00|300'&&prefs.eau.ml===300"),js("JSON.stringify([weights,done,NAT.rappel(),NAT.eau()])"))
+    check("réinstallation : tout est restauré",js(f"weights['{today}']===72.4&&tension['{today}'][1]===78&&done[0].wed[1]===9.5&&NAT.forme()==='0|06:45,20:30'&&NAT.eau()==='1|10:15,16:00|300'&&prefs.eau.ml===300"),js("JSON.stringify([weights,done,NAT.forme(),NAT.eau()])"))
     # Mode sombre et icône
     ws.close();sh(f"am force-stop {PKG}");sh("cmd uimode night yes");start();time.sleep(1);shot("6-sombre")
     check("mode sombre suivi",js("matchMedia('(prefers-color-scheme:dark)').matches"))

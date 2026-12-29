@@ -571,11 +571,13 @@ button.set-r{cursor:pointer}
     <details class="fold" id="f-al"><summary>Allures</summary><div class="al" id="set-al"></div></details>
     <details class="fold" id="f-days"><summary>Jours d'entraînement</summary><div class="site-b" id="set-days" role="group" aria-label="Jours d'entraînement par défaut"></div></details>
     <details class="fold" id="f-notif"><summary>Notifications</summary><div>
-      <div id="set-kg" hidden><h2 class="set-h">Forme</h2>
+      <div id="set-kg" hidden><h2 class="set-h">Forme</h2><div id="set-fo"></div>
+        <div id="rem-old" hidden>
         <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel de forme"></button></div>
         <div id="rem-r">
           <div class="set-r" id="rem-t" hidden><label for="rem-ht">Jours d'entraînement</label><input type="time" id="rem-ht" required></div>
           <div class="set-r"><label for="rem-h" id="rem-l">Heure</label><input type="time" id="rem-h" required></div>
+        </div>
         </div>
       </div>
       <h2 class="set-h">Hydratation</h2><div id="set-eau"></div>
@@ -2190,12 +2192,13 @@ if(!RO){
   $("ws-head").addEventListener("touchstart",e=>{wy=e.touches[0].clientY},{passive:true});
   $("ws-head").addEventListener("touchend",e=>{if(wy!==null&&e.changedTouches[0].clientY-wy>50)closeWeight();wy=null},{passive:true});
   if(NAT){
-    const [on,h]=NAT.rappel().split("|"),two=!!NAT.reglerRappels,b=$("rem-on"),is=()=>b.getAttribute("aria-checked")==="true",put=v=>{b.setAttribute("aria-checked",v);$("rem-r").classList.toggle("set-off",!v)};
+    $("set-kg").hidden=false;if(!NAT.reglerForme){ // applications 1.5 à 1.9 : une ou deux heures
+    $("rem-old").hidden=false;const [on,h]=NAT.rappel().split("|"),two=!!NAT.reglerRappels,b=$("rem-on"),is=()=>b.getAttribute("aria-checked")==="true",put=v=>{b.setAttribute("aria-checked",v);$("rem-r").classList.toggle("set-off",!v)};
     const save=()=>{const h=$("rem-h").value,t=$("rem-ht").value;if(two)h&&t&&NAT.reglerRappels(is(),h,t);else if(h)NAT.reglerRappel(is(),h)};
     if(two){$("rem-t").hidden=false;$("rem-l").textContent="Autres jours";$("rem-ht").value=NAT.rappelTele();$("rem-ht").addEventListener("change",save)}
-    $("set-kg").hidden=false;$("rem-h").value=h;put(on==="1");
+    $("rem-h").value=h;put(on==="1");
     b.addEventListener("click",()=>{put(!is());save()});
-    $("rem-h").addEventListener("change",save);
+    $("rem-h").addEventListener("change",save);}
   }
   addEventListener("resize",()=>{if(view==="weight")renderWeight();if(view==="parc")renderParc()});
 }
@@ -2312,22 +2315,32 @@ if(!RO){
     $("sy-go").disabled=true;await sync.connect(t);$("sy-go").disabled=false;i.value="";
   });
   $("set-sync").onclick=()=>show("sync");
-  $("set-eau").addEventListener("click",e=>{
-    const b=e.target.closest("button");if(!b)return;const w=eau();
-    if(b.id==="eau-on")w.on=!w.on;
-    else if(b.dataset.q)w.ml=Math.min(1000,Math.max(50,w.ml+ +b.dataset.q));
-    else if(b.dataset.x)w.h.splice(+b.dataset.x,1);
-    else if(b.id==="eau-add"){let m=w.h.length?hm(w.h[w.h.length-1])+120:540;if(m>=1440)m=1435;while(w.h.includes(mh(m)))m=(m+1435)%1440;w.h.push(mh(m))}
-    setEau(w);$(b.id)?.focus();
-  });
-  $("set-eau").addEventListener("change",e=>{
-    const k=e.target.dataset.h;if(k==null)return;const w=eau();
-    if(/^\d\d:\d\d$/.test(e.target.value))w.h[k]=e.target.value;
-    setEau(w);
-  });
+  if(NAT?.reglerForme)onHours("set-fo","fo",()=>forme(),setForme);
+  onHours("set-eau","eau",()=>eau(),setEau);
   $("sy-stop").addEventListener("click",()=>sync.disconnect());
   $("sy-new").addEventListener("click",()=>{sync.disconnect();$("sy-t").focus()});
 }
+// Listes d'heures des rappels, forme et eau : interrupteur, quantité, heures à ajouter ou retirer. p : début des identifiants
+function onHours(box,p,get,set){
+  $(box).addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;const w=get();
+    if(b.id===p+"-on")w.on=!w.on;
+    else if(b.dataset.q)w.ml=Math.min(1000,Math.max(50,w.ml+ +b.dataset.q));
+    else if(b.dataset.x)w.h.splice(+b.dataset.x,1);
+    else if(b.id===p+"-add"){let m=w.h.length?hm(w.h[w.h.length-1])+120:540;if(m>=1440)m=1435;while(w.h.includes(mh(m)))m=(m+1435)%1440;w.h.push(mh(m))}
+    set(w);$(b.id)?.focus();
+  });
+  $(box).addEventListener("change",e=>{
+    const k=e.target.dataset.h;if(k==null)return;const w=get();
+    if(/^\d\d:\d\d$/.test(e.target.value))w.h[k]=e.target.value;
+    set(w);
+  });
+}
+const hourRows=(p,h,off)=>h.map((x,k)=>`<div class="set-r${off}"><label for="${p}-${k}">Rappel ${k+1}</label><div><input type="time" id="${p}-${k}" data-h="${k}" value="${x}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${x}">×</button></div></div>`).join("")
+  +(h.length<12?`<button type="button" class="set-r set-add${off}" id="${p}-add">+ Ajouter une heure</button>`:"");
+// Rappels de forme : les heures restent dans l'application Android (à partir de la 1.10)
+const forme=()=>{const [on,h]=NAT.forme().split("|");return {on:on==="1",h:h?h.split(","):[]}};
+function setForme(w){NAT.reglerForme(w.on,[...new Set(w.h)].sort().join(","));renderSet()}
 // Rappels d'eau : réglés ici, envoyés par l'application Android (à partir de la 1.4)
 const hm=t=>+t.slice(0,2)*60+ +t.slice(3),mh=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const eau=()=>({on:true,ml:250,...prefs.eau,h:[...(prefs.eau?.h||["09:00","11:30","14:30","17:00"])]});
@@ -2454,7 +2467,7 @@ if(!RO){
   $("ic-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ic-k").value.replace(/[^\x21-\x7e]/g,"");if(!t)return;$("ic-k").value="";icu={key:t};icuErr="";icuSave();icuRun()});
   $("ic-stop").onclick=()=>{icu={};icuErr="";icuSave();renderIcu()};
 }
-// Jours d'entraînement à venir de la réalisation en cours : le téléphone choisit l'heure du rappel de forme sans que l'appli soit ouverte
+// Applications 1.6 à 1.9 seulement. Jours d'entraînement à venir de la réalisation en cours : le téléphone choisit l'heure du rappel de forme sans que l'appli soit ouverte
 const teleDays=()=>runOf(activeId()).closed?[]:peek(activeId(),()=>W.flatMap((w,i)=>daysOf(i).map(d=>dn(monday(i))+DAYS.indexOf(d)))).filter(n=>n>=TD).map(dkey);
 function sendTele(){if(NAT&&NAT.joursTele)NAT.joursTele(teleDays().join(","))}
 function sendEau(){if(NAT&&NAT.reglerEau){const w=eau();NAT.reglerEau(w.on,w.h.join(","),w.ml)}}
@@ -2464,8 +2477,8 @@ function renderSet(){
   const w=eau(),off=w.on?"":" set-off";
   $("set-eau").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="eau-on" role="switch" aria-checked="${w.on}" aria-label="Rappels d'eau"></button></div>
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
-    ${w.h.map((h,k)=>`<div class="set-r${off}"><label for="eau-${k}">Rappel ${k+1}</label><div><input type="time" id="eau-${k}" data-h="${k}" value="${h}" required><button type="button" class="q x" data-x="${k}" aria-label="Supprimer le rappel de ${h}">×</button></div></div>`).join("")}
-    ${w.h.length<12?`<button type="button" class="set-r set-add${off}" id="eau-add">+ Ajouter une heure</button>`:""}`;
+    ${hourRows("eau",w.h,off)}`;
+  if(NAT?.reglerForme){const f=forme();$("set-fo").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="fo-on" role="switch" aria-checked="${f.on}" aria-label="Rappels de forme"></button></div>`+hourRows("fo",f.h,f.on?"":" set-off")}
   $("set-apk").hidden=!!(NAT&&NAT.garminLire&&!OLD);renderGa();
 }
 function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
