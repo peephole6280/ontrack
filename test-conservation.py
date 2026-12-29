@@ -389,11 +389,11 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("séance validée : jour non modifiable",!q2("[data-src=wed] .day-b")&&q2("[data-src=tue] .day-b"));n("$('days').querySelector('[data-src=tue] .day-b').click()");
   ok("séance validée : jour refusé pour un échange",n("$('days').querySelector('.day-pick .lock').disabled")===true&&n("$('days').querySelectorAll('.day-pick .lock').length")===1);
   n("swapDays(layout(1).indexOf('tue'),layout(1).indexOf('wed'))");ok("séance validée : échange sans effet",n("String(layout(1))")===l1);n("moving=null");
-  const bad=n(`(()=>{const e=[];for(let i=0;i<W.length;i++)for(let m=0;m<16;m++)for(const x0 of ["mon","tue","thu","sat"])for(let m2=0;m2<16;m2+=3){
-    vw=i;done={};swaps={};tt={[i]:SITES.filter((d,k)=>m>>k&1)};const l=layout(i),k=l.indexOf(x0);if(k<0||slotInfo(W[i],x0).fixed)continue;
-    done[i]={[x0]:[60,9]};swaps[i]=l;tt[i]=SITES.filter((d,z)=>m2>>z&1);resetDays(i,l);const a=layout(i),b=baseLayout(i),w=[...new Set([...b.filter(Boolean),x0])].sort();
+  const bad=n(`(()=>{const e=[];const T=m=>{const a=WD.filter((d,k)=>m>>k&1);return a.length?a.includes("wed")?a:[...a,"-wed"]:[]};for(let i=0;i<W.length;i++)for(let m=0;m<32;m+=1)for(const x0 of ["mon","tue","wed","thu","sat"])for(let m2=0;m2<32;m2+=3){
+    vw=i;done={};swaps={};tt={[i]:T(m)};const l=layout(i),k=l.indexOf(x0);if(k<0||slotInfo(W[i],x0).fixed)continue;
+    done[i]={[x0]:[60,9]};swaps[i]=l;tt[i]=T(m2);resetDays(i,l);const a=layout(i),b=baseLayout(i),w=[...new Set([...b.filter(Boolean),x0])].sort();
     if(a[k]!==x0||a.length!==7||String(a.filter(Boolean).sort())!==String(w)||customDays(i)||b.some((x,z)=>x&&slotInfo(W[i],x).race&&a[z]!==x))e.push([i,m,x0,m2,a,b])}
-    done={};swaps={};tt={};vw=0;return JSON.stringify([e.length,e[0]])})()`);ok("séance validée : jour gardé pour tous les télétravails, aucune séance perdue",JSON.parse(bad)[0]===0,bad);
+    done={};swaps={};tt={};vw=0;return JSON.stringify([e.length,e[0]])})()`);ok("séance validée : jour gardé pour tous les jours cochés, aucune séance perdue",JSON.parse(bad)[0]===0,bad);
   n("vw=1;setDone('wed',[60,9]);renderWeek();swapDays(layout(1).indexOf('mon'),layout(1).indexOf('tue'))");const kw=n("layout(1).indexOf('wed')");ok("jours modifiés : rétablir proposé",n("!$('wk-swap').hidden"));n("$('swap-undo').click()");
   ok("jours modifiés : rétablis, séance validée au même jour",n("$('wk-swap').hidden")&&n("layout(1).indexOf('wed')")===kw&&n("String(layout(1))")===l1);
   n("setDone('wed',null);renderWeek()");ok("séance dévalidée : jour de nouveau modifiable",q2("[data-src=wed] .day-b"));n("vw=0;mods={0:{thu:70}}");
@@ -590,23 +590,50 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Réglages : deux accordéons, rappel du poids déplacé avec son réglage
   {
   let rm=[];window.NATIF={...window.NATIF,rappel:()=>"1|06:40",reglerRappel(a,h){rm.push(a+h)}};n=await app("gar.html");n("sync.run=()=>{}");n("show('set')");
-  ok("réglages : Allures, Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Alluresfalse,Notificationsfalse,Connexionfalse");
+  ok("réglages : Allures, Jours d'entraînement, Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Alluresfalse,Jours d'entraînementfalse,Notificationsfalse,Connexionfalse");
   ok("réglages : rappel du poids déjà réglé, gardé",n("$('rem-h').value+$('rem-on').getAttribute('aria-checked')+$('set-kg').hidden")==="06:40truefalse"&&!rm.length&&!n("$('v-weight').querySelector('input[type=time]')"),rm);
   n("$('rem-h').value='07:15';$('rem-h').dispatchEvent(new Event('change'));$('rem-on').click()");ok("réglages : heure changée puis rappel coupé",rm.join()==="true07:15,false07:15",rm);
   ok("rappel : avec la 1.5, une seule heure",n("$('rem-t').hidden&&getComputedStyle($('rem-t')).display==='none'"));
   let jr=null,r2=[];localStorage.clear();window.NATIF={...window.NATIF,rappelTele:()=>"06:40",reglerRappels(...a){r2.push(a.join())},joursTele(x){jr=x}};n=await app("gar.html");n("sync.run=()=>{}");
-  ok("rappel : l'heure réglée sert aux deux au départ",n("$('rem-ht').value+$('rem-h').value")==="06:4006:40"&&!r2.length&&jr==="",[jr,r2]);
+  ok("rappel : l'heure réglée sert aux deux au départ",n("$('rem-ht').value+$('rem-h').value")==="06:4006:40"&&!r2.length&&jr===n("W.flatMap((w,i)=>[0,1,2,3,4].map(k=>dn(monday(i))+k)).filter(x=>x>=TD).map(dkey).join()"),[jr,r2]);
   n("$('rem-ht').value='07:45';$('rem-ht').dispatchEvent(new Event('change'))");ok("rappel : deux heures enregistrées",r2.join("|")==="true,06:40,07:45",r2);
-  const D2=n("[1,3].map(k=>dkey(dn(monday(2))+k)).join()");n("vw=2;renderWeek();$('site-b').querySelector('[data-site=tue]').click();$('site-b').querySelector('[data-site=thu]').click()");
-  ok("rappel : jours de télétravail transmis dès le choix",jr===D2,[jr,D2]);
-  n("$('site-b').querySelector('[data-site=tue]').click()");ok("rappel : jour retiré",jr===D2.split(",")[1],jr);
+  const D2=n("[1,3].map(k=>dkey(dn(monday(2))+k)).join()");n("vw=2;renderWeek();['mon','wed','fri'].forEach(d=>$('site-b').querySelector('[data-site='+d+']').click())");const [sa,sb]=n("[2,3].map(i=>dkey(dn(monday(i)))).join()").split(","),S2=()=>{const a=sa,b=sb;return jr.split(",").filter(d=>d>=a&&d<b).join()};
+  ok("rappel : jours d'entraînement transmis dès le choix",S2()===D2,[jr,D2]);
+  n("$('site-b').querySelector('[data-site=tue]').click()");ok("rappel : jour retiré",S2()===D2.split(",")[1],jr);
   n("tt[0]=['mon'];tt[1]=[];commit()");ok("rappel : jours passés ignorés",jr.split(",").every(d=>d>=n("dkey(TD)")),jr);
-  n("delete tt[0];delete tt[1];commit()");jr=null;n=await app("gar.html");n("sync.run=()=>{}");ok("rappel : jours retransmis à l'ouverture",jr===D2.split(",")[1],jr);
-  n("PREVIEW||use('plan:trail-74');sendTele()");ok("rappel : consulter un autre plan ne change rien",jr===D2.split(",")[1],jr);localStorage.clear();
+  n("delete tt[0];delete tt[1];commit()");jr=null;n=await app("gar.html");n("sync.run=()=>{}");ok("rappel : jours retransmis à l'ouverture",S2()===D2.split(",")[1],jr);
+  n("PREVIEW||use('plan:trail-74');sendTele()");ok("rappel : consulter un autre plan ne change rien",S2()===D2.split(",")[1],jr);localStorage.clear();
   n=await app("new.html");n("sync.run=()=>{};show('set')");ok("réglages : sans l'application, hydratation seule",n("$('set-kg').hidden")===true&&n("!!$('set-eau').innerHTML"));
   }
 
-  // 27 semaines : même affichage que la version en ligne, pour chaque choix de télétravail
+  // Jours d'entraînement
+  {  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
+  const J5="mon,tue,wed,thu,fri",ps=id=>n("[...$('"+id+"').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.site).join()"),cl=(id,d)=>n("$('"+id+"').querySelector('[data-site="+d+"]').click()");
+  n("tt={0:['mon','tue','fri','thu'],1:['mon','tue','fri'],2:[]};vw=1;renderWeek()");ok("jours : anciens choix repris, mercredi coché",ps("site-b")==="mon,tue,wed,fri"&&n("daysOf(0).join()")===J5&&n("daysOf(2).join()")===J5,ps("site-b"));
+  ok("jours : EF 1 h le mercredi dès qu'il est coché",n(`(()=>{let b=0;for(let i=0;i<W.length;i++)for(let m=0;m<32;m++){const a=WD.filter((d,k)=>m>>k&1);if(!a.includes("wed"))continue;tt={[i]:a};if(baseLayout(i)[2]!=="wed")b++}return b})()`)===0);
+  const ch=n(`(()=>{const e=[];for(let i=0;i<W.length;i++)for(let m=1;m<32;m++){const a=WD.filter((d,k)=>m>>k&1),w=a.includes("wed");tt={[i]:w?a:[...a,"-wed"]};swaps={};
+    const l=baseLayout(i),f=l.filter(Boolean),run=x=>x&&x!=="mon"&&!effSlot(W[i],i,x).rest;
+    if(l.length!==7||new Set(f).size!==f.length||!f.includes(longSrc(W[i]))||rday(W[i])&&!f.includes(rday(W[i])))e.push(["perdue",i,a.join(),l]);
+    WD.forEach((d,k)=>{if(l[k]&&!a.includes(d)&&!slotInfo(W[i],l[k]).fixed&&!slotInfo(W[i],l[k]).rest&&l[k]!==W[i].longDay)e.push(["jour non coché",i,a.join(),l])});
+    if(!w&&kindOf(W[i])!=="race")for(let k=0;k<5;k++)if(run(l[k])&&run(l[k+1])&&run(l[k+2]))e.push(["3 courses",i,a.join(),l]);
+    vw=i;renderWeek();if(/undefined|NaN|null/.test($("days").textContent+$("site-tip").textContent))e.push(["texte",i,a.join()])}
+    tt={};vw=0;return JSON.stringify([e.length,e.slice(0,3)])})()`);ok("jours : les 31 choix sur 27 semaines, sans séance hors des jours cochés",JSON.parse(ch)[0]===0,ch);
+  n("tt={};swaps={};done={};mods={};vw=2;commit();renderWeek()");cl("site-b","wed");ok("jours : mercredi décoché, séances déplacées",ps("site-b")==="mon,tue,thu,fri"&&n("layout(2)[2]")===null&&n("layout(2).includes('wed')"),n("String(layout(2))"));
+  n=await app("new.html");n("sync.run=()=>{};vw=2;renderWeek()");ok("jours : mercredi décoché gardé après fermeture",ps("site-b")==="mon,tue,thu,fri");
+  ok("jours : mercredi décoché gardé sur GitHub",n("merge(JSON.parse(JSON.stringify(state())),{plan:PLAN}).tt[2].includes('-wed')"));
+  cl("site-b","wed");ok("jours : mercredi recoché",n("layout(2)[2]")==="wed"&&ps("site-b")===J5);
+  n("tt[2]=['mon','-wed'];vw=2;renderWeek()");cl("site-b","mon");ok("jours : au moins un jour reste coché",ps("site-b")==="mon");
+  // Par défaut : semaines à venir seulement
+  n("tt={3:['tue','thu']};swaps={};commit();show('set')");ok("réglages : cinq jours cochés au départ",ps("set-days")===J5);
+  const av=n("JSON.stringify(W.map((w,i)=>layout(i)))"),c0=n("cur");cl("set-days","fri");cl("set-days","wed");
+  const ap=n("JSON.stringify(W.map((w,i)=>daysOf(i).join()))");ok("réglages : repris par chaque nouvelle semaine",ps("set-days")==="mon,tue,thu"&&JSON.parse(ap).every((d,i)=>d===(i===3?"tue,wed,thu":i<=c0?J5:"mon,tue,thu")),ap);
+  ok("réglages : semaines commencées inchangées",JSON.parse(av).slice(0,c0+1).join("|")===JSON.parse(n("JSON.stringify(W.map((w,i)=>layout(i)))")).slice(0,c0+1).join("|"));
+  n=await app("new.html");n("sync.run=()=>{};show('set')");ok("réglages : jours par défaut gardés après fermeture",ps("set-days")==="mon,tue,thu"&&n("daysOf(20).join()")==="mon,tue,thu");
+  ok("réglages : jours par défaut envoyés sur GitHub",n("Object.keys(state().prefs.days).length")===1&&n("!!stamps['prefs/days']"));
+  n("prefs.days={...prefs.days,[dkey(dn(monday(10)))]:['fri']};commit()");ok("réglages : un changement plus tard laisse les semaines d'avant",n("daysOf(9).join()+'|'+daysOf(10).join()")==="mon,tue,thu|fri");
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");}
+
+  // 27 semaines : même affichage que la version en ligne, pour chaque ancien choix de jours
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
   localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/FRACTIONNÉ(?=( · RENFO)?\s+\d+×Côte)/gi,"CÔTES").replace(/QUALITÉ · CÔTES/gi,"CÔTES").replace(/EF · ENDURANCE/gi,"EF").replace(/QUALITÉ · (CÔTES|VMA|FARTLEK|FRACTIONNÉ)/gi,"FRACTIONNÉ").replace(/(EF|VÉLO|FRACTIONNÉ|ACTIVATION) \+ RENFO(?! \d)/g,"$1 · RENFO").replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);

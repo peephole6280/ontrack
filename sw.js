@@ -1,6 +1,6 @@
 // Hors ligne : la page et ses fichiers sont gardés en cache.
 // La page est d'abord demandée au réseau pour recevoir les mises à jour du plan, puis lue en cache sans réseau.
-const VERSION = "prepa74-v119";
+const VERSION = "prepa74-v120";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

@@ -234,7 +234,7 @@ button.set-r{cursor:pointer}
 .site-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px}
 .site-h b{font-size:1.05rem}
 .site-h span{font-size:.9rem;color:var(--muted)}
-.site-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.site-b{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .site-b button{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing:.03em;cursor:pointer}
 .site-b button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--surface)}
 .site-tip{font-size:.92rem;color:var(--muted);margin:0}
@@ -512,7 +512,7 @@ button.set-r{cursor:pointer}
     <div class="top-meta"><span class="chip" id="wk-type"></span><b id="wk-km" hidden></b></div>
   </header>
   <div class="site" role="group" aria-labelledby="site-l">
-    <div class="site-h"><b id="site-l">Télétravail</b></div>
+    <div class="site-h"><b id="site-l">Jours d'entraînement</b></div>
     <div class="site-b" id="site-b"></div>
     <p class="site-tip" id="site-tip" hidden></p>
   </div>
@@ -567,11 +567,12 @@ button.set-r{cursor:pointer}
   <div class="page-h"><h1>Réglages</h1></div>
   <div class="fo">
     <details class="fold" id="f-al"><summary>Allures</summary><div class="al" id="set-al"></div></details>
+    <details class="fold" id="f-days"><summary>Jours d'entraînement</summary><div class="site-b" id="set-days" role="group" aria-label="Jours d'entraînement par défaut"></div></details>
     <details class="fold" id="f-notif"><summary>Notifications</summary><div>
       <div id="set-kg" hidden><h2 class="set-h">Forme</h2>
         <div class="set-r"><span>Rappel</span><button type="button" class="tog" id="rem-on" role="switch" aria-label="Rappel de forme"></button></div>
         <div id="rem-r">
-          <div class="set-r" id="rem-t" hidden><label for="rem-ht">Télétravail</label><input type="time" id="rem-ht" required></div>
+          <div class="set-r" id="rem-t" hidden><label for="rem-ht">Jours d'entraînement</label><input type="time" id="rem-ht" required></div>
           <div class="set-r"><label for="rem-h" id="rem-l">Heure</label><input type="time" id="rem-h" required></div>
         </div>
       </div>
@@ -907,7 +908,8 @@ function apply(d){
 // Strava n'est plus utilisé : ses accès et ses copies sont effacés de l'appareil.
 if(!RO)try{Object.keys(localStorage).filter(k=>k.startsWith("prepa74-strava")).forEach(k=>localStorage.removeItem(k))}catch(e){}
 const SITES=["mon","tue","thu","fri"],SNAME={mon:"lundi",tue:"mardi",thu:"jeudi",fri:"vendredi"};
-// Séance de chaque jour (lundi → dimanche) selon le 2e jour sur site. Clés : mon = vélo, tue = qualité, wed = EF courte, thu = EF longue.
+const WD=["mon","tue","wed","thu","fri"],WNAME={...SNAME,wed:"mercredi"};
+// Séance de chaque jour (lundi → dimanche) quand le mercredi est coché, selon le jour non coché parmi SITES. Clés : mon = vélo, tue = qualité, wed = EF courte, thu = EF longue.
 // Le vélo compte comme un repos entre deux courses : il est placé pour éviter 3 jours de course d'affilée. C'est la priorité.
 // Ensuite : pas de fractionné la veille de la sortie longue, et un début de semaine par l'EF longue plutôt que par le fractionné. Elle ne commence pas par le vélo, sauf en récupération (recup, post) quand une séance serait perdue sinon.
 const _=null,LAY={
@@ -918,9 +920,14 @@ const _=null,LAY={
  post:{mon:[_,"thu","wed","mon","tue"],tue:["mon",_,"wed","tue","thu"],thu:["mon","tue","wed",_,"thu"],fri:["mon","tue","wed","thu",_]}
 };
 const kindOf=w=>w.choc?"race":w.postRace?"post":{C:"load",T:"load",A:"light",Rc:"recup",R:"race"}[w.t];
-// tt[semaine] = jours de télétravail choisis (1 à 4). Sans choix : même ordre qu'avec 4 jours.
-const ttOf=i=>SITES.filter(d=>(tt[i]||[]).includes(d));
-// Avec 1 ou 2 jours de télétravail, toutes les séances ne rentrent pas : le vélo peut passer au dimanche, puis on retire une séance.
+// tt[semaine] = jours d'entraînement choisis, du lundi au vendredi. À l'origine c'étaient les jours de télétravail, sans le mercredi, toujours couru :
+// un choix sans "wed" garde donc son mercredi, et "-wed" note un mercredi décoché.
+// prefs.days = {lundi: jours} : configuration par défaut, valable pour les semaines qui commencent ce lundi ou après. Les semaines commencées ou réglées à la main ne bougent pas.
+const defDays=n=>{const o=prefs.days||{},k=Object.keys(o).filter(x=>x<=dkey(n)).sort().pop();return k?WD.filter(d=>o[k].includes(d)):WD};
+const daysOf=i=>{const a=tt[i];return a?.length?WD.filter(d=>d==="wed"?!a.includes("-wed"):a.includes(d)):defDays(dn(monday(i)))};
+const flip=(a,d)=>{const n=WD.filter(x=>a.includes(x)!==(x===d));return n.length?n:a}; // toujours au moins un jour
+const ttOf=i=>daysOf(i).filter(d=>d!=="wed");
+// Avec 1 ou 2 jours en plus du mercredi, toutes les séances ne rentrent pas : le vélo peut passer au dimanche, puis on retire une séance.
 const FEW={
  load:t=>t[1]?{[t[0]]:t[1]==="fri"?"tue":"thu",[t[1]]:t[1]==="fri"?"thu":"tue",sun:"mon"}:{[t[0]]:t[0]==="fri"?"thu":"tue",sun:"mon"},
  light:t=>!t[1]?{[t[0]]:"tue",sun:"mon"}:{[t[0]]:"tue",[t[1]]:"mon"},
@@ -928,7 +935,16 @@ const FEW={
  race:t=>{const u=t.filter(d=>d!=="fri");return !u.length?{}:!u[1]?{[u[0]]:"tue"}:{[u[0]]:"tue",[u[1]]:"mon"}},
  post:t=>t[0]!=="mon"?FEW.load(t):!t[1]?{mon:"mon"}:{mon:"mon",[t[1]]:t[1]==="fri"?"thu":"tue"}
 };
-// swaps[semaine] = ordre choisi à la main, ou ordre affiché quand une séance a été validée (lundi → dimanche). Changer le télétravail recalcule l'ordre des séances non validées.
+// Mercredi décoché : l'EF courte prend un autre jour s'il en reste un. Jamais trois jours de course d'affilée, sortie longue du samedi comprise : jeudi et vendredi ne portent pas deux courses.
+const zip=(t,l)=>Object.fromEntries(t.map((d,k)=>[d,l[k]])),JV=t=>t.includes("thu")&&t.includes("fri");
+const NOWED={
+ load:t=>t[3]?zip(t,["thu","tue","wed","mon"]):t[2]?JV(t)?zip(t,["thu","tue","mon"]):{...zip(t,["thu","tue","wed"]),sun:"mon"}:t[1]&&JV(t)?zip(t,["tue","mon"]):FEW.load(t),
+ light:t=>t[3]?NOWED.light(t.slice(1)):t[2]?zip(t,["tue","wed","mon"]):t[1]?JV(t)?zip(t,["tue","mon"]):{...zip(t,["tue","wed"]),sun:"mon"}:FEW.light(t),
+ recup:t=>t[3]?NOWED.recup(t.slice(1)):t[1]?zip(t,["wed","mon","thu"]):zip(t,["mon"]),
+ race:t=>{const u=t.filter(d=>d!=="fri");return zip(u,["tue","wed","mon"])},
+ post:t=>t[0]!=="mon"||t.length===3&&JV(t)?NOWED.load(t.filter(d=>d!=="mon")):t[3]?{mon:"mon",tue:"thu",thu:"tue"}:!t[1]?{mon:"mon"}:{mon:"mon",...t[2]?zip(t.slice(1),t[2]==="fri"?["tue","thu"]:["thu","tue"]):{[t[1]]:t[1]==="fri"?"thu":"tue"}}
+};
+// swaps[semaine] = ordre choisi à la main, ou ordre affiché quand une séance a été validée (lundi → dimanche). Changer les jours d'entraînement recalcule l'ordre des séances non validées.
 // Si le plan change, l'ordre est adapté sans être effacé : les séances qui existent encore gardent leur jour, les courses leur date.
 function layout(i){
   const b=baseLayout(i),o=swaps[i];if(!o)return b;
@@ -952,7 +968,8 @@ const customDays=i=>!!swaps[i]&&String(layout(i))!==String(pinned(i,layout(i)));
 const resetDays=(i,l)=>{if(l.some(x=>x&&done[i]?.[x]))swaps[i]=pinned(i,l);else delete swaps[i]};
 function baseLayout(i){
   const t=ttOf(i),k=kindOf(W[i]);
-  if(t.length===1||t.length===2){const f={wed:"wed",sat:"sat",...FEW[k](t)};return DAYS.map(d=>f[d]||(d==="sun"&&cells(W[i]).sun||d===rday(W[i])||d===W[i].longDay?d:null))}
+  const on=daysOf(i).includes("wed");
+  if(!on||t.length<3){const f={sat:"sat",...on?{wed:"wed",...t.length?FEW[k](t):k==="recup"||k==="race"?{}:{sun:"mon"}}:NOWED[k](t)};return DAYS.map(d=>f[d]||(d==="sun"&&cells(W[i]).sun||d===rday(W[i])||d===W[i].longDay?d:null))}
   return [...LAY[k][t.length===3?SITES.find(d=>!t.includes(d)):{load:"fri",race:"fri"}[k]||"mon"],"sat","sun"];
 }
 // Renfo : le jour de l'EF longue. Aucun renfo les semaines de week-end choc. Semaine du 74 km : avec la première séance.
@@ -1057,6 +1074,7 @@ function editor(id,s){
     ${s.was?'<button type="button" class="link-btn" data-undo>Revenir à la séance prévue</button>':""}</div></form>`;
 }
 
+const dayBtns=a=>WD.map(d=>`<button type="button" data-site="${d}" aria-pressed="${a.includes(d)}" aria-label="${WNAME[d]}">${DLBL[d].replace(".","").toUpperCase()}</button>`).join("");
 function renderWeek(){
   const i=vw,w=W[i],m=monday(i);
   $("wk-phase").textContent=phaseOf(i).name;
@@ -1066,7 +1084,7 @@ function renderWeek(){
   const ch=$("wk-type");ch.className="chip "+(w.choc?"R":w.t);ch.textContent=lbl(w);
   const km=kmOf(i);$("wk-km").hidden=!km;$("wk-km").textContent=fmtKm(km);
   $("prev").disabled=i===0;$("next").disabled=i===W.length-1;
-  const tw=ttOf(i),lay=layout(i),tips=[];
+  const tw=daysOf(i),lay=layout(i),tips=[];
   if(moving&&moving.i!==i)moving=null;
   // Pastille de chaque jour : now = jour actuel, race = course (fixe), busy = séance prévue, empty = jour vide
   const dayChip=(j,k)=>{
@@ -1074,8 +1092,8 @@ function renderWeek(){
     const say={now:"jour actuel",race:"course, date fixe",busy:"échanger avec la séance prévue",lock:"séance validée",empty:"jour vide"}[t];
     return `<button type="button" class="${t}" data-to="${j}" aria-label="${DAYNAME[j]} : ${say}"${t==="now"||t==="race"||t==="lock"?" disabled":""}>${LETTER[j]}</button>`;
   };
-  $("site-b").innerHTML=SITES.map(d=>`<button type="button" data-site="${d}" aria-pressed="${tw.includes(d)}" aria-label="${SNAME[d]}">${DLBL[d].replace(".","").toUpperCase()}</button>`).join("");
-  const out=["mon","tue","thu"].filter(x=>!lay.includes(x)&&!effSlot(w,i,x).rest).map(x=>x==="mon"?"vélo":x==="thu"?"EF "+fmtH(effSlot(w,i,x).ef):effSlot(w,i,x).what);
+  $("site-b").innerHTML=dayBtns(tw);
+  const out=["mon","tue","wed","thu"].filter(x=>!lay.includes(x)&&!effSlot(w,i,x).rest).map(x=>x==="mon"?"vélo":x==="thu"||x==="wed"?"EF "+fmtH(effSlot(w,i,x).ef):effSlot(w,i,x).what);
   if(out.length)tips.push((kindOf(w)==="race"?"Retiré pour garder des jambes fraîches avant "+(w.choc?"le week-end choc":"la course")+" : ":"Retiré faute de jour disponible : ")+out.join(" ; ")+".");
   if(!customDays(i)&&lay[6]==="mon")tips.push("Vélo le dimanche, faute d'autre jour disponible.");
   $("site-tip").hidden=ro||!tips.length;$("site-tip").textContent=tips.join(" ");
@@ -1653,10 +1671,17 @@ $("swap-undo").addEventListener("click",()=>{resetDays(vw,layout(vw));moving=nul
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&moving){moving=null;renderWeek()}});
 $("site-b").addEventListener("click",e=>{
   const d=e.target.closest("[data-site]")?.dataset.site;if(!d)return;
-  const n=ttOf(vw).includes(d)?ttOf(vw).filter(x=>x!==d):[...ttOf(vw),d],l=layout(vw);
-  if(n.length)tt[vw]=n;else delete tt[vw];
+  const n=flip(daysOf(vw),d),l=layout(vw);
+  tt[vw]=n.includes("wed")?n:[...n,"-wed"];
   resetDays(vw,l);moving=null;
   commit();renderWeek();$("site-b").querySelector(`[data-site="${d}"]`)?.focus();
+});
+// Jours par défaut : à partir de lundi prochain
+$("set-days").addEventListener("click",e=>{
+  const d=e.target.closest("[data-site]")?.dataset.site;if(!d||RO)return;
+  const n=TD+7-(today.getDay()+6)%7;
+  prefs.days={...prefs.days,[dkey(n)]:flip(defDays(n),d)};
+  commit();renderSet();renderWeek();$("set-days").querySelector(`[data-site="${d}"]`)?.focus();
 });
 days.addEventListener("click",e=>{
   const li=e.target.closest(".day");if(!li)return;
@@ -2124,7 +2149,7 @@ if(!RO){
   if(NAT){
     const [on,h]=NAT.rappel().split("|"),two=!!NAT.reglerRappels,b=$("rem-on"),is=()=>b.getAttribute("aria-checked")==="true",put=v=>{b.setAttribute("aria-checked",v);$("rem-r").classList.toggle("set-off",!v)};
     const save=()=>{const h=$("rem-h").value,t=$("rem-ht").value;if(two)h&&t&&NAT.reglerRappels(is(),h,t);else if(h)NAT.reglerRappel(is(),h)};
-    if(two){$("rem-t").hidden=false;$("rem-l").textContent="Autres jours";$("rem-ht").value=NAT.rappelTele();$("rem-ht").addEventListener("change",save)}
+    if(two){$("rem-t").hidden=false;$("rem-l").textContent="Autres jours et week-end";$("rem-ht").value=NAT.rappelTele();$("rem-ht").addEventListener("change",save)}
     $("set-kg").hidden=false;$("rem-h").value=h;put(on==="1");
     b.addEventListener("click",()=>{put(!is());save()});
     $("rem-h").addEventListener("change",save);
@@ -2386,15 +2411,12 @@ if(!RO){
   $("ic-form").addEventListener("submit",e=>{e.preventDefault();const t=$("ic-k").value.replace(/[^\x21-\x7e]/g,"");if(!t)return;$("ic-k").value="";icu={key:t};icuErr="";icuSave();icuRun()});
   $("ic-stop").onclick=()=>{icu={};icuErr="";icuSave();renderIcu()};
 }
-// Jours de télétravail à venir de la réalisation en cours : le téléphone choisit l'heure du rappel de poids sans que l'appli soit ouverte
-function teleDays(){
-  const id=activeId(),r=runOf(id),t=(id===vr?tt:D[id]?.tt)||{},n0=dn(dateOf(r.start)),out=[];
-  if(!r.closed)for(const i in t)for(const d of t[i]){const k=["mon","tue","wed","thu","fri"].indexOf(d),n=n0+i*7+k;if(k>=0&&n>=TD&&i<planOf(r).weeks.length)out.push(dkey(n))}
-  return out.sort();
-}
+// Jours d'entraînement à venir (lundi à vendredi) de la réalisation en cours : le téléphone choisit l'heure du rappel de forme sans que l'appli soit ouverte
+const teleDays=()=>runOf(activeId()).closed?[]:peek(activeId(),()=>W.flatMap((w,i)=>daysOf(i).map(d=>dn(monday(i))+WD.indexOf(d)))).filter(n=>n>=TD).map(dkey);
 function sendTele(){if(NAT&&NAT.joursTele)NAT.joursTele(teleDays().join(","))}
 function sendEau(){if(NAT&&NAT.reglerEau){const w=eau();NAT.reglerEau(w.on,w.h.join(","),w.ml)}}
 function renderSet(){
+  $("set-days").innerHTML=dayBtns(defDays(TD+7));
   renderPaces();renderIcu();
   const w=eau(),off=w.on?"":" set-off";
   $("set-eau").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="eau-on" role="switch" aria-checked="${w.on}" aria-label="Rappels d'eau"></button></div>
