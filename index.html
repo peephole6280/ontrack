@@ -749,7 +749,7 @@ const $=id=>document.getElementById(id);
 function cells(w){
   const easy=w.t==="A"||w.t==="T";
   return {
-    mon:w.mon??(easy?"Vélo 45' + renfo 20'":"Vélo 1 h + renfo 30'"),
+    mon:w.mon??(easy?"Vélo 45' + renfo 20'":"Vélo 45' + renfo 30'"),
     tue:w.tue??w.q,
     wed:w.wed??(easy?"EF 45'":"EF 1 h"),
     thu:w.thu??(w.t==="A"?"Repos":"EF "+fmtH(w.ef)),
