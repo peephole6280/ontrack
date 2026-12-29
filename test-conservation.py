@@ -290,7 +290,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("$('ga-stop').click()");ok("garmin : déconnexion, associations gardées",GC===false&&ls("prepa74-faites-v1")===dd&&n("$('ga-form').hidden")===false);
   ok("garmin : activités absentes des saisies envoyées",!n("JSON.stringify(state())").includes("startTime")&&!n("JSON.stringify(state())").includes("running"));
   const st_=dd;n=await app("new.html");n("sync.run=()=>{}");ok("garmin : lien gardé sans l'application",ls("prepa74-faites-v1")===st_&&n("(vw=1,renderWeek(),!!document.querySelector('#days .go'))"));
-  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.9/.test(n("$('set-gtag').textContent")));
+  n("show('set')");ok("garmin : application à installer proposée ailleurs",/1\.10/.test(n("$('set-gtag').textContent")));
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
   }
 
@@ -590,9 +590,10 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Réglages : deux accordéons, rappel du poids déplacé avec son réglage
   {
   let rm=[];window.NATIF={...window.NATIF,rappel:()=>"1|06:40",reglerRappel(a,h){rm.push(a+h)}};n=await app("gar.html");n("sync.run=()=>{}");n("show('set')");
-  ok("réglages : Allures, Jours d'entraînement, Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Alluresfalse,Jours d'entraînementfalse,Notificationsfalse,Connexionfalse");
+  ok("réglages : Entraînement, Notifications et Connexion, fermés",n("[...document.querySelectorAll('#v-set .fold')].map(f=>f.querySelector('summary').textContent+f.open).join()")==="Entraînementfalse,Notificationsfalse,Connexionfalse");
   ok("réglages : rappel du poids déjà réglé, gardé",n("$('rem-h').value+$('rem-on').getAttribute('aria-checked')+$('set-kg').hidden")==="06:40truefalse"&&!rm.length&&!n("$('v-weight').querySelector('input[type=time]')"),rm);
   n("$('rem-h').value='07:15';$('rem-h').dispatchEvent(new Event('change'));$('rem-on').click()");ok("réglages : heure changée puis rappel coupé",rm.join()==="true07:15,false07:15",rm);
+  ok("applications d'avant : mise à jour proposée",n("$('set-apk').hidden")===false);
   ok("rappel : avec la 1.5, une seule heure",n("$('rem-t').hidden&&getComputedStyle($('rem-t')).display==='none'"));
   let jr=null,r2=[];localStorage.clear();window.NATIF={...window.NATIF,rappelTele:()=>"06:40",reglerRappels(...a){r2.push(a.join())},joursTele(x){jr=x}};n=await app("gar.html");n("sync.run=()=>{}");
   ok("rappel : l'heure réglée sert aux deux au départ",n("$('rem-ht').value+$('rem-h').value")==="06:4006:40"&&!r2.length&&jr===n("W.flatMap((w,i)=>[0,1,2,3,4,5,...weFixed(i)?[6]:[]].map(k=>dn(monday(i))+k)).filter(x=>x>=TD).map(dkey).join()"),[jr,r2]);
@@ -617,6 +618,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("forme : les rappels d'eau ne bougent pas",n("[...$('set-eau').querySelectorAll('input')].map(x=>x.value).join()")===ea&&ea.split(",").length===4,ea);
   n("$('eau-add').click()");ok("eau : heure ajoutée, forme inchangée",n("eau().h.length")===5&&hs()==="05:30,07:50");
   n("tt[3]=['tue'];commit()");ok("forme : indépendant des jours d'entraînement",FO==="0|05:30,07:50");
+  ok("application 1.10 : pas de mise à jour proposée",n("$('set-apk').hidden")===true&&n("APK").endsWith("/android-1.10/on-track.apk"));
   FO="1|";n("renderSet();$('fo-add').click()");ok("forme : première heure ajoutée à une liste vide",hs()==="09:00",hs());window.NATIF=N0}
 
   // Jours d'entraînement

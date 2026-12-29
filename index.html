@@ -158,7 +158,8 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .done-box.renfo{--c:var(--taper);--cs:var(--taper-soft)}
 .done-box.core{--c:var(--core);--cs:var(--core-soft)}
 .set-h{font-size:1.4rem;color:var(--pine);margin:18px 0 0}
-#set-kg .set-h,#set-kg[hidden]+.set-h{margin-top:4px}
+#set-days{margin-top:10px}
+#f-al>div>.set-h,#set-kg .set-h,#set-kg[hidden]+.set-h{margin-top:4px}
 .w-box.set{gap:0;padding:4px 16px}
 .set-r{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-size:1.2rem;font-weight:600;width:100%;background:none;border:0;padding:0;color:inherit;font-family:inherit;text-align:left}
 .set-r+.set-r,.set-d+.set-d,.set-r+.set-d{border-top:1px solid var(--line)}
@@ -568,8 +569,10 @@ button.set-r{cursor:pointer}
 <section id="v-set" class="view" aria-label="Réglages" hidden>
   <div class="page-h"><h1>Réglages</h1></div>
   <div class="fo">
-    <details class="fold" id="f-al"><summary>Allures</summary><div class="al" id="set-al"></div></details>
-    <details class="fold" id="f-days"><summary>Jours d'entraînement</summary><div class="site-b" id="set-days" role="group" aria-label="Jours d'entraînement par défaut"></div></details>
+    <details class="fold" id="f-al"><summary>Entraînement</summary><div>
+      <h2 class="set-h">Jours d'entraînement</h2><div class="site-b" id="set-days" role="group" aria-label="Jours d'entraînement par défaut"></div>
+      <div class="al" id="set-al"></div>
+    </div></details>
     <details class="fold" id="f-notif"><summary>Notifications</summary><div>
       <div id="set-kg" hidden><h2 class="set-h">Forme</h2><div id="set-fo"></div>
         <div id="rem-old" hidden>
@@ -583,7 +586,7 @@ button.set-r{cursor:pointer}
       <h2 class="set-h">Hydratation</h2><div id="set-eau"></div>
     </div></details>
     <details class="fold" id="f-conn"><summary>Connexion</summary><div><button type="button" class="set-r" id="set-sync">GitHub<span class="dim" id="set-tag"></span></button><button type="button" class="set-r" id="set-gar">Garmin<span class="dim" id="set-gtag"></span></button><button type="button" class="set-r" id="set-icu">Intervals.icu<span class="dim" id="set-itag"></span></button></div></details>
-    <a id="set-apk" href="#" target="_blank" rel="noopener" hidden>Installer l'application 1.9</a>
+    <a id="set-apk" href="#" target="_blank" rel="noopener" hidden>Installer l'application 1.10</a>
   </div>
 </section>
 
@@ -1476,7 +1479,7 @@ function draft(){
 }
 // Ancienne adresse du site, avant le changement de nom du dépôt : la page gardée en cache y propose la nouvelle application
 const OLD=location.pathname.startsWith("/prepa-trail-74km/"),REPO="peephole6280/"+(OLD?"prepa-trail-74km":"ontrack");
-const APK=`https://github.com/${REPO}/releases/download/android-1.9/on-track.apk`;$("set-apk").href=APK;
+const APK=`https://github.com/${REPO}/releases/download/android-1.10/on-track.apk`;$("set-apk").href=APK;
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
 function renderRenfo(){
   if(RO)return;
@@ -1884,7 +1887,7 @@ function pickAct(on){
 }
 function renderGa(){
   const on=gaOn(),d=new Date(ga.at),bad=on&&!!ga.ko;
-  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.9":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
+  $("set-gtag").textContent=(!GNAT?"Installer l'application 1.10":!on?"Non connecté":bad?"Erreur":"Connecté")+" ›";$("set-gtag").classList.toggle("bad",bad);renderSyncTag();
   $("ga-tag").textContent=!on?"Non connecté":gaBusy?"En cours":bad||gaErr?"Erreur":"Connecté";$("ga-tag").className="sy-tag "+(!on?"off":bad||gaErr?"error":"ok");
   $("ga-form").hidden=on&&!bad;$("ga-on").hidden=!on;$("ga-re").hidden=bad;$("ga-re").disabled=gaBusy;
   $("ga-when").hidden=!ga.at;$("ga-when").textContent=ga.at?`${ga.acts.length} activité${pl(ga.acts.length)} · ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
@@ -1928,7 +1931,7 @@ function renderWeight(){
   if(view==="weight")for(const k in FO)if(FO[k].mine||ls[k].length)drawCurve(k,ls[k],n0(k));
 }
 const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="button" class="set-r" data-go="garmin">FC et VO2 max<span class="dim">Connecter Garmin ›</span></button></div>'
-  :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.9 ›</span></a></div>`;
+  :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.10 ›</span></a></div>`;
 function foCard(k,l,n0){
   const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
@@ -2479,7 +2482,7 @@ function renderSet(){
     <div class="set-r${off}"><span>Quantité</span><div><button type="button" class="q" id="eau-m" data-q="-50" aria-label="Moins"${w.ml<=50?" disabled":""}>−</button><b>${w.ml} ml</b><button type="button" class="q" id="eau-p" data-q="50" aria-label="Plus"${w.ml>=1000?" disabled":""}>+</button></div></div>
     ${hourRows("eau",w.h,off)}`;
   if(NAT?.reglerForme){const f=forme();$("set-fo").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="fo-on" role="switch" aria-checked="${f.on}" aria-label="Rappels de forme"></button></div>`+hourRows("fo",f.h,f.on?"":" set-off")}
-  $("set-apk").hidden=!!(NAT&&NAT.garminLire&&!OLD);renderGa();
+  $("set-apk").hidden=!!(NAT&&NAT.reglerForme&&!OLD);renderGa();
 }
 function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
