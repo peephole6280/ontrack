@@ -451,6 +451,10 @@ button.set-r{cursor:pointer}
 .fo-h{display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 12px}
 .fo-h h2{display:flex;gap:9px;align-items:center;font-size:1.45rem;color:var(--c)}
 .fo-h h2 svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fo-re{display:grid;place-items:center;width:44px;height:44px;margin:-8px 0 -8px -6px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+.fo-h .fo-re svg{width:22px;height:22px}
+.fo-re[aria-busy] svg{animation:fo-re 1s linear infinite}
+@keyframes fo-re{to{transform:rotate(1turn)}}
 .fo-h p{margin:0;grid-row:1/3;grid-column:2;font-family:var(--f-display);font-weight:700;font-size:2.7rem;line-height:1;white-space:nowrap}
 .fo-h p small{margin-left:5px;font-size:1.15rem;font-weight:600;color:var(--muted)}
 .fo-h span{color:var(--muted);font-size:1.05rem}
@@ -1847,7 +1851,7 @@ function garminRecu(txt){
       const n=gaRead(l);if(l.length&&!n.length)throw 0;
       const ids=new Set(n.map(a=>a.id)),old=dkey(TD-60);
       ga.acts=[...n,...ga.acts.filter(a=>!ids.has(a.id)&&(a.d<gaAsk||a.d<dkey(TD-30)))].filter(a=>a.d>=old||a.d>=gaAsk).sort((a,b)=>(b.d+b.h.padStart(5,"0")).localeCompare(a.d+a.h.padStart(5,"0")));
-      ga.at=Date.now();
+      ga.at=Date.now();setTimeout(foLoad);
     }else gaErr=r.etat==="cle"?"Clé refusée ou expirée. Crée une nouvelle clé.":r.etat==="reseau"?"Garmin est injoignable pour le moment.":r.code===429?"Trop de demandes à Garmin. Réessaie plus tard.":"Garmin a répondu par une erreur ("+r.code+").";
     ga.ko=r.etat==="cle";
   }catch(e){gaErr="Réponse de Garmin non reconnue."}
@@ -1935,8 +1939,8 @@ const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="
 function foCard(k,l,n0){
   const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
-  const sub=o.duo&&last?last.m.length<2?(last.n===TD?"Aujourd'hui":day(last.n)):last.n===TD?`Moyenne de ${last.m.length} mesures`:`${day(last.n)} · ${last.m.length} mesures`:!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):[last.n<TD-1&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
-  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}</h2>${last?`<p>${o.fmt(last.v)}${o.duo?"/"+o.fmt(last.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n!==TD?"Saisir "+o.mine:o.duo?"Ajouter une mesure":"Modifier "+o.mine}</button>`:""}</div>`;
+  const sub=o.duo&&last?last.m.length<2?(last.n===TD?"Aujourd'hui":day(last.n)):last.n===TD?`Moyenne de ${last.m.length} mesures`:`${day(last.n)} · ${last.m.length} mesures`:!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):foErr&&!o.mine?foErr:[last.n<TD-(k==="hr"?0:1)&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
+  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}${o.mine?"":`<button type="button" class="fo-re" data-re="${k}" aria-label="Actualiser : ${o.name}"${foBusy?" disabled":""}${foBusy===true||foBusy===k?' aria-busy="true"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4.500v4.900h-4.900"/></svg></button>`}</h2>${last?`<p>${o.fmt(last.v)}${o.duo?"/"+o.fmt(last.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n!==TD?"Saisir "+o.mine:o.duo?"Ajouter une mesure":"Modifier "+o.mine}</button>`:""}</div>`;
 }
 // Les mesures de l'onglet Forme. Points : valeurs du jour ; ligne : moyenne des 7 derniers jours, ou escalier pour la VO2 max.
 const FO={
@@ -2010,16 +2014,19 @@ const FQ={
   hr:{keys:["restingHeartRate","restingHeartRateInBeatsPerMinute","wellnessRestingHeartRate"],lo:20,hi:130,path:(a,b)=>fo.day?`/wellness-service/wellness/dailyHeartRate?date=${a}`:`/usersummary-service/v2/dailysummaries?startDate=${a}&endDate=${b}`},
   vo:{keys:["vo2MaxValue","vo2MaxPreciseValue","vo2Max"],lo:10,hi:100,path:(a,b)=>`/metrics-service/metrics/maxmet/daily/${a}/${b}`}
 };
-async function foLoad(force){
-  if(!foOn()||foBusy||!force&&Date.now()-fo.at<18e5)return;
-  foBusy=true;foErr="";const tour=foTour;if(view==="weight")renderWeight();
+// Sans demande de l'utilisateur : toutes les 30 minutes, 5 tant que la FC du jour manque, et la VO2 max dès qu'une nouvelle activité arrive
+const foAct=()=>ga.acts[0]?.id||0;
+async function foLoad(force,only){
+  if(!foOn()||foBusy)return;
+  if(!force&&Date.now()-fo.at<(fo.hr[dkey(TD)]?18e5:3e5)){if(foAct()===(fo.act||0))return;only="vo"}
+  foBusy=only||true;foErr="";const tour=foTour,act=foAct();if(view==="weight")renderWeight();
   const read=async(q,a,b)=>{ // lit une période ; faux si la lecture doit s'arrêter
     const r=await gaRead1(FQ[q].path(dkey(a),dkey(b)));if(tour!==foTour)return false;
     if(r.etat==="cle"){ga.ko=true;gaErr="";gaSave();foErr="Clé Garmin refusée ou expirée";return false}
     if(r.etat!=="ok"){if(r.code===404||q==="hr"&&!fo.day&&r.etat==="http"&&r.code!==429)return {};foErr=r.etat==="reseau"?"Garmin est injoignable":r.code===429?"Trop de demandes, à réessayer plus tard":"Erreur de Garmin ("+(r.code||0)+")";return false}
     try{return foFind(r.corps?.trim()?JSON.parse(r.corps):[],FQ[q].keys,FQ[q].lo,FQ[q].hi,q==="hr"&&fo.day?dkey(a):undefined)}catch(e){foErr="Réponse de Garmin non reconnue";return false}
   };
-  for(const q of ["vo","hr"]){
+  for(const q of only?[only]:["vo","hr"]){
     let left=q==="hr"&&fo.day?45:16;
     // Jours récents d'abord, puis remontée jusqu'à un an ; la suite est lue à la prochaine ouverture
     const span=()=>q==="hr"&&fo.day?1:28,take=async(a,b)=>{const v=await read(q,a,b);if(!v)return false;for(const d in v)if(Date.parse(d)/DAY<=TD)fo[q][d]=v[d];return Object.keys(v).length+1};
@@ -2032,11 +2039,13 @@ async function foLoad(force){
     if(tour!==foTour||ga.ko)break;
     if(!ok||to>=stop)continue;
     fo.to[q]=TD;fo.from[q]=Math.min(fo.from[q]??1e9,stop);
-    while(left-->0&&fo.from[q]>TD-365){const b=fo.from[q]-1,a=Math.max(TD-365,b-span()+1);if(!await take(a,b))break;fo.from[q]=a}
+    while(!only&&left-->0&&fo.from[q]>TD-365){const b=fo.from[q]-1,a=Math.max(TD-365,b-span()+1);if(!await take(a,b))break;fo.from[q]=a}
     if(tour!==foTour)break;
   }
   if(tour!==foTour)return;
-  foBusy=false;if(!foErr)fo.at=Date.now();foSave();renderGa();if(view==="weight")renderWeight();
+  foBusy=false;if(!foErr){if(!only)fo.at=Date.now();if(only!=="hr")fo.act=act}
+  foSave();renderGa();if(view==="weight")renderWeight();
+  if(!foErr&&foAct()!==(fo.act||0))foLoad(true,"vo"); // activité arrivée pendant la lecture
 }
 const foClear=()=>{foTour++;foBusy=false;foErr="";fo=foNew();foSave()};
 // Parcours : quand une séance validée est associée à une activité Garmin qui suit un parcours, la sortie rejoint ce parcours.
@@ -2181,7 +2190,7 @@ if(!RO){
   $("ws-p").onclick=()=>openWeight(wDay-1,wKind);
   $("ws-m").addEventListener("click",e=>{const b=e.target.closest("button");if(b)openWeight(wDay,"ta",+b.dataset.m===wNo?-1:+b.dataset.m)});
   $("ws-n").onclick=()=>openWeight(wDay+1,wKind);
-  $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in]");if(b)b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
+  $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in],[data-re]");if(b)b.dataset.re?foLoad(true,b.dataset.re):b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
   $("w-rg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wRange=+b.dataset.r;renderWeight()}});
   ["pointerdown","pointermove"].forEach(t=>$("fo-in").addEventListener(t,e=>{const v=e.target.closest(".w-plot svg");v?pointCurve(v,e.clientX):hideTips()}));
   $("fo-in").addEventListener("pointerleave",()=>hideTips());

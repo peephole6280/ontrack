@@ -315,6 +315,15 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("forme : un an lu, jamais le futur",n("fo.from.hr<=TD-365&&fo.from.vo<=TD-365&&Object.keys(fo.hr).every(d=>Date.parse(d)/DAY<=TD)&&Object.keys(fo.hr).length>=365"),n("JSON.stringify([fo.from,Object.keys(fo.hr).length])"));
   vus=[];await go();ok("forme : ensuite, seuls les derniers jours sont relus",vus.length===2,vus);
   vus=[];n("foLoad()");ok("forme : pas de demande répétée",vus.length===0);
+  {const att=async()=>{for(let i=0;i<200&&n("foBusy");i++)await wait(10)},D0="dkey(TD)",sauve=n("JSON.stringify([fo,ga.acts])");
+    n("fo.hr["+D0+"]=50;fo.at=Date.now()-6e5");vus=[];n("foLoad()");await att();ok("forme : FC du jour connue, pas de relecture avant 30 min",vus.length===0,vus.join());
+    n("delete fo.hr["+D0+"]");n("foLoad()");await att();ok("forme : FC du jour absente, relue après 5 min",vus.length>0);
+    n("fo.hr["+D0+"]=50;fo.at=Date.now();ga.acts=[{id:991,t:'running',d:"+D0+",h:'7:00',min:60,km:10},...ga.acts]");vus=[];n("foLoad()");await att();await wait(30);
+    ok("forme : nouvelle activité, seule la VO2 max est relue",vus.length>0&&vus.every(x=>x.includes("maxmet")),vus.join());
+    vus=[];n("foLoad()");await att();ok("forme : une seule fois par activité",vus.length===0,vus.join());
+    for(const [k,re] of [["hr",/dailysummaries|dailyHeartRate/],["vo",/maxmet/]]){vus=[];n("show('weight');$('fo-in').querySelector('[data-re="+k+"]').click()");await att();await wait(30);ok("forme : bouton actualiser "+k,vus.length>0&&vus.every(x=>re.test(x)),vus.join())}
+    n("delete fo.hr["+D0+"];fo.hr[dkey(TD-1)]=49;renderWeight()");ok("forme : FC d'hier signalée",/Hier/.test(txt("hr")),txt("hr"));
+    n("[fo,ga.acts]="+sauve+";foSave();gaSave()")}
   ok("forme : mesures Garmin hors des saisies envoyées",!/"hr"|"vo"|restingHeart/.test(n("JSON.stringify(state())")),"");
   n("$('w-rg').querySelector('[data-r=\"30\"]').click()");ok("forme : la période change les graphiques",n("[...$('fo-in').querySelectorAll('.w-plot svg')].every(s=>s.pts.every(q=>(q.at??q.n)>=TD-30))"));
   n("pointCurve($('fo-in').querySelector('[data-k=hr] .w-plot svg'),9999)");ok("forme : valeur au toucher",/50 bpm/.test(n("$('fo-in').querySelector('[data-k=hr] .w-tip').innerText")));
