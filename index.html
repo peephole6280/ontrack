@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#1b2a41">
 <meta name="description" content="Plans d'entraînement running et trail.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -14,26 +14,26 @@
 <title>On Track</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
 <style>
 /* Layout : app à deux onglets. « Semaine » ouvre sur la semaine en cours (7 jours en liste), « Plan » montre l'avancement, les objectifs, le profil et les 27 semaines. */
 :root{
-  --bg:#f3f5f2; --surface:#ffffff; --ink:#1b2420; --muted:#5d6b64; --line:#d8ded9;
-  --pine:#2f6b4f; --pine-soft:#e2eee7; --light:#e9edf3; --light-ink:#45607f;
-  --ko:#b3261e; --ko-soft:#fbe9e7; --race:#d9541e; --race-soft:#fbe6dc; --taper:#7a5ea8; --taper-soft:#eee8f6; --bike:#2a6690; --bike-soft:#e1edf6; --core:#14766f; --core-soft:#ddf0ee;
-  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
-  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#1b2a41; --muted:#5b6779; --line:#dde2ea; --node:#b0bac8; --off:#e8ecf2;
+  --pine:#3b6ea5; --pine-soft:#e4ecf5; --light:#e8ecf2; --light-ink:#7d8ba0;
+  --ko:#b3261e; --ko-soft:#fbe9e7; --race:#b5522b; --race-soft:#f7e9e2; --taper:#1b2a41; --taper-soft:#e8ecf2; --bike:#3b6ea5; --bike-soft:#e4ecf5; --core:#3b6ea5; --core-soft:#e4ecf5;
+  --f-display:Sora,system-ui,sans-serif;
+  --f-body:Sora,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:Sora,system-ui,sans-serif;
   --nav-h:62px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#111614; --surface:#18201c; --ink:#e4ebe6; --muted:#97a69e; --line:#2c3732;
-  --pine:#6fbf95; --pine-soft:#1f3329; --light:#1d2530; --light-ink:#9db6d3;
-  --ko:#ff8a7a; --ko-soft:#3a1a17; --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}}
+  --bg:#10161f; --surface:#18202c; --ink:#e6ebf2; --muted:#9aa7b8; --line:#2b3646; --node:#55637a; --off:#222c3a;
+  --pine:#86b2e0; --pine-soft:#1c2c40; --light:#222c3a; --light-ink:#77869c;
+  --ko:#ff8a7a; --ko-soft:#3a1a17; --race:#e58f69; --race-soft:#35241d; --taper:#e6ebf2; --taper-soft:#222c3a; --bike:#86b2e0; --bike-soft:#1c2c40; --core:#86b2e0; --core-soft:#1c2c40; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#111614; --surface:#18201c; --ink:#e4ebe6; --muted:#97a69e; --line:#2c3732;
-  --pine:#6fbf95; --pine-soft:#1f3329; --light:#1d2530; --light-ink:#9db6d3;
-  --ko:#ff8a7a; --ko-soft:#3a1a17; --race:#f07a45; --race-soft:#3a2219; --taper:#b59ce0; --taper-soft:#2a2238; --bike:#7db8de; --bike-soft:#1a2c38; --core:#5cc4ba; --core-soft:#17302e; color-scheme:dark}
+  --bg:#10161f; --surface:#18202c; --ink:#e6ebf2; --muted:#9aa7b8; --line:#2b3646; --node:#55637a; --off:#222c3a;
+  --pine:#86b2e0; --pine-soft:#1c2c40; --light:#222c3a; --light-ink:#77869c;
+  --ko:#ff8a7a; --ko-soft:#3a1a17; --race:#e58f69; --race-soft:#35241d; --taper:#e6ebf2; --taper-soft:#222c3a; --bike:#86b2e0; --bike-soft:#1c2c40; --core:#86b2e0; --core-soft:#1c2c40; color-scheme:dark}
 
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
@@ -208,8 +208,8 @@ button.set-r{cursor:pointer}
 .ga-a[aria-pressed=true] i svg{stroke:var(--surface)}
 .ga .link-btn{justify-self:center}
 .go-r{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
-.go{display:inline-flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;padding:0 14px 0 11px;border:0;border-radius:12px;background:color-mix(in srgb,var(--pine) 14%,transparent);color:var(--pine);font-family:inherit;font-weight:600;font-size:1.1rem;text-decoration:none;cursor:pointer}
-.go svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.go-r .go{display:inline-flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;padding:0 14px 0 11px;border:0;border-radius:12px;background:color-mix(in srgb,var(--pine) 14%,transparent);color:var(--pine);font-family:inherit;font-weight:600;font-size:1.1rem;text-decoration:none;cursor:pointer}
+.go-r .go svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .sheet form.pick>:not(.acts){display:none}
 .acts{display:grid;gap:12px}
 .acts>div{max-height:62vh;overflow-y:auto;overscroll-behavior:contain}
@@ -415,7 +415,7 @@ button.set-r{cursor:pointer}
 .chart-box svg{display:block;width:100%;min-width:750px;height:auto}
 .c-grid{stroke:var(--line);stroke-width:1}
 .c-axis{fill:var(--muted);font-family:var(--f-body);font-size:15px}
-.c-phase{fill:var(--ink);font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:.03em}
+.c-phase{fill:var(--ink);font-family:var(--f-display);font-size:12.5px;font-weight:600;letter-spacing:0}
 .c-load{fill:var(--pine)}
 .c-lightw{fill:var(--light-ink);opacity:.55}
 .c-taper{fill:var(--taper)}
@@ -498,6 +498,33 @@ button.set-r{cursor:pointer}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-selected="true"]{color:var(--pine)}
 .tab.bad{color:var(--race)}
+/* Style « Marine et bleu gris » : encre pour le texte, bleu pour ce qui est validé, gris pour le reste. Les jours sont reliés par un fil. */
+h1,h2,h3{letter-spacing:-.025em}
+.top{border:0}.wk-title h1{font-size:1.75rem}
+.chip.C{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--node)}.chip{border-radius:5px;font-weight:600}
+.site-b button{border:0;background:var(--off);color:var(--muted);font-size:.92rem;letter-spacing:0}.site-b.mini button{font-size:.92rem}
+.site-b button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.ws-r{font-size:.95rem}.ws-r svg{stroke:var(--muted)}
+#wk-send,#wk-send.ok{background:none}
+.days{gap:0}
+.day{border:0;border-radius:0;padding:12px 0 20px 34px;position:relative;background:none}
+.day.done,.day.race,.day.race.done{background:none;border:0}.day.today{box-shadow:none}
+.day::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:4px;background:var(--line)}
+.day.done::before{background:var(--pine)}.day:first-child::before{top:18px}.day:last-child::before{bottom:auto;height:24px}
+.day::after{content:"";position:absolute;left:2px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:4px solid var(--node)}
+.day.today::after{border-color:var(--ink)}.day.race::after{border-color:var(--race)}.day.done::after{background:var(--pine);border-color:var(--pine)}
+.d-what{font-size:1.25rem;letter-spacing:-.02em}.race .d-what{font-size:1.4rem}.d-day{font-size:1.02rem;letter-spacing:0}.d-dt,.d-kind{font-size:.8rem;letter-spacing:0;text-transform:none}
+.today .d-day,.today-tag{color:var(--ink)}
+.day-b span{border:0;border-radius:6px;background:var(--off);color:var(--ink)}.today .day-b span,.day-b[aria-expanded="true"] span{background:var(--ink);color:var(--bg)}
+.res{font-size:.95rem}.check{border-radius:50%;background:none;border:1.5px solid var(--node)}.check[aria-pressed="true"]{color:var(--bg)}
+.tab[aria-selected="true"]{color:var(--ink)}.wk-next{color:var(--ink);font-size:1.02rem}
+.fold summary{font-size:1.1rem}#v-parc .page-h #pc-h{font-size:1.3rem}.c-axis{font-size:12.5px}.pc-t th{font-size:.72rem}.pc-t td,.pc-t td button{font-size:.88rem;letter-spacing:-.01em}.wheel u{font-size:.85rem}.wheel{gap:1px}
+.set-h,.fo-h h2{color:var(--ink)}.set-h{font-size:1.15rem}.fo-h h2{font-size:1.2rem}.fo-h h2 svg{color:var(--c)}
+.fo-h p{font-size:2.05rem;letter-spacing:-.03em}.fo-h p small{font-size:.95rem}.fo-h span{font-size:.92rem}
+.w-rg button{font-size:1rem;border:0;background:var(--off)}.w-rg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.done-box.renfo{--c:var(--pine);--cs:var(--pine-soft)}.sp-h h2{font-size:1.35rem}.sp-h b{font-size:1.6rem}
+.race-row .km{font-size:1.2rem;white-space:nowrap}
+.wk-h .chip{font-size:.66rem;padding:4px 7px;letter-spacing:.03em}
 @media (prefers-reduced-motion:reduce){.day{transition:none}}
 </style>
 
@@ -1924,7 +1951,7 @@ function foCard(k,l,n0){
 const FO={
   kg:{mine:"mon poids",name:"Poids",unit:"kg",c:"pine",dec:10,min:2,steps:[.5,1,2,5,10,20],fmt:fmtKg,list:weightList,ic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10.5a4 4 0 0 1 8 0zM12 10.500l1.200-2"/>'},
   ta:{mine:"ma tension",name:"Tension",unit:"mmHg",c:"taper",c2:"bike",duo:true,dec:1,min:40,steps:[10,20,50],fmt:x=>String(Math.round(x)),list:tensionList,ic:'<path d="M12 3.500s-6 6.700-6 11a6 6 0 0 0 12 0c0-4.300-6-11-6-11z"/><path d="M9 15h1.700l1.300-2.500 1.300 4 1-1.500H16"/>'},
-  hr:{name:"FC au repos",unit:"bpm",c:"race",dec:1,min:6,steps:[1,2,5,10,20],fmt:x=>String(Math.round(x)),list:()=>avgList(fo.hr),ic:'<path d="M12 20S4 14.500 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 5.500-8 11-8 11z"/>'},
+  hr:{name:"FC au repos",unit:"bpm",c:"pine",dec:1,min:6,steps:[1,2,5,10,20],fmt:x=>String(Math.round(x)),list:()=>avgList(fo.hr),ic:'<path d="M12 20S4 14.500 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 5.500-8 11-8 11z"/>'},
   vo:{name:"VO2 max",unit:"",c:"bike",dec:1,min:2,steps:[1,2,5,10],step:true,fmt:x=>String(Math.round(x)),list:()=>Object.keys(fo.vo).sort().map(k=>({n:Date.parse(k)/DAY,v:fo.vo[k],avg:fo.vo[k]})),ic:'<path d="M12 4v8M12 9c-1 3-2.500 3.500-4 4M12 9c1 3 2.500 3.500 4 4M8.500 7C5.500 8 4 13 4 17c0 3 5 2.500 5-1zM15.500 7c3 1 4.500 6 4.500 10 0 3-5 2.500-5-1z"/>'}
 };
 // Courbe dessinée à la taille réelle de l'écran : les textes gardent leur taille sur téléphone.
@@ -2114,7 +2141,7 @@ function renderParc(){
   const avg=(l,f)=>l.reduce((t,a)=>t+f(a),0)/l.length; // gros chiffre : moyenne simple, chaque sortie compte autant
   const card=(k,c,name,ic,big,unit)=>`<div class="w-box fo-c" data-p="${k}" style="--c:var(--${c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${name}</h2><p>${big}<small>${unit}</small></p></div><div class="w-plot"><svg role="img"></svg></div></div>`;
   $("pc-c").innerHTML=(l.length?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(avg(l,pcPace)),"/km"):"")
-    +(hr.length?card("h","race","FC moyenne",FO.hr.ic,Math.round(avg(hr,a=>a.a)),"bpm"):"")
+    +(hr.length?card("h","pine","FC moyenne",FO.hr.ic,Math.round(avg(hr,a=>a.a)),"bpm"):"")
     +(l.length?`<div class="w-box"><table class="pc-t"><thead><tr><th>Sortie</th><th>Allure</th><th>Temps</th><th>FC moy.</th><th>FC max</th><th></th></tr></thead><tbody>${[...l].reverse().map(a=>`<tr data-g="${a.g}"><td><button type="button" aria-label="Voir la séance du ${fmtY(dateOf(a.d))}">${fmtY(dateOf(a.d)).replace(/ (\d{4})$/,"<small>$1</small>")}</button></td><td>${pcMs(pcPace(a))}</td><td>${pcTime(a.s)}</td><td>${a.a||"–"}</td><td>${a.x||"–"}</td><td aria-hidden="true">›</td></tr>`).join("")}</tbody></table></div>`:"");
   const pts=(l,f)=>l.map(a=>({n:day(a),v:f(a)}));
   if(l.length)pcPlot("a",pts(l,pcPace),[5,10,20,30,60,120,300],pcMs,true);
