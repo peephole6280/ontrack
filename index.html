@@ -78,7 +78,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wk-dates{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
 .top-meta{display:flex;gap:4px 10px;justify-content:center;align-items:center;font-size:.8rem;color:var(--muted)}
 .days{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.day{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 10px 16px 16px;transition:background .12s}
+.day{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 10px 12px 14px;transition:background .12s}
 .day.rest{background:transparent;border-style:dashed;padding-block:8px;align-items:center}
 .days .day.rest{display:none}
 .rest-line{margin:10px 2px 0;font-size:.95rem;color:var(--muted)}
@@ -136,10 +136,12 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .sums{display:flex;flex-wrap:wrap;gap:6px 32px;border-top:1px solid var(--line);padding-top:12px}
 .sums span{display:grid;gap:3px;color:var(--muted);font-size:.95rem}
 .sums b{font-family:var(--f-display);font-size:1.75rem;line-height:1;color:var(--ink)}
-.d-act{display:grid;gap:6px;margin:-4px 0 -6px;align-content:start}
-.day-b,.check{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
-.day-b{color:var(--pine);font-family:var(--f-display);font-weight:700;font-size:1.3rem}
-.day-b[aria-expanded="true"]{background:var(--pine);border-color:var(--pine);color:var(--surface)}
+.d-act{align-self:center}
+.check{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.day-b{position:relative;display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;color:inherit;font-weight:700;cursor:pointer}
+.day-b::after{content:"";position:absolute;inset:-10px -8px} /* zone de toucher plus large que le carré */
+.day-b span{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:7px;border:1.5px solid var(--pine);background:var(--pine-soft);color:var(--pine)}
+.day-b[aria-expanded="true"] span{background:var(--pine);color:var(--surface)}
 /* Choix du jour : pastille pleine + point = séance prévue (échange), pointillés = jour vide */
 .day-pick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .day-pick button{height:50px;padding:0;border-radius:8px;display:grid;place-content:center;justify-items:center;gap:5px;font-family:var(--f-display);font-weight:700;font-size:1.3rem;line-height:1;cursor:pointer}
@@ -251,7 +253,7 @@ button.set-r{cursor:pointer}
 .wk-h .chip{font-size:.72rem;padding:3px 8px;position:relative;top:1px}
 .site-b.mini{margin-top:6px}
 .site-tip{font-size:.92rem;color:var(--muted);margin:10px 0 0}
-.d-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;margin-bottom:6px;min-width:0}
+.d-top{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-bottom:6px;min-width:0;min-height:30px}
 .d-day{font-family:var(--f-display);font-size:1.35rem;letter-spacing:.04em;line-height:1}
 .d-dt{font-family:var(--f-mono);font-size:.84rem;color:var(--muted)}
 .d-kind{font-family:var(--f-mono);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -1145,7 +1147,7 @@ function renderWeek(){
     if(free)return "";
     const date=addD(m,k),isToday=date.getTime()===today.getTime();
     const cls="day"+(s?.race?" race":"")+(isDone(i,src)?" done":"")+(isToday?" today":"");
-    const top=`<b class="d-day">${WEEK[k][0]}</b><span class="d-dt">${PREVIEW?"":fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
+    const top=`${s.fixed||ro||isDone(i,src)?`<b class="d-day">${WEEK[k][0]}</b>`:`<button type="button" class="d-day day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}"><span>${WEEK[k][0]}</span></button>`}<span class="d-dt">${PREVIEW?"":fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
     const day=WEEK[k][0].toLowerCase();
     const canEdit=!s.fixed&&!ro&&!isDone(i,src), // séance validée : la durée prévue ne se change plus
       isOpen=canEdit&&open.has(i+"-"+src);
@@ -1161,7 +1163,6 @@ function renderWeek(){
             ${resLine(i,src)}${gaLink(i,src)}
           </div>
           ${ro?"":`<div class="d-act">
-            ${s.fixed||isDone(i,src)?"":`<button type="button" class="day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}">${LETTER[k]}</button>`}
             <button type="button" class="check" aria-pressed="${isDone(i,src)}" aria-label="Valider la séance de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
           </div>`}
         </div>
