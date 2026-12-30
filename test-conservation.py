@@ -101,7 +101,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("nouvelle réalisation : l'ancienne est intacte",J(["faites","teletravail","mods","echanges"].map(k=>JSON.parse(ls("prepa74-"+k+"-v1"))))===base,base);
   ok("poids communs à toutes les réalisations",n("JSON.stringify(weights)")===wBase);
   const run=n("vr");n("openRun('base','week')");
-  ok("ancienne réalisation : consultée, non modifiable",n("JSON.stringify([done,tt,mods,swaps])")===base&&n("LOCK")&&!n("document.querySelector('.check,.day-b,.edit')")&&n("document.querySelector('.site').hidden"));
+  ok("ancienne réalisation : consultée, non modifiable",n("JSON.stringify([done,tt,mods,swaps])")===base&&n("LOCK")&&!n("document.querySelector('.check,.day-b,.edit')")&&n("$('site-b').hidden"));
   ok("ancienne réalisation : plan figé",n("!!runs.base.snap&&!!runs.base.closed"));
   await n("sync.run()");g=JSON.parse(gist);
   ok("GitHub : les deux réalisations sont envoyées",J([g.done,g.tt,g.mods,g.swaps])===base&&g.data[run].done[0].thu[1]===9&&g.runs[run].start==="2028-01-03",g);
@@ -352,6 +352,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("semaine : durée, km et séances de course",r.plein[0]===(r.rsb?`Course|2 h 12|21.2 km|2/${r.nr}`:`Course|3 h 12|31.2 km|3/${r.nr}`));
   ok("semaine : vélo et renfo comptés à part",r.plein[1]==="Vélo|45 min|20.5 km|1/1"&&r.plein[2]==="Renfo|30 min||1/1");
   ok("suivi : même détail par semaine, rien sur une semaine à venir",r.suivi===3&&r.futur===0);
+  ok("semaine : sept petits jours à côté du type, totaux hors de l'en-tête",n("[...document.querySelectorAll('.top-meta #site-b button')].map(b=>b.textContent).join()+!!document.querySelector('header #wk-sum')")==="L,M,Me,J,V,S,Dfalse");
   ok("semaine : saisies intactes",n("JSON.stringify(done)")===av)}
   const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
   let z=at(-1);ok("suivi : avant le départ, premier objectif seul",z.join("|")==="|3 h|0",z);

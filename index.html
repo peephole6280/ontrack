@@ -76,7 +76,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wk-next{width:100%;min-height:52px;margin-top:16px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--pine);font-weight:600;font-size:1.15rem;cursor:pointer}
 .wk-next[hidden]{display:none}
 .wk-dates{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
-.top-meta{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;align-items:center;font-size:.8rem;color:var(--muted)}
+.top-meta{display:flex;gap:4px 10px;justify-content:center;align-items:center;font-size:.8rem;color:var(--muted)}
 .days{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .day{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 10px 16px 16px;transition:background .12s}
 .day.rest{background:transparent;border-style:dashed;padding-block:8px;align-items:center}
@@ -125,7 +125,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .sheet .link-btn{font-size:1.05rem;min-height:44px}
 .ws{display:grid;gap:5px;flex:1 0 100%}
 .ws[hidden]{display:none}
-header .ws{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+#wk-sum{padding-block:11px;border-bottom:1px solid var(--line)}
 .ws-r{display:grid;grid-template-columns:24px minmax(0,1fr) 4.4em 4.6em 2.2em;align-items:center;column-gap:4px;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .ws-r svg{width:22px;height:22px;fill:none;stroke:var(--c,var(--pine));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ws-r.bike{--c:var(--bike)}.ws-r.renfo{--c:var(--taper)}
@@ -239,16 +239,14 @@ button.set-r{cursor:pointer}
 .swap-bar[hidden]{display:none}
 .d-head{display:grid;gap:2px;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer}
 .d-head:disabled{cursor:default}
-.site{margin-top:12px;display:grid;gap:8px}
-.site-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px}
-.site-h b{font-size:1.05rem}
-.site-h span{font-size:.9rem;color:var(--muted)}
 .site-b{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .site-b button{padding:0}
 .site-b button:disabled{opacity:.5;cursor:default}
 .site-b button{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing:.03em;cursor:pointer}
 .site-b button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--surface)}
-.site-tip{font-size:.92rem;color:var(--muted);margin:0}
+.site-b.mini{flex:0 1 250px;min-width:0;margin-left:auto;gap:4px}
+.site-b.mini button{min-height:36px;border-radius:7px;font-size:1.08rem;letter-spacing:0}
+.site-tip{font-size:.92rem;color:var(--muted);margin:10px 0 0}
 .d-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;margin-bottom:6px;min-width:0}
 .d-day{font-family:var(--f-display);font-size:1.35rem;letter-spacing:.04em;line-height:1}
 .d-dt{font-family:var(--f-mono);font-size:.84rem;color:var(--muted)}
@@ -307,7 +305,7 @@ button.set-r{cursor:pointer}
 .sy input{font-size:1.15rem;min-height:52px;box-sizing:border-box;width:100%}
 .sy a,.sy .link-btn{justify-self:center;font-size:1.05rem;min-height:40px;display:grid;place-items:center}
 .sy .btn{min-height:48px;font-size:1.1rem}
-.site[hidden],#done-sec[hidden]{display:none}
+.site-b[hidden],#done-sec[hidden]{display:none}
 .run-bar{max-width:648px;margin:calc(10px + env(safe-area-inset-top,0px)) 16px 0;background:var(--light);color:var(--light-ink);border-radius:10px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;font-weight:600;font-size:1.1rem}
 @media(min-width:680px){.run-bar{margin-inline:auto}}
 .run-bar[hidden],.run-bar [hidden]{display:none}
@@ -508,14 +506,10 @@ button.set-r{cursor:pointer}
       <div class="wk-title"><span class="eyebrow" id="wk-phase"></span><h1 id="wk-name"></h1><span class="wk-dates" id="wk-dates"></span></div>
       <button type="button" class="nav-btn" id="next" aria-label="Semaine suivante">›</button>
     </div>
-    <div class="top-meta"><span class="chip" id="wk-type"></span></div>
-    <div class="ws" id="wk-sum" hidden></div>
+    <div class="top-meta"><span class="chip" id="wk-type"></span><div class="site-b mini" id="site-b" role="group" aria-label="Jours d'entraînement"></div></div>
   </header>
-  <div class="site" role="group" aria-labelledby="site-l">
-    <div class="site-h"><b id="site-l">Jours d'entraînement</b></div>
-    <div class="site-b" id="site-b"></div>
-    <p class="site-tip" id="site-tip" hidden></p>
-  </div>
+  <div class="ws" id="wk-sum" hidden></div>
+  <p class="site-tip" id="site-tip" hidden></p>
   <p class="swap-bar" id="wk-swap" aria-live="polite" hidden><span>Jours modifiés.</span><button type="button" class="link-btn" id="swap-undo">Rétablir l'ordre</button></p>
   <ol class="days" id="days"></ol>
   <button type="button" class="wk-next" id="wk-next">Semaine suivante ›</button>
@@ -1118,13 +1112,13 @@ function editor(id,s){
     ${s.was?'<button type="button" class="link-btn" data-undo>Revenir à la séance prévue</button>':""}</div></form>`;
 }
 
-const dayBtns=(a,fix)=>DAYS.map(d=>`<button type="button" data-site="${d}" aria-pressed="${a.includes(d)}" aria-label="${WNAME[d]}"${fix&&!WD.includes(d)?" disabled":""}>${DLBL[d].replace(".","").toUpperCase()}</button>`).join("");
+const dayBtns=(a,fix,mini)=>DAYS.map(d=>`<button type="button" data-site="${d}" aria-pressed="${a.includes(d)}" aria-label="${WNAME[d]}"${fix&&!WD.includes(d)?" disabled":""}>${mini?LETTER[DAYS.indexOf(d)]:DLBL[d].replace(".","").toUpperCase()}</button>`).join("");
 function renderWeek(){
   const i=vw,w=W[i],m=monday(i);
   $("wk-phase").textContent=phaseOf(i).name;
   $("wk-name").textContent="Semaine "+(i+1);
   $("wk-dates").textContent=span(i);
-  const ro=RO||LOCK;document.querySelector(".site").hidden=ro;renderBar();
+  const ro=RO||LOCK;$("site-b").hidden=ro;renderBar();
   const ch=$("wk-type");ch.className="chip "+(w.choc?"R":w.t);ch.textContent=lbl(w);
   $("wk-sum").hidden=RO||PREVIEW;$("wk-sum").innerHTML=RO||PREVIEW?"":sumRows(i);
   $("prev").disabled=i===0;$("next").disabled=i===W.length-1;
@@ -1136,7 +1130,7 @@ function renderWeek(){
     const say={now:"jour actuel",race:"course, date fixe",busy:"échanger avec la séance prévue",lock:"séance validée",empty:"jour vide"}[t];
     return `<button type="button" class="${t}" data-to="${j}" aria-label="${DAYNAME[j]} : ${say}"${t==="now"||t==="race"||t==="lock"?" disabled":""}>${LETTER[j]}</button>`;
   };
-  $("site-b").innerHTML=dayBtns(tw,weFixed(i));
+  $("site-b").innerHTML=dayBtns(tw,weFixed(i),true);
   const out=["mon","tue","wed","thu",...weFixed(i)?[]:["sat"]].filter(x=>!lay.includes(x)&&!effSlot(w,i,x).rest).map(x=>x==="mon"?"vélo":x==="sat"?"sortie longue "+effSlot(w,i,x).what:x==="thu"||x==="wed"?"EF "+fmtH(effSlot(w,i,x).ef):effSlot(w,i,x).what);
   if(out.length)tips.push((kindOf(w)==="race"?"Retiré pour garder des jambes fraîches avant "+(w.choc?"le week-end choc":"la course")+" : ":"Retiré faute de jour disponible : ")+out.join(" ; ")+".");
   if(!customDays(i)&&lay[6]==="mon")tips.push("Vélo le dimanche, faute d'autre jour disponible.");
