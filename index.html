@@ -123,11 +123,19 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wheel u{position:relative;text-decoration:none;font-weight:600;font-size:1.1rem;color:var(--pine)}
 .go{height:56px;border:0;border-radius:10px;background:var(--pine);color:var(--surface);font-weight:700;font-size:1.25rem;cursor:pointer}
 .sheet .link-btn{font-size:1.05rem;min-height:44px}
-#wk-km{font-size:1.05rem;color:var(--ink)}
+.ws{display:grid;gap:5px;flex:1 0 100%}
+.ws[hidden]{display:none}
+header .ws{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.ws-r{display:grid;grid-template-columns:24px 1fr 5.2em 5em 2.4em;align-items:center;column-gap:6px;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.ws-r svg{width:22px;height:22px;fill:none;stroke:var(--c,var(--pine));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ws-r.bike{--c:var(--bike)}.ws-r.renfo{--c:var(--taper)}
+.ws-n{color:var(--muted)}
+.ws-t,.ws-k,.ws-r b{text-align:right;white-space:nowrap}
+.ws-t,.ws-k{font-weight:600}
+.ws-r b.ok{color:var(--pine)}.ws-r b.ko{color:var(--race)}
 .sums{display:flex;flex-wrap:wrap;gap:6px 32px;border-top:1px solid var(--line);padding-top:12px}
 .sums span{display:grid;gap:3px;color:var(--muted);font-size:.95rem}
 .sums b{font-family:var(--f-display);font-size:1.75rem;line-height:1;color:var(--ink)}
-.pw-c .km{margin-left:auto;font-weight:600;color:var(--ink)}
 .d-act{display:grid;gap:6px;margin:-4px 0 -6px;align-content:start}
 .day-b,.check{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .day-b{color:var(--pine);font-family:var(--f-display);font-weight:700;font-size:1.3rem}
@@ -267,9 +275,6 @@ button.set-r{cursor:pointer}
 .pw{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;text-align:left;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}
 .pw-n{font-family:var(--f-display);font-weight:700;font-size:1.3rem}
 .pw-d{font-family:var(--f-mono);font-size:.84rem;color:var(--muted)}
-.pw-c{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:.98rem;color:var(--muted)}
-.pw-c .ok{color:var(--pine);font-weight:600}
-.pw-c .ko{color:var(--race);font-weight:600}
 .pw.A,.pw.Rc{background:color-mix(in srgb,var(--light) 55%,var(--surface))}
 .pw.T{background:color-mix(in srgb,var(--taper-soft) 60%,var(--surface))}
 .pw.R{border-color:var(--race)}
@@ -516,7 +521,8 @@ button.set-r{cursor:pointer}
       <div class="wk-title"><span class="eyebrow" id="wk-phase"></span><h1 id="wk-name"></h1><span class="wk-dates" id="wk-dates"></span></div>
       <button type="button" class="nav-btn" id="next" aria-label="Semaine suivante">›</button>
     </div>
-    <div class="top-meta"><span class="chip" id="wk-type"></span><b id="wk-km" hidden></b></div>
+    <div class="top-meta"><span class="chip" id="wk-type"></span></div>
+    <div class="ws" id="wk-sum" hidden></div>
   </header>
   <div class="site" role="group" aria-labelledby="site-l">
     <div class="site-h"><b id="site-l">Jours d'entraînement</b></div>
@@ -530,10 +536,10 @@ button.set-r{cursor:pointer}
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
   <div class="page-h"><span class="eyebrow" id="pl-sub"></span><h1 id="pl-name"></h1></div>
-  <details class="fold" id="f-done"><summary>Progression</summary>
+  <details class="fold" id="f-done"><summary>Progression du plan</summary>
     <div id="done-sec"></div>
   </details>
-  <details class="fold" id="f-weeks"><summary>Semaines</summary>
+  <details class="fold" id="f-weeks"><summary>Progression par semaine</summary>
     <div class="wc" id="wk-chart" tabindex="0" role="group" aria-label="Temps et distance par semaine" hidden></div>
     <div id="plan-list"></div>
   </details>
@@ -1134,7 +1140,7 @@ function renderWeek(){
   $("wk-dates").textContent=span(i);
   const ro=RO||LOCK;document.querySelector(".site").hidden=ro;renderBar();
   const ch=$("wk-type");ch.className="chip "+(w.choc?"R":w.t);ch.textContent=lbl(w);
-  const km=kmOf(i);$("wk-km").hidden=!km;$("wk-km").textContent=fmtKm(km);
+  $("wk-sum").hidden=RO||PREVIEW;$("wk-sum").innerHTML=RO||PREVIEW?"":sumRows(i);
   $("prev").disabled=i===0;$("next").disabled=i===W.length-1;
   const tw=daysOf(i),lay=layout(i),tips=[];
   if(moving&&moving.i!==i)moving=null;
@@ -1221,13 +1227,16 @@ function stats(i){
   for(const src in done[i]||{}){if(src==="renfo")continue;const v=resOf(i,src),o=isBike(i,src)?r.bike:r.run;if(v){o.min+=v[0];o.km+=v[1]}}
   return r;
 }
-const kmOf=i=>stats(i).run.km; // à pied seulement
 const pl=x=>x>1?"s":"";
 const SP_ICON={
   run:'<path d="M3 16.5V9.2c1.6 1.3 3.6 1 4.6-.7l1-1.7 6 5.4c1.2 1 2.6 1.3 4 1.5 1.5.2 2.4 1.2 2.4 2.8zM3 16.5V19h18v-2.5M11 9.5l-1.6 1.6M13.2 11.4l-1.6 1.6"/>',
   bike:'<circle cx="5.5" cy="16" r="3.7"/><circle cx="18.5" cy="16" r="3.7"/><path d="M5.5 16l3.8-7h6l3.2 7M9.3 9l3.2 7h-7M12.5 16l2.8-7L14.4 6H17M7.8 6.8h3"/>',
   renfo:'<path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10M2 12h2M20 12h2"/>'
 };
+// Une ligne par type d'activité : temps, distance (sauf renfo), séances validées sur séances prévues
+const sumRows=i=>{const t=stats(i);return [["run","Course"],["bike","Vélo"],["renfo","Renfo"]].filter(([k])=>t[k].total||t[k].min||t[k].km).map(([k,name])=>{
+  const x=t[k];
+  return `<span class="ws-r ${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SP_ICON[k]}</svg><span class="ws-n">${name}</span><span class="ws-t">${x.min?fmtH(x.min):""}</span><span class="ws-k">${k!=="renfo"&&x.km?fmtKm(x.km):""}</span><b class="${x.missed?"ko":x.done===x.total?"ok":""}" aria-label="${x.done} séance${pl(x.done)} sur ${x.total}">${x.done}/${x.total}</b></span>`}).join("")};
 function renderHead(){
   const n=W.length,y=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}),cap=t=>t.replace(/^./,c=>c.toUpperCase());
   $("pl-name").textContent=PL.name;
@@ -1299,8 +1308,8 @@ function renderPlan(){
   $("plan-list").innerHTML=PHASES.map(p=>{
     let rows="";
     for(let n=p.from;n<=p.to;n++){
-      const i=n-1,p=RO||PREVIEW?null:stats(i).run;
-      const cnt=p&&(i<=cur||p.done||p.min||p.km)?`<span class="pw-c"><span class="ok">${p.done}/${p.total} séances</span>${p.missed?`<span class="ko">${p.missed} manquée${pl(p.missed)}</span>`:""}<span class="km">${fmtH(p.min)} · ${fmtKm(p.km)}</span></span>`:"";
+      const i=n-1,p=RO||PREVIEW?null:stats(i),any=p&&["run","bike","renfo"].some(k=>p[k].done||p[k].min||p[k].km);
+      const cnt=p&&(i<=cur||any)?`<span class="ws">${sumRows(i)}</span>`:"";
       rows+=`<button type="button" class="pw ${W[i].choc?"R":W[i].t}${i===cur?" now":""}" data-i="${i}"><span class="pw-n">Semaine ${n}${i===cur?'<b class="tag-now">En cours</b>':""}</span><span class="pw-d">${span(i)}</span>${cnt}</button>`;
     }
     return `<div class="phase"><h2>${p.name}</h2><div class="pw-list">${rows}</div></div>`;

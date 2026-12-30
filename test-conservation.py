@@ -268,7 +268,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   await op(a1);ok("garmin : activité du jour choisie, temps et distance remplis",n("gaPick")===101&&wh()==="1,2,9,4",[n("gaPick"),wh()]);
   sub();ok("garmin : numéro enregistré avec la séance",n("done[1]['"+a1+"'].join()")==="62,9.4,0,101",n("JSON.stringify(done)"));
   ok("garmin : lien sur la séance",n("(renderWeek(),$('days').querySelector('.go').href)")==="https://connect.garmin.com/modern/activity/101");
-  ok("garmin : km de la semaine justes",n("kmOf(1)")===9.4);
+  ok("garmin : km de la semaine justes",n("stats(1).run.km")===9.4);
   await op(bk);ok("garmin : vélo associé au vélo",n("gaPick")===104&&wh()==="1,0,25,0",[n("gaPick"),wh()]);n("$('sheet').close()");
   await op(a1);ok("garmin : association retrouvée",n("gaPick")===101);n("$('sh-ga').querySelector('[data-a]').click()");sub();ok("garmin : association retirée, saisie gardée",n("done[1]['"+a1+"'].join()")==="62,9.4",n("JSON.stringify(done)"));
   await op(a1);ok("garmin : séance validée à la main, rien n'est choisi d'office",n("gaPick")===0&&wh()==="1,2,9,4");n("pickAct(true);$('sh-acts').querySelector('[data-a=\"103\"]').click()");await wait(60);ok("garmin : autre activité choisie dans la liste",n("gaPick")===103&&wh()==="1,30,14,0",wh());sub();
@@ -340,7 +340,24 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Suivi : semaine en cours, prochain objectif et repère du profil, avant, pendant et après le plan
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{};show('plan')");
-  ok("suivi : accordéon Progression",n("$('f-done').querySelector('summary').textContent")==="Progression");
+  ok("suivi : accordéon Progression du plan",n("$('f-done').querySelector('summary').textContent")==="Progression du plan");
+  ok("suivi : accordéon Progression par semaine",n("$('f-weeks').querySelector('summary').textContent")==="Progression par semaine");
+  {const av=n("JSON.stringify(done)");
+  const R=n(`(()=>{const sv=JSON.stringify(done),vw0=vw,o={};try{
+    for(const k in done)delete done[k];
+    const i=5,l=layout(i).filter(x=>x&&!slotInfo(W[i],x).rest),b=l.find(x=>isBike(i,x)),rs=renfoSrc(i),e=l.filter(x=>!isBike(i,x)&&x!==rs);
+    const txt=()=>[...document.querySelectorAll('#wk-sum .ws-r')].map(r=>[...r.children].slice(1).map(c=>c.textContent.replace(/\\s/g,' ')).join('|'));
+    vw=i;renderWeek();o.vide=txt();o.nr=l.filter(x=>!isBike(i,x)).length;
+    done[i]={[b]:[45,20.5],[e[0]]:[62,10.2],[e[1]]:[70,11]};
+    if(rs!==b)done[i][rs]=[60,10,30];else done[i][b]=[45,20.5,30];
+    renderWeek();o.plein=txt();o.rsb=rs===b;
+    renderPlan();o.suivi=[...document.querySelectorAll('.pw[data-i="'+i+'"] .ws-r')].length;o.futur=document.querySelectorAll('.pw[data-i="20"] .ws-r').length;
+  }finally{for(const k in done)delete done[k];Object.assign(done,JSON.parse(sv));vw=vw0;redraw()}return JSON.stringify(o)})()`),r=JSON.parse(R);
+  ok("semaine : trois activités, rien de fait "+R,r.vide.length===3&&r.vide[0]===`Course|||0/${r.nr}`&&r.vide[1]==="Vélo|||0/1"&&r.vide[2]==="Renfo|||0/1");
+  ok("semaine : durée, km et séances de course",r.plein[0]===(r.rsb?`Course|2 h 12|21.2 km|2/${r.nr}`:`Course|3 h 12|31.2 km|3/${r.nr}`));
+  ok("semaine : vélo et renfo comptés à part",r.plein[1]==="Vélo|45 min|20.5 km|1/1"&&r.plein[2]==="Renfo|30 min||1/1");
+  ok("suivi : même détail par semaine, rien sur une semaine à venir",r.suivi===3&&r.futur===0);
+  ok("semaine : saisies intactes",n("JSON.stringify(done)")===av)}
   const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
   let z=at(-1);ok("suivi : avant le départ, premier objectif seul",z.join("|")==="|3 h|0",z);
   z=at(14);ok("suivi : semaine 15 en cours, objectif suivant, repère du profil",z.join("|")==="14|6 h|1",z);
@@ -671,7 +688,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
 
   ok("vélo : 45 min toutes les semaines",n("W.every(w=>/^Vélo 45'/.test(cells(w).mon))&&workouts(4,'mon')[0].name")==="Vélo 45 min",n("workouts(4,'mon')[0].name"));
   // 27 semaines : même affichage que la version en ligne, pour chaque ancien choix de jours
-  const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
+  const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();document.querySelectorAll('#plan-list .pw-c,#plan-list .ws').forEach(e=>e.remove());drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
   localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/Vélo 1.h/g,"Vélo 45'").replace(/FRACTIONNÉ(?=( · RENFO)?\s+\d+×Côte)/gi,"CÔTES").replace(/QUALITÉ · CÔTES/gi,"CÔTES").replace(/EF · ENDURANCE/gi,"EF").replace(/QUALITÉ · (CÔTES|VMA|FARTLEK|FRACTIONNÉ)/gi,"FRACTIONNÉ").replace(/(EF|VÉLO|FRACTIONNÉ|ACTIVATION) \+ RENFO(?! \d)/g,"$1 · RENFO").replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>x!==B[i]);ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
