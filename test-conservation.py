@@ -352,7 +352,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("semaine : durée, km et séances de course",r.plein[0]===(r.rsb?`Course|2 h 12|21.2 km|2/${r.nr}`:`Course|3 h 12|31.2 km|3/${r.nr}`));
   ok("semaine : vélo et renfo comptés à part",r.plein[1]==="Vélo|45 min|20.5 km|1/1"&&r.plein[2]==="Renfo|30 min||1/1");
   ok("suivi : même détail par semaine, rien sur une semaine à venir",r.suivi===3&&r.futur===0);
-  ok("semaine : sept petits jours à côté du type, totaux hors de l'en-tête",n("[...document.querySelectorAll('.top-meta #site-b button')].map(b=>b.textContent).join()+!!document.querySelector('header #wk-sum')")==="L,M,Me,J,V,S,Dfalse");
+  ok("semaine : sept petits jours sur leur ligne, type à côté du titre, totaux hors de l'en-tête",n("[...document.querySelectorAll('.top-meta #site-b button')].map(b=>b.textContent).join()+!!document.querySelector('header #wk-sum')+!!document.querySelector('.wk-h h1+#wk-type')")==="L,M,Me,J,V,S,Dfalsetrue");
   ok("semaine : saisies intactes",n("JSON.stringify(done)")===av)}
   const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
   let z=at(-1);ok("suivi : avant le départ, premier objectif seul",z.join("|")==="|3 h|0",z);
