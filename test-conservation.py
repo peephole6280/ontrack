@@ -241,17 +241,12 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("show('set')");n("$('set-sync').click()");ok("Connexion ouverte depuis Réglages",n("view")==="sync"&&n("$('tab-set').getAttribute('aria-selected')")==="true");
   }
 
-  // Suivi : graphiques par semaine, mêmes chiffres que la liste
+  // Suivi : accordéons, liste des semaines sans graphique
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");n("show('plan')");
   ok("suivi : ordre des accordéons, tous fermés",n("[...document.querySelectorAll('#v-plan .fold')].map(f=>f.id+f.open).join()")==="f-donefalse,f-weeksfalse,f-goalsfalse,f-chartfalse");
-  ok("suivi : pas de graphique sans séance",n("$('wk-chart').hidden")===true);
   n("[0,1,9].forEach(i=>{const s=layout(i).find(x=>x&&!slotInfo(W[i],x).rest&&!isBike(i,x));done[i]={[s]:[70+i,10.4+i]}});commit();redraw();$('f-weeks').open=true");await wait(80);
-  const f=q=>n("[...$('wk-chart').querySelectorAll('figure:nth-child("+q+") .v')].map(x=>x.textContent).join()");
-  ok("suivi : minutes et km écrits sur les barres",f(1)==="70,71,79"&&f(2)==="10,11,19",[f(1),f(2)]);
-  ok("suivi : 27 semaines par graphique",n("$('wk-chart').querySelectorAll('figure:first-child .b,figure:first-child .z').length")===27);
-  ok("suivi : ouvert sur la semaine en cours",n("(()=>{const b=$('wk-chart').getBoundingClientRect(),r=$('wk-chart').querySelector('.on').getBoundingClientRect();return r.left>=b.left&&r.right<=b.right})()"),n("$('wk-chart').scrollLeft"));
-  const sl=n("$('wk-chart').scrollLeft");n("redraw()");ok("suivi : position gardée après une saisie",n("$('wk-chart').scrollLeft")===sl);
+  ok("suivi : aucun graphique par semaine",n("!$('f-weeks').querySelector('figure,.w-rg')&&document.querySelectorAll('#plan-list .pw').length")===27);
   ok("suivi : bilan complet",n("$('done-sec').querySelectorAll('.done-box').length")===4);
   }
 
@@ -357,13 +352,6 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("semaine : durée, km et séances de course",r.plein[0]===(r.rsb?`Course|2 h 12|21.2 km|2/${r.nr}`:`Course|3 h 12|31.2 km|3/${r.nr}`));
   ok("semaine : vélo et renfo comptés à part",r.plein[1]==="Vélo|45 min|20.5 km|1/1"&&r.plein[2]==="Renfo|30 min||1/1");
   ok("suivi : même détail par semaine, rien sur une semaine à venir",r.suivi===3&&r.futur===0);
-  const G=JSON.parse(n(`(()=>{const sv=JSON.stringify(done),o={};try{
-    for(const k in done)delete done[k];
-    const l=layout(0).filter(x=>x&&!slotInfo(W[0],x).rest),b=l.find(x=>isBike(0,x)),e=l.find(x=>!isBike(0,x));
-    done[0]={[b]:[45,20.5],[e]:[62,10.2,30]};renderWc();
-    for(const k of ["bike","renfo","run"]){$("wc-k").querySelector("[data-k="+k+"]").click();o[k]=[...document.querySelectorAll("#wk-chart figure")].map(f=>f.querySelector("figcaption").firstChild.textContent+" "+f.querySelector("text.v").textContent).join("|")+"|"+$("wc-k").querySelector("[aria-pressed=true]").dataset.k}
-  }finally{for(const k in done)delete done[k];Object.assign(done,JSON.parse(sv));redraw()}return JSON.stringify(o)})()`));
-  ok("suivi : graphiques course, vélo et renfo",G.run==="Temps 62|Distance 10|run"&&G.bike==="Temps 45|Distance 21|bike"&&G.renfo==="Temps 30|renfo",JSON.stringify(G));
   ok("semaine : saisies intactes",n("JSON.stringify(done)")===av)}
   const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
   let z=at(-1);ok("suivi : avant le départ, premier objectif seul",z.join("|")==="|3 h|0",z);
