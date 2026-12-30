@@ -123,10 +123,11 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wheel u{position:relative;text-decoration:none;font-weight:600;font-size:1.1rem;color:var(--pine)}
 .go{height:56px;border:0;border-radius:10px;background:var(--pine);color:var(--surface);font-weight:700;font-size:1.25rem;cursor:pointer}
 .sheet .link-btn{font-size:1.05rem;min-height:44px}
+.wc.bike{--c:var(--bike);--cs:var(--bike-soft)}.wc.renfo{--c:var(--taper);--cs:var(--taper-soft)}
 .ws{display:grid;gap:5px;flex:1 0 100%}
 .ws[hidden]{display:none}
 header .ws{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
-.ws-r{display:grid;grid-template-columns:24px 1fr 5.2em 5em 2.4em;align-items:center;column-gap:6px;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.ws-r{display:grid;grid-template-columns:24px minmax(0,1fr) 4.4em 4.6em 2.2em;align-items:center;column-gap:4px;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .ws-r svg{width:22px;height:22px;fill:none;stroke:var(--c,var(--pine));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ws-r.bike{--c:var(--bike)}.ws-r.renfo{--c:var(--taper)}
 .ws-n{color:var(--muted)}
@@ -299,10 +300,10 @@ button.set-r{cursor:pointer}
 .wc svg{display:block}
 .wc text{font-size:14px;fill:var(--muted)}
 .wc text.v{font-size:15px;font-weight:700;fill:currentColor}
-.wc .b{fill:color-mix(in srgb,var(--pine) 50%,var(--surface))}
-.wc .z.on{fill:var(--pine)}
+.wc .b{fill:color-mix(in srgb,var(--c,var(--pine)) 50%,var(--surface))}
+.wc .z.on{fill:var(--c,var(--pine))}
 .wc text.on{fill:var(--ink);font-weight:700}
-.wc .b.on{fill:var(--pine)}
+.wc .b.on{fill:var(--c,var(--pine))}
 .wc .z{fill:var(--line)}
 .fold .race-row,.fold .pw.C,.fold .pw.R{background:var(--bg)}
 .fold .pw.now,.fold .race-row.now{background:var(--pine-soft);border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine)}
@@ -467,7 +468,8 @@ button.set-r{cursor:pointer}
 .w-box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 12px;display:grid;gap:12px}
 .w-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .w-rg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:var(--f-display);font-weight:600;font-size:1.2rem;cursor:pointer}
-.w-rg button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--surface)}
+.w-rg button[aria-pressed="true"]{background:var(--c,var(--pine));border-color:var(--c,var(--pine));color:var(--surface)}
+#wc-k [data-k=bike]{--c:var(--bike)}#wc-k [data-k=renfo]{--c:var(--taper)}
 .w-plot{position:relative}
 .w-plot svg{display:block;width:100%;height:160px;touch-action:pan-y}
 .w-line{fill:none;stroke:var(--c);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
@@ -540,6 +542,7 @@ button.set-r{cursor:pointer}
     <div id="done-sec"></div>
   </details>
   <details class="fold" id="f-weeks"><summary>Progression par semaine</summary>
+    <div class="w-rg" id="wc-k" role="group" aria-label="Activité" hidden><button type="button" data-k="run">Course</button><button type="button" data-k="bike">Vélo</button><button type="button" data-k="renfo">Renfo</button></div>
     <div class="wc" id="wk-chart" tabindex="0" role="group" aria-label="Temps et distance par semaine" hidden></div>
     <div id="plan-list"></div>
   </details>
@@ -1283,10 +1286,11 @@ function coreBox(){
       <div class="done-bar" aria-hidden="true"><i class="ok" style="width:${pc}%"></i></div></div>`;
 }
 
-// Temps et distance courus chaque semaine : deux graphiques qui glissent ensemble, la valeur écrite sur chaque barre.
+let wcK="run"; // activité montrée dans les graphiques
+// Temps et distance de chaque semaine pour une activité : deux graphiques qui glissent ensemble, la valeur écrite sur chaque barre.
 function renderWc(){
-  const box=$("wk-chart"),d=W.map((w,i)=>stats(i).run),last=d.reduce((a,x,i)=>x.min||x.km?i:a,-1),hl=cur>=0&&cur<W.length?cur:last,x0=box.scrollLeft;
-  box.hidden=RO||PREVIEW||last<0;if(box.hidden){box.innerHTML="";return}
+  const box=$("wk-chart"),all=W.map((w,i)=>stats(i)),d=all.map(x=>x[wcK]),last=all.reduce((a,x,i)=>["run","bike","renfo"].some(k=>x[k].min||x[k].km)?i:a,-1),hl=cur>=0&&cur<W.length?cur:last,x0=box.scrollLeft;
+  box.hidden=$("wc-k").hidden=RO||PREVIEW||last<0;box.className="wc "+wcK;$("wc-k").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===wcK));if(box.hidden){box.innerHTML="";return}
   const bw=42,h=112,w=W.length*bw;
   const plot=(name,unit,v)=>{
     const max=Math.max(...v,1);
@@ -1296,9 +1300,10 @@ function renderWc(){
           +`<text${i===hl?' class="on"':""} x="${m}" y="${h+18}" text-anchor="middle">S${i+1}</text>`}).join("")+"</svg></figure>";
   };
   box.dataset.x=(hl+2)*bw;
-  box.innerHTML=plot("Temps","minutes",d.map(x=>x.min))+plot("Distance","km",d.map(x=>Math.round(x.km)));
+  box.innerHTML=plot("Temps","minutes",d.map(x=>x.min))+(wcK==="renfo"?"":plot("Distance","km",d.map(x=>Math.round(x.km))));
   box.scrollLeft=x0;
 }
+$("wc-k").onclick=e=>{const b=e.target.closest("button");if(b){wcK=b.dataset.k;renderWc()}};
 // À l'ouverture : la semaine en cours
 $("f-chart").addEventListener("toggle",()=>{const b=$("chart").parentNode,m=$("chart").querySelector(".c-now");if($("f-chart").open&&m){const q=m.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollLeft+=q.left+q.width/2-c.left-c.width/2}});
 $("f-weeks").addEventListener("toggle",()=>{const b=$("wk-chart");if($("f-weeks").open&&!b.hidden)b.scrollLeft=b.dataset.x-b.clientWidth});
