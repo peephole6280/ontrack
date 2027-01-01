@@ -530,6 +530,18 @@ h1,h2,h3{letter-spacing:-.025em}
 .day.done::before{background:var(--pine)}.day:first-child::before{top:18px}.day:last-child::before{bottom:auto;height:24px}
 .day::after{content:"";position:absolute;left:2px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:4px solid var(--node)}
 .day.today::after{border-color:var(--ink)}.day.race::after{border-color:var(--race)}.day.done::after{background:var(--pine);border-color:var(--pine)}
+.day.pre{padding-bottom:10px}.day.sub{padding-top:0}.day.sub::after{left:5px;top:5px;width:6px;height:6px}.day.sub .d-top{min-height:0;margin-bottom:2px}.days .day.sub:last-child::before{height:12px}
+.x-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:4px 0 20px;border:1.5px dashed var(--node);border-radius:10px;background:none;color:var(--pine);font-weight:700;font-size:1.1rem;cursor:pointer}.x-add span{font-size:1.5rem;line-height:1}.x-add[hidden]{display:none}
+.x-del{justify-self:start;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--ko);font-weight:700;font-size:1rem;cursor:pointer}
+#xa-form{gap:14px}#xa-form h2{font-size:1.4rem}#xa-in{display:grid;gap:10px}#xa-in h3{margin:4px 0 -4px;font-size:1rem;font-weight:600;color:var(--muted);font-family:inherit}
+#xa-in button{border:0;border-radius:9px;background:var(--off);color:var(--ink);font-weight:600;font-size:1rem;cursor:pointer;padding:0}
+#xa-in button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.xa-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#xa-in .xa-k button{min-height:58px;display:grid;place-items:center}.xa-k svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.xa-r{display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:3px;border-radius:10px;background:var(--off)}#xa-in .xa-r button{min-height:44px;padding:0 6px;white-space:nowrap}#xa-in .xa-r [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.xa-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}#xa-in .xa-d button{min-height:44px}
+.xa-l{border-bottom:1px solid var(--line)}.xa-l .set-r{min-height:50px;padding:0;border:0;border-top:1px solid var(--line);font-size:1.08rem}.xa-l .set-r>div{display:flex;align-items:center;gap:12px}.xa-l .set-r b{min-width:1.2em;text-align:center;font-size:1.12rem;white-space:nowrap}#xa-in .q{width:42px;height:40px;color:var(--pine);font-size:1.3rem;touch-action:manipulation}
+.xa-l .xa-u{gap:4px!important;padding:3px;border-radius:9px;background:var(--off)}#xa-in .xa-u button{min-height:38px;padding:0 14px}
+.xa-n{margin:2px 0 0;text-align:center;font-weight:700;font-size:1.2rem;letter-spacing:-.01em}
 .d-what{font-size:1.25rem;letter-spacing:-.02em}.race .d-what{font-size:1.4rem}.d-day{font-size:1.02rem;letter-spacing:0}.d-dt,.d-kind{font-size:.8rem;letter-spacing:0;text-transform:none}
 .today .d-day,.today-tag{color:var(--ink)}
 .day-b span{border:0;border-radius:6px;background:var(--off);color:var(--ink)}.today .day-b span,.day-b[aria-expanded="true"] span{background:var(--ink);color:var(--bg)}
@@ -565,6 +577,7 @@ h1,h2,h3{letter-spacing:-.025em}
   <p class="site-tip" id="site-tip" hidden></p>
   <p class="swap-bar" id="wk-swap" aria-live="polite" hidden><span>Jours modifiés.</span><button type="button" class="link-btn" id="swap-undo">Rétablir l'ordre</button></p>
   <ol class="days" id="days"></ol>
+  <button type="button" class="x-add" id="x-add" hidden><span aria-hidden="true">+</span>Ajouter une séance</button>
   <button type="button" class="wk-next" id="wk-next">Semaine suivante ›</button>
 </section>
 
@@ -690,6 +703,9 @@ h1,h2,h3{letter-spacing:-.025em}
   </div>
 </section>
 
+<dialog id="xasheet" class="sheet" aria-labelledby="xa-t">
+  <form method="dialog" id="xa-form"><h2 id="xa-t"></h2><div id="xa-in"></div><button type="submit" class="go" id="xa-ok"></button></form>
+</dialog>
 <dialog id="dsheet" class="sheet" aria-labelledby="ds-t">
   <form method="dialog" id="ds-form">
     <div class="sh-head"><h2 id="ds-t"></h2><p class="sub">Tes séances sont gardées. Tu pourras les revoir, ou reprendre le plan.</p></div>
@@ -757,7 +773,6 @@ h1,h2,h3{letter-spacing:-.025em}
       <div role="group" aria-label="Temps"><span class="wl">Temps</span><div class="wheel"><div class="col" id="w-h" data-n="16" aria-label="Heures"></div><u>h</u><div class="col" id="w-m" data-n="60" data-pad aria-label="Minutes"></div><u>min</u></div></div>
       <div role="group" aria-label="Distance"><span class="wl">Distance</span><div class="wheel"><div class="col" id="w-k" data-n="100" aria-label="Kilomètres"></div><u>.</u><div class="col" id="w-d" data-n="10" aria-label="Centaines de mètres"></div><u>km</u></div></div>
     </div>
-    <button type="button" class="rf" id="sh-rf" role="checkbox" aria-checked="false"><span id="sh-rl"></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
     <button type="submit" class="go" id="sh-ok"></button>
     <button type="button" class="link-btn" id="sh-undo">Annuler la validation</button>
   </form>
@@ -899,13 +914,13 @@ let pnames=load(K.pn,{});
 function store(){if(RO)return;const s=state();try{localStorage.setItem(K.runs,JSON.stringify({runs:s.runs,data:s.data}));localStorage.setItem(K.series,JSON.stringify(series));localStorage.setItem(K.core,JSON.stringify(core));localStorage.setItem(K.prefs,JSON.stringify(prefs));localStorage.setItem(K.order,JSON.stringify(order));localStorage.setItem(K.mods,JSON.stringify(s.mods));localStorage.setItem(K.tt,JSON.stringify(s.tt));localStorage.setItem(K.sw,JSON.stringify(s.swaps));localStorage.setItem(K.done,JSON.stringify(s.done));localStorage.setItem(K.w,JSON.stringify(weights));localStorage.setItem(K.ta,JSON.stringify(tension));localStorage.setItem(K.trips,JSON.stringify(trips));localStorage.setItem(K.pn,JSON.stringify(pnames));localStorage.setItem(K.st,JSON.stringify(stamps));localStorage.setItem(K.at,String(updatedAt));
   if(NAT&&!NAT.ecrire(JSON.stringify(Object.fromEntries(Object.values(K).map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!=null)))))throw 0}catch(e){if(!warned){warned=true;alert("Enregistrement impossible sur cet appareil : ta dernière saisie risque d'être perdue.")}}}
 // Le plan démarre désormais le 14 déc. (2 semaines de moins) : les modifications de l'ancienne numérotation sont recalées.
-const PLAN=11;
+const PLAN=12;
 function migrate(d){
   // Plan 3 : départ au 28 déc. (anciennes modifs abandonnées). Plan 4 : courses recalées, seules les semaines 1 et 2 restent identiques.
   const v=d.plan||1;
   if(v>=PLAN)return d;
   const keep=o=>v<3?{}:Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k<2));
-  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Plan 10 : numéro d'activité Garmin. Plan 11 : tension et noms de parcours. Rien à convertir.
+  // Plan 5 : semaines 23 et 24 inversées. Plan 6 : plusieurs réalisations. Plan 7 : séries de renfo. Plan 8 : lien vidéo des exercices. Plan 9 : gainage quotidien et réglages. Plan 10 : numéro d'activité Garmin. Plan 11 : tension et noms de parcours. Plan 12 : renfo validé à part, séances ajoutées. Rien à convertir.
   if(v>=5)return {...d,plan:PLAN};
   const sw=o=>{const r={...o};delete r[22];delete r[23];if(o[22])r[23]=o[22];if(o[23])r[22]=o[23];return r};
   const o4=v<4?keep(d.order):d.order||{},m4=v<4?keep(d.mods):d.mods||{};
@@ -1083,13 +1098,54 @@ function renfoSrc(i){
   return l.includes("thu")?"thu":k==="race"&&l.includes("tue")?"tue":"mon";
 }
 function daySlot(i,src){
-  const w=W[i],s=effSlot(w,i,src),[bike,renfo]=cells(w).mon.split(/ \+ (.*)/),at=renfoSrc(i);
-  if(src==="mon"){
-    if(at!=="mon")return s.was?{...s,was:"prévu : "+bike}:{...s,kind:"Vélo",what:bike};
-    return s;
-  }
-  if(src===at)return {...s,kind:s.kind+" · renfo",what:s.what+" + "+renfo};
-  return s;
+  const w=W[i],s=effSlot(w,i,src),bike=cells(w).mon.split(" + ")[0];
+  if(src!=="mon"||s.fixed)return s;
+  return s.was?{...s,was:"prévu : "+bike}:{...s,kind:"Vélo",what:bike};
+}
+// Renfo de la semaine : une activité à part, clé « renfo », affichée le jour de renfoSrc tant qu'elle n'est pas validée.
+// done[i].renfo = minutes, ou [minutes, 0, 0, numéro d'activité Garmin, jour (0 = lundi)]. Avant, il pouvait être rangé avec une course, [minutes, km, renfo] : toujours lu, et déplacé à la première modification.
+const rfOld=i=>Object.keys(done[i]||{}).filter(k=>k!=="renfo"&&Array.isArray(done[i][k])&&done[i][k][2]);
+const rfMin=i=>{const v=done[i]?.renfo;return (Array.isArray(v)?v[0]:v||0)+rfOld(i).reduce((a,k)=>a+done[i][k][2],0)};
+function rfDay(i){
+  const v=done[i]?.renfo,l=layout(i),o=rfOld(i).map(k=>l.indexOf(k)).find(k=>k>=0);
+  if(Array.isArray(v)&&v[4]!=null)return v[4];
+  return o??l.indexOf(renfoSrc(i));
+}
+// Range dans done[i].renfo un renfo enregistré avec une course
+function rfMove(i){
+  const d=done[i],l=rfOld(i);if(!l.length)return;
+  const k=rfDay(i),m=rfMin(i),v=Array.isArray(d.renfo)?d.renfo:[0,0,0,0];
+  for(const x of l){const [a,b,,g]=d[x];d[x]=g?[a,b,0,g]:a||b?[a,b]:1}
+  d.renfo=[m,0,0,v[3]||0,...k<0?[]:[k]];
+}
+// Séances ajoutées à la main : mods[i]["x…"] = {t: ef, frac, cote, long, bike ou renfo, d: jour (0 = lundi), m: minutes} ;
+// fractionné : S séries de N efforts, e en mètres (u = "m") ou en secondes (u = "s"), p allure, r récup et R repos entre séries en secondes. Validées dans done comme les autres.
+const isX=src=>/^x/.test(src),xOf=(i,src)=>mods[i]?.[src]||{t:"ef",d:0,m:0};
+const xList=i=>[...new Set([...Object.keys(mods[i]||{}),...Object.keys(done[i]||{})])].filter(isX).sort();
+const secT=x=>x<60?x+'"':(x/60|0)+"'"+(x%60?String(x%60).padStart(2,"0"):"");
+const fracName=o=>{const e=`${o.N}×${o.u==="m"?o.e:secT(o.e)}`;return (o.S>1?`${o.S}×(${e})`:e)+" All. "+o.p+(o.N>1?" r"+secT(o.r):"")+(o.S>1?" R"+secT(o.R):"")};
+function xSlot(o){
+  if(o.t==="frac")return {kind:"Fractionné",what:fracName(o)};
+  if(o.t==="cote")return {kind:"Côtes",what:o.N+"×Côte"};
+  if(o.t==="bike")return {kind:"Vélo",what:"Vélo "+fmtS(o.m),min:o.m};
+  if(o.t==="renfo")return {kind:"Renfo",what:fmtS(o.m),min:o.m};
+  return o.t==="long"?{kind:"Sortie longue",what:fmtH(o.m),long:o.m}:{kind:"EF",what:fmtH(o.m),ef:o.m};
+}
+function fracSteps(o){
+  const E={l:"All. "+o.p,...(o.u==="m"?{m:o.e}:{s:o.e}),p:o.p,k:"interval"},R={l:"Récup",s:o.r,k:"recovery"},x=[];
+  if(o.S===1)x.push(o.N>1?{n:o.N,of:[E,R]}:E);
+  else for(let j=0;j<o.S;j++){if(j)x.push({l:"Repos",s:o.R,k:"recovery"});if(o.N>2)x.push({n:o.N-1,of:[E,R]});else if(o.N===2)x.push(E,R);x.push(E)} // après le dernier effort d'une série : le repos, sans la récup
+  return [{l:"Échauffement",s:900,lap:1,k:"warmup"},...x,{l:"Récupération",s:600,lap:1,k:"cooldown"}];
+}
+// Ce qui est prévu pour une activité, quelle que soit son origine, et son jour dans la semaine
+const slotAt=(i,src)=>src==="renfo"?{kind:"Renfo",what:fmtS(renfoMin(i,renfoSrc(i))||rfMin(i))}:isX(src)?xSlot(xOf(i,src)):daySlot(i,src);
+const dayAt=(i,src)=>src==="renfo"?rfDay(i):isX(src)?xOf(i,src).d:layout(i).indexOf(src);
+// Activités d'une semaine, jour par jour : la séance du plan, le renfo, puis les ajouts
+function dayItems(i){
+  const l=layout(i).map(x=>x&&!slotInfo(W[i],x).rest?[x]:[]),k=rfDay(i);
+  if(k>=0&&(rfMin(i)||renfoMin(i,renfoSrc(i))))l[k].push("renfo");
+  for(const x of xList(i))l[xOf(i,x).d].push(x);
+  return l;
 }
 function effSlot(w,i,src){
   const b=slotInfo(w,src),m=mods[i]?.[src];
@@ -1141,20 +1197,21 @@ function stepName(p){
   const s=paceOf(p);return `(All. ${p==="Semi"?"21k":p})`+(s?` ${fmtPace(s).replace(":","’")} min/km`:"");
 }
 function workouts(i,src){
-  const w=W[i],s=effSlot(w,i,src),t=durOf;if(s.rest)return [];
+  const w=W[i],X=isX(src)&&xOf(i,src),s=X?xSlot(X):effSlot(w,i,src),t=durOf;if(s.rest)return [];
+  if(X?.t==="renfo")return [{part:"",type:"WeightTraining",name:"Renfo "+fmtH(X.m),text:`- Renfo ${t(X.m*60)} intensity=active`}];
   const run=(name,m,l,part="")=>({part,type:"Run",name,text:`- ${l} ${t(m*60)} intensity=active`}),out=[];
   let q;
   if(s.race){const km=/(\d+) km/.exec(w.race);out.push({part:"",type:"Run",name:w.race,text:`- Course ${km?km[1]+"km":t(w.raceMin*60)} intensity=active`})}
   else if(s.ef!=null)out.push(run("EF "+fmtH(s.ef),s.ef,"EF"));
   else if(s.long!=null)out.push(run("Sortie longue "+fmtH(s.long),s.long,"Sortie longue"));
-  else if(src==="mon"){const m=minsOf(cells(w).mon.split(" + ")[0]);if(m)out.push({part:"",type:"Ride",indoor:true,name:"Vélo "+fmtH(m),text:`- Vélo ${t(m*60)} intensity=active`})}
-  else if(q=effortsOf(s.what)){
+  else if(src==="mon"||X?.t==="bike"){const m=X?X.m:minsOf(cells(w).mon.split(" + ")[0]);if(m)out.push({part:"",type:"Ride",indoor:true,name:"Vélo "+fmtH(m),text:`- Vélo ${t(m*60)} intensity=active`})}
+  else if(q=X?.t==="frac"?fracSteps(X):effortsOf(s.what)){
     const one=x=>{
       const p=x.p?paceRange(x.p,"-"):"";
       return `- ${x.p?stepName(x.p):x.l} ${x.m?x.m/1000+"km":t(x.s)}${p?` ${p}/km Pace`:""}${x.lap?" press lap":""} intensity=${x.k}`;
     };
     const text=q.map(x=>x.n?`\n${x.n}x\n${x.of.map(one).join("\n")}\n`:one(x)).join("\n").replace(/\n{3,}/g,"\n\n").trim();
-    out.push({part:"",type:"Run",name:s.what,text,main:q.flatMap(x=>x.of||[]).find(x=>x.p)});
+    out.push({part:"",type:"Run",name:s.what,text,main:q.flatMap(x=>x.of||[x]).find(x=>x.p)});
   }else if(q=/^(\d+)' décrassage \+ (\d+) lignes droites/.exec(s.what))
     out.push({part:"",type:"Run",name:s.what,text:`- Décrassage ${q[1]}m intensity=warmup\n\n${q[2]}x\n- Ligne droite 20s press lap intensity=interval\n- Récup 1m press lap intensity=recovery`});
   else for(const [k,x] of s.what.split(" + ").entries()){
@@ -1199,43 +1256,42 @@ function renderWeek(){
   if(!customDays(i)&&lay[6]==="mon")tips.push("Vélo le dimanche, faute d'autre jour disponible.");
   $("site-tip").hidden=ro||!tips.length;$("site-tip").textContent=tips.join(" ");
   $("wk-swap").hidden=ro||!customDays(i);
-  $("days").innerHTML=lay.map((src,k)=>{
-    const s=src?daySlot(i,src):null,free=!s||s.rest;
-    if(free)return "";
-    const date=addD(m,k),isToday=date.getTime()===today.getTime();
-    const cls="day"+(s?.race?" race":"")+(isDone(i,src)?" done":"")+(isToday?" today":"");
-    const top=`${s.fixed||ro||isDone(i,src)?`<b class="d-day">${WEEK[k][0]}</b>`:`<button type="button" class="d-day day-b" aria-expanded="${moving?.k===k}" aria-label="Changer le jour de la séance de ${DAYNAME[k]}"><span>${WEEK[k][0]}</span></button>`}<span class="d-dt">${PREVIEW?"":fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
-    const day=WEEK[k][0].toLowerCase();
-    const canEdit=!s.fixed&&!ro&&!isDone(i,src), // séance validée : la durée prévue ne se change plus
-      isOpen=canEdit&&open.has(i+"-"+src);
+  $("x-add").hidden=ro;
+  $("days").innerHTML=dayItems(i).map((l,k)=>l.map((src,n)=>{
+    const s=slotAt(i,src),x=isX(src),ok=isDone(i,src),date=addD(m,k),isToday=date.getTime()===today.getTime(),day=WEEK[k][0].toLowerCase(),free=!s.fixed&&!ro&&!ok;
+    const cls="day"+(s.race?" race":"")+(ok?" done":"")+(isToday?" today":"")+(n?" sub":"")+(n<l.length-1?" pre":"");
+    const top=n?"":`${!free||src==="renfo"?`<b class="d-day">${WEEK[k][0]}</b>`:`<button type="button" class="d-day day-b" ${x?'aria-haspopup="dialog"':`aria-expanded="${moving?.k===k}"`} aria-label="Changer le jour de la séance de ${DAYNAME[k]}"><span>${WEEK[k][0]}</span></button>`}<span class="d-dt">${PREVIEW?"":fmtD(date)}</span>${isToday?'<span class="today-tag">Aujourd\'hui</span>':""}`;
+    const canEdit=free&&src!=="renfo", // séance validée : la durée prévue ne se change plus
+      isOpen=canEdit&&!x&&open.has(i+"-"+src);
     return `<li class="${cls}" data-src="${src}" data-k="${k}">
       <div class="d-main">
         <div class="d-row">
           <div class="d-txt">
             <div class="d-top">${top}<span class="d-kind">${s.kind}</span></div>
-            <button type="button" class="d-head"${canEdit?` aria-expanded="${isOpen}"`:" disabled"}>
+            <button type="button" class="d-head"${!canEdit?" disabled":x?' aria-haspopup="dialog"':` aria-expanded="${isOpen}"`}>
               <span class="d-what">${s.what}</span>
               ${s.was?`<span class="was">✎ ${s.was}</span>`:""}
             </button>
-            ${resLine(i,src)}${gaLink(i,src)}
+            ${resLine(i,src)}${gaLink(i,src)}${x&&free?'<button type="button" class="x-del">Supprimer</button>':""}
           </div>
           ${ro?"":`<div class="d-act">
-            <button type="button" class="check" aria-pressed="${isDone(i,src)}" aria-label="Valider la séance de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+            <button type="button" class="check" aria-pressed="${ok}" aria-label="Valider ${s.kind==="Renfo"?"le renfo":"la séance"} de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
           </div>`}
         </div>
-        ${moving?.k===k?`<div class="day-pick" role="group" aria-label="Nouveau jour">${LETTER.map((x,j)=>dayChip(j,k)).join("")}</div>`:""}
+        ${!n&&!x&&src!=="renfo"&&moving?.k===k?`<div class="day-pick" role="group" aria-label="Nouveau jour">${LETTER.map((x,j)=>dayChip(j,k)).join("")}</div>`:""}
         ${isOpen?editor(i+"-"+src,s):""}
       </div>
     </li>`;
-  }).join("");
+  }).join("")).join("");
 }
 
-// done[semaine] = {séance: 1 ou [minutes, km, minutes de renfo, numéro d'activité Garmin]}. La validation suit la séance quand elle change de jour.
-const isDone=(i,src)=>!!done[i]?.[src];
+// done[semaine] = {séance: 1 ou [minutes, km, 0, numéro d'activité Garmin]}. La validation suit la séance quand elle change de jour.
+const isDone=(i,src)=>src==="renfo"?rfMin(i)>0:!!done[i]?.[src];
 function setDone(src,v){
-  const d=done[vw]||(done[vw]={});
-  open.delete(vw+"-"+src);
-  if(v){d[src]=v;if(src===renfoSrc(vw))delete d.renfo;swaps[vw]=layout(vw)}else delete d[src]; // les jours d'une semaine entamée ne bougent plus
+  const d=done[vw]||(done[vw]={}),k=dayAt(vw,src);
+  open.delete(vw+"-"+src);rfMove(vw);
+  if(src==="renfo"){if(v)d.renfo=[v[0],0,0,v[3]||0,...k<0?[]:[k]];else delete d.renfo}
+  else if(v){d[src]=v;if(!isX(src))swaps[vw]=layout(vw)}else delete d[src]; // les jours d'une semaine entamée ne bougent plus
   if(!Object.keys(d).length)delete done[vw];
   commit();
 }
@@ -1245,28 +1301,23 @@ const gaLink=(i,src)=>{const g=+resOf(i,src)?.[3];return g?`<span class="go-r"><
 const pcLink=g=>trips[g]?.c?`<button type="button" class="go" data-parc="${trips[g].c}" aria-label="Parcours : ${esc(pcOf(trips[g].c).name)}">${GO}Parcours</button>`:"";
 const resOf=(i,src)=>Array.isArray(done[i]?.[src])?done[i][src]:null;
 const resLine=(i,src)=>{
-  const r=resOf(i,src)||[],f=(r[2]||0)+(src===renfoSrc(i)&&done[i]?.renfo||0),x=[r[0]&&fmtH(r[0]),r[1]&&fmtKm(r[1]),f&&"renfo "+fmtS(f)].filter(Boolean);
+  const r=src==="renfo"?[rfMin(i)]:resOf(i,src)||[],x=[r[0]&&(src==="renfo"?fmtS(r[0]):fmtH(r[0])),r[1]&&fmtKm(r[1])].filter(Boolean);
   return x.length?`<span class="res">${x.map(t=>`<span>${t}</span>`).join("")}</span>`:"";
 };
 // Durée du renfo prévu avec cette séance, 0 s'il n'y en a pas.
-const renfoMin=(i,src)=>src!==renfoSrc(i)||(src==="mon"&&mods[i]?.mon!=null)?0:minsOf(cells(W[i]).mon.split(" + ")[1]||"")||0;
-const isBike=(i,src)=>/^Vélo/.test(effSlot(W[i],i,src).kind);
+const renfoMin=(i,src)=>!src||src!==renfoSrc(i)?0:minsOf(cells(W[i]).mon.split(" + ")[1]||"")||0;
+const isBike=(i,src)=>isX(src)?xOf(i,src).t==="bike":/^Vélo/.test(effSlot(W[i],i,src).kind);
 const fmtS=m=>m<60?m+"'":fmtH(m);
 const fmtKm=x=>x.toLocaleString("fr-FR",{maximumFractionDigits:x<100?1:0}).replace(",",".")+" km";
 // Avancement d'une semaine, en trois parties : course, vélo, renfo. Une séance n'est manquée qu'une fois sa semaine terminée : d'ici là, elle peut être rattrapée.
 function stats(i){
   const z=()=>({done:0,missed:0,total:0,min:0,km:0}),r={run:z(),bike:z(),renfo:z()},over=TD>=dn(monday(i+1));
   const add=(o,ok)=>{o.total++;if(ok)o.done++;else if(over)o.missed++};
-  const rs=renfoSrc(i),extra=done[i]?.renfo||0,lay=layout(i);
-  if(extra&&!lay.includes(rs)){add(r.renfo,true);r.renfo.min+=extra}
-  lay.forEach(src=>{
-    if(!src||slotInfo(W[i],src).rest)return;
-    add(isBike(i,src)?r.bike:r.run,isDone(i,src));
-    const f=(resOf(i,src)?.[2]||0)+(src===rs?extra:0);
-    if(f||renfoMin(i,src))add(r.renfo,!!f);
-    r.renfo.min+=f;
-  });
-  for(const src in done[i]||{}){if(src==="renfo")continue;const v=resOf(i,src),o=isBike(i,src)?r.bike:r.run;if(v){o.min+=v[0];o.km+=v[1]}}
+  const box=src=>src==="renfo"||isX(src)&&xOf(i,src).t==="renfo"?r.renfo:isBike(i,src)?r.bike:r.run,l=dayItems(i).flat();
+  if(rfMin(i)&&!l.includes("renfo"))l.push("renfo");
+  for(const src of l)add(box(src),isDone(i,src));
+  for(const src in done[i]||{}){const v=src==="renfo"?0:resOf(i,src);if(v){const o=box(src);o.min+=v[0];o.km+=v[1]}}
+  r.renfo.min+=rfMin(i);
   return r;
 }
 const pl=x=>x>1?"s":"";
@@ -1313,9 +1364,9 @@ function coreDays(y){
   const s=new Set(Object.keys(core)),used=new Set(Object.values(core));
   runIds().forEach(id=>peek(id,()=>{for(const i in done){
     if(used.has(id+"/"+i))continue; // déjà compté le jour où la série a été faite
-    const lay=layout(+i),add=k=>s.add(dkey(dn(addD(monday(+i),k))));
-    if(done[i].renfo)add(Math.max(lay.indexOf(renfoSrc(+i)),0));
-    lay.forEach((src,k)=>{if(src&&resOf(i,src)?.[2])add(k)});
+    const add=k=>s.add(dkey(dn(addD(monday(+i),k))));
+    if(rfMin(i))add(Math.max(rfDay(+i),0));
+    for(const x of xList(i))if(done[i][x]&&xOf(i,x).t==="renfo")add(xOf(i,x).d);
   }}));
   return [...s].filter(k=>k.startsWith(y+"-")).length;
 }
@@ -1714,7 +1765,7 @@ function renfoTarget(){
   return peek(activeId(),()=>{
     if(!running()||cur<0||cur>=W.length)return null;
     const src=renfoSrc(cur),k=src?layout(cur).indexOf(src):-1;
-    return {i:cur,src:k<0?null:src,today:k>=0&&dn(monday(cur))+k===TD,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+daySlot(cur,src).kind};
+    return {i:cur,src:k<0?null:src,today:k>=0&&dn(monday(cur))+k===TD,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+"Renfo"};
   });
 }
 function endPlayer(cut){
@@ -1730,12 +1781,12 @@ function endPlayer(cut){
     :t?`<p class="pl-l">${t.label}</p><button type="button" class="go" id="pl-add">Valider mon renfo</button><button type="button" class="link-btn pl-no" id="pl-no">Ne pas l'ajouter au plan</button>`:`<button type="button" class="go" id="pl-no">Fermer</button>`);
 }
 // Le renfo est compté tout de suite, même si la course de la séance n'est pas encore validée
-const renfoDone=t=>peek(activeId(),()=>!!(done[t.i]?.renfo||t.src&&done[t.i]?.[t.src]?.[2]));
+const renfoDone=t=>peek(activeId(),()=>rfMin(t.i)>0);
 function addRenfo(min){
   const t=renfoTarget();if(!t)return;
   if(vr!==activeId())use(activeId());
-  const old=JSON.stringify(done[t.i]||null),d=done[t.i]||(done[t.i]={}),v=t.src&&d[t.src];
-  if(v){const [m,k,f,...g]=Array.isArray(v)?v:[0,0,0];d[t.src]=[m,k,(f||0)+min,...g]}else d.renfo=(d.renfo||0)+min;
+  const old=JSON.stringify(done[t.i]||null),k=rfDay(t.i),d=done[t.i]||(done[t.i]={});rfMove(t.i);
+  const g=Array.isArray(d.renfo)?d.renfo[3]||0:0;d.renfo=[rfMin(t.i)+min,0,0,g,...k<0?t.i===cur?[TD-dn(monday(cur))]:[]:[k]];
   commit();vw=t.i;redraw();
   return ()=>{const o=JSON.parse(old);if(o)done[t.i]=o;else delete done[t.i];commit();redraw()};
 }
@@ -1788,6 +1839,10 @@ $("set-days").addEventListener("click",e=>{
 days.addEventListener("click",e=>{
   const li=e.target.closest(".day");if(!li)return;
   const k=+li.dataset.k;
+  if(isX(srcOf(li))){
+    if(e.target.closest(".x-del")){setMod(srcOf(li),null);renderWeek();$("x-add").focus({preventScroll:true});return}
+    if(e.target.closest(".day-b,.d-head:enabled")){openX(srcOf(li));return}
+  }
   if(e.target.closest(".day-b")){
     moving=moving?.k===k?null:{i:vw,k};open.delete(vw+"-"+srcOf(li));renderWeek();
     days.querySelector(`.day[data-k="${k}"] .day-b`)?.focus();return;
@@ -1806,6 +1861,51 @@ days.addEventListener("submit",e=>{
   const b=slotInfo(W[vw],src);
   setMod(src,v===(b.long??b.ef)?null:v);renderWeek();
 });
+// Ajouter ou modifier une séance à la volée
+const XT={ef:"EF",frac:"Fractionné",cote:"Côtes",long:"Longue"},XE={m:[100,200,300,400,500,600,800,1000,1200,1500,2000,3000,4000,5000],s:[15,20,30,40,45,60,90,120,150,180,240,300,360,420,480,600,720,900,1200,1500,1800]},XR=[15,30,45,60,75,90,105,120,150,180,240,300],XB=[60,90,120,150,180,240,300,360,420,480,600];
+let xs=null; // {id: séance modifiée ou null, t, d, m: durée par type, em et es : effort en mètres et en secondes, …}
+function openX(id){
+  const o=id?xOf(vw,id):null,k=TD-dn(monday(vw)),l=dayItems(vw);
+  xs={id,t:"ef",run:"ef",d:k>=0&&k<7?k:Math.max(l.findIndex(x=>!x.length),0),mm:{ef:45,long:120,bike:45,renfo:30},u:"m",em:1000,es:300,S:1,N:6,p:"10k",r:90,R:240};
+  if(o){Object.assign(xs,{t:o.t,d:o.d});if(XT[o.t])xs.run=o.t;if(o.m)xs.mm[o.t]=o.m;if(o.N)xs.N=o.N;if(o.t==="frac"){const {u,S,p,r,R}=o;Object.assign(xs,{u,S,p,r,R});xs[u==="m"?"em":"es"]=o.e}}
+  moving=null;$("xa-t").textContent=o?"Modifier la séance":"Ajouter une séance";$("xa-ok").textContent=o?"Enregistrer":"Ajouter";
+  drawX();$("xasheet").showModal();$("xasheet").scrollTop=0;
+}
+const xMake=()=>{const {t,d,u,S,N,p,r,R}=xs;return t==="frac"?{t,d,u,e:u==="m"?xs.em:xs.es,S,N,p,r,R}:t==="cote"?{t,d,N}:{t,d,m:xs.mm[t]}};
+function drawX(){
+  const t=xs.t,g=XT[t]?"run":t,b=(k,v,on,x,l)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}"${l?` aria-label="${l}"`:""}>${x}</button>`;
+  const q=(k,n,v)=>`<div class="set-r"><span>${n}</span><div><button type="button" class="q" data-s="${k}" data-by="-1" aria-label="${n} : moins">−</button><b>${v}</b><button type="button" class="q" data-s="${k}" data-by="1" aria-label="${n} : plus">+</button></div></div>`;
+  $("xa-in").innerHTML=`<div class="xa-k" role="group" aria-label="Activité">${[["run","Course"],["bike","Vélo"],["renfo","Renfo"]].map(([k,n])=>b("g",k,g===k,`<svg viewBox="0 0 24 24" aria-hidden="true">${SP_ICON[k]}</svg>`,n)).join("")}</div>`
+    +(g==="run"?`<div class="xa-r" role="group" aria-label="Type de course">${Object.entries(XT).map(([k,n])=>b("t",k,t===k,n)).join("")}</div>`:"")
+    +`<h3>Jour</h3><div class="xa-d" role="group" aria-label="Jour">${LETTER.map((x,k)=>b("d",k,xs.d===k,x,DAYNAME[k])).join("")}</div><div class="xa-l">`
+    +(t==="frac"?`<div class="set-r"><span>Effort en</span><div class="xa-u">${b("u","m",xs.u==="m","Distance")}${b("u","s",xs.u==="s","Temps")}</div></div>`+q("S","Séries",xs.S)+q("N","Répétitions",xs.N)+q("e","Effort",xs.u==="m"?xs.em+" m":secT(xs.es))+q("p","Allure","All. "+xs.p)+(xs.N>1?q("r","Récupération",secT(xs.r)):"")+(xs.S>1?q("R","Repos entre séries",secT(xs.R)):"")+`</div><p class="xa-n" aria-live="polite">${fracName(xMake())}</p>`
+      :(t==="cote"?q("N","Répétitions",xs.N):q("m","Durée",fmtH(xs.mm[t])))+"</div>");
+}
+function stepX(k,by){
+  const mv=(l,v)=>l[Math.min(Math.max(l.indexOf(v)+by,0),l.length-1)],lim=(v,a,z)=>Math.min(Math.max(v,a),z);
+  if(k==="S")xs.S=lim(xs.S+by,1,6);
+  else if(k==="N")xs.N=lim(xs.N+by,1,30);
+  else if(k==="e"){const f=xs.u==="m"?"em":"es";xs[f]=mv(XE[xs.u],xs[f])}
+  else if(k==="p")xs.p=mv(PACES,xs.p);
+  else if(k==="r")xs.r=mv(XR,xs.r);
+  else if(k==="R")xs.R=mv(XB,xs.R);
+  else xs.mm[xs.t]=lim(xs.mm[xs.t]+by*(xs.t==="long"?10:5),5,600);
+}
+if(!RO){
+  $("x-add").onclick=()=>openX(null);
+  $("xa-in").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;const a=b.dataset;
+    if(a.g)xs.t=a.g==="run"?xs.run:a.g;else if(a.t)xs.t=xs.run=a.t;else if(a.d)xs.d=+a.d;else if(a.u)xs.u=a.u;else if(a.s)stepX(a.s,+a.by);
+    drawX();const c=["g","t","d","u"].find(k=>a[k]!=null);$("xa-in").querySelector(c?`[data-${c}="${a[c]}"]`:`[data-s="${a.s}"][data-by="${a.by}"]`)?.focus({preventScroll:true});
+  });
+  $("xa-form").addEventListener("submit",e=>{
+    e.preventDefault();if(LOCK)return;
+    let id=xs.id,n=Date.now();if(!id){while(mods[vw]?.["x"+n.toString(36)])n++;id="x"+n.toString(36)}
+    setMod(id,xMake());$("xasheet").close();renderWeek();
+    days.querySelector(`[data-src="${id}"]`)?.scrollIntoView({block:"nearest"});
+  });
+  $("xasheet").addEventListener("click",e=>{if(e.target===$("xasheet"))$("xasheet").close()});
+}
 // Balayage horizontal pour changer de semaine (hors champs de saisie)
 let tx=null,ty=null;
 $("v-week").addEventListener("touchstart",e=>{if(e.target.closest("input,.edit")){tx=null;return}const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
@@ -1817,20 +1917,21 @@ $("v-week").addEventListener("touchend",e=>{
 // Validation d'une séance : temps et distance. Temps prérempli avec la durée prévue, quand la séance en a une.
 const ROW=52;let editing=null;
 const plannedMin=s=>{
-  if(s.long||s.ef)return s.long||s.ef;
+  if(s.long||s.ef||s.min)return s.long||s.ef||s.min;
   const t=s.what.replace(/^Vélo /,"");
   if(/^(Footing|Fartlek)/.test(t))return t.split(" + ").reduce((a,x)=>a+(minsOf(x)||0),0); // deux séances le même jour
   return /^\d+( h|')/.test(t)?minsOf(t):0;
 };
+const slotMin=src=>src==="renfo"?renfoMin(vw,renfoSrc(vw))||rfMin(vw)||30:xOf(vw,src).m||30;
 const colGet=c=>Math.min(Math.max(Math.round(c.scrollTop/ROW),0),+c.dataset.n-1);
 const colSet=(c,v,smooth)=>c.scrollTo({top:v*ROW,behavior:smooth?"smooth":"instant"});
 function openSheet(src){
-  const s=daySlot(vw,src),r=resOf(vw,src),was=isDone(vw,src),m=r?r[0]:plannedMin(effSlot(W[vw],vw,src)),km=Math.round((r?.[1]||0)*10);
+  const rf=src==="renfo"||isX(src)&&xOf(vw,src).t==="renfo",s=slotAt(vw,src),r=src==="renfo"?rfMin(vw)?[rfMin(vw),0,0,+resOf(vw,src)?.[3]||0]:null:resOf(vw,src),was=isDone(vw,src),m=r?r[0]:src==="renfo"?renfoMin(vw,renfoSrc(vw)):plannedMin(isX(src)?s:effSlot(W[vw],vw,src)),km=Math.round((r?.[1]||0)*10);
   editing=src;moving=null;
   $("sh-t").textContent=s.kind.replace(/^./,c=>c.toUpperCase());
   $("sh-p").textContent="Prévu : "+s.what;
-  $("sh-ok").textContent=was?"Enregistrer":"Valider la séance";$("sh-undo").hidden=!was;
-  const pre=src===renfoSrc(vw)&&done[vw]?.renfo||0,rf=pre||r?.[2]||renfoMin(vw,src);$("sh-rf").hidden=!rf;$("sh-rl").textContent="Renfo "+fmtS(rf);$("sh-rf").setAttribute("aria-checked",!!(pre||r?.[2]));$("sh-rf").dataset.min=rf;
+  $("sh-ok").textContent=was?"Enregistrer":rf?"Valider le renfo":"Valider la séance";$("sh-undo").hidden=!was;
+  const wh=document.querySelector("#sh-form .wheels");wh.classList.toggle("one",rf);wh.children[1].hidden=rf; // renfo : pas de distance
   gaPick=+r?.[3]||0;gaTouched=was;pickAct(false);
   $("sheet").showModal();
   [["w-h",Math.floor(m/60)],["w-m",m%60],["w-k",Math.floor(km/10)],["w-d",km%10]].forEach(([id,v])=>{colSet($(id),v);$(id).setAttribute("aria-valuenow",v)});
@@ -1851,12 +1952,11 @@ if(!RO){
     c.addEventListener("click",e=>{const x=e.target.closest("i");if(x)colSet(c,[...c.children].indexOf(x),true)});
     c.addEventListener("keydown",e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key];if(d){e.preventDefault();colSet(c,Math.min(Math.max(colGet(c)+d,0),+c.dataset.n-1))}});
   });
-  $("sh-rf").addEventListener("click",()=>{const b=$("sh-rf");b.setAttribute("aria-checked",b.getAttribute("aria-checked")!=="true")});
   $("sh-form").addEventListener("submit",e=>{
     e.preventDefault();
     const m=colGet($("w-h"))*60+colGet($("w-m")),km=(colGet($("w-k"))*10+colGet($("w-d")))/10;
-    const f=!$("sh-rf").hidden&&$("sh-rf").getAttribute("aria-checked")==="true"?+$("sh-rf").dataset.min:0;
-    closeSheet(gaPick?[m,km,f,gaPick]:f?[m,km,f]:m||km?[m,km]:1);pcLoad();
+    const rf=$("sh-form").querySelector(".wheels").classList.contains("one");
+    closeSheet(rf?[m||slotMin(editing),0,0,...gaPick?[gaPick]:[]]:gaPick?[m,km,0,gaPick]:m||km?[m,km]:1);pcLoad();
   });
   ["pointerdown","keydown"].forEach(t=>document.querySelector("#sh-form .wheels").addEventListener(t,()=>{gaTouched=true}));
   $("sh-ga").addEventListener("click",e=>{
@@ -1914,7 +2014,7 @@ function gaUsed(){
   for(const id in D)for(const i in D[id].done)for(const k in D[id].done[i]){const v=D[id].done[i][k];if(Array.isArray(v)&&v[3]&&!(id===vr&&+i===vw&&k===editing))u.add(+v[3])}
   return u;
 }
-const gaBike=a=>/cycl|bik/.test(a.t),gaFits=a=>isBike(vw,editing)?gaBike(a):/run|walk|hik/.test(a.t);
+const gaBike=a=>/cycl|bik/.test(a.t),gaFits=a=>editing==="renfo"||isX(editing)&&xOf(vw,editing).t==="renfo"?/strength|cardio|fitness|yoga|pilates|hiit/.test(a.t):isBike(vw,editing)?gaBike(a):/run|walk|hik/.test(a.t);
 function gaChoose(a){
   gaPick=a?a.id:0;
   if(a){const k=Math.round(a.km*10);[["w-h",Math.floor(a.min/60)],["w-m",a.min%60],["w-k",Math.floor(k/10)],["w-d",k%10]].forEach(([id,v])=>{colSet($(id),v);$(id).setAttribute("aria-valuenow",v)})}
@@ -1923,7 +2023,7 @@ function gaChoose(a){
 function gaSheet(){
   const box=$("sh-ga"),on=gaOn();
   if(!editing||!on&&!gaPick){box.hidden=true;return}
-  const day=dkey(dn(monday(vw))+layout(vw).indexOf(editing)),used=gaUsed(),near=ga.acts.filter(a=>a.d===day&&!used.has(a.id));
+  const day=dkey(dn(monday(vw))+dayAt(vw,editing)),used=gaUsed(),near=ga.acts.filter(a=>a.d===day&&!used.has(a.id));
   if(!gaPick&&!gaTouched){const best=near.filter(gaFits).sort((a,b)=>b.min-a.min)[0];if(best){gaTouched=true;gaChoose(best);return}}
   const cur_=ga.acts.find(a=>a.id===gaPick),list=near.filter(a=>gaFits(a)||a.id===gaPick||!near.some(gaFits)||near.length<4).sort((a,b)=>gaFits(b)-gaFits(a)); // d'abord celles du même type que la séance
   if(cur_&&!list.includes(cur_))list.unshift(cur_);
@@ -2107,7 +2207,7 @@ try{localStorage.removeItem("prepa74-parcours")}catch(e){} // première version 
 // Activités associées, toutes réalisations comprises
 function pcIds(){
   keep();const u=new Set();
-  for(const id in D)for(const i in D[id].done)for(const k in D[id].done[i]){const v=D[id].done[i][k];if(Array.isArray(v)&&+v[3]>0)u.add(+v[3])}
+  for(const id in D)for(const i in D[id].done)for(const k in D[id].done[i]){const v=D[id].done[i][k];if(k!=="renfo"&&Array.isArray(v)&&+v[3]>0)u.add(+v[3])}
   return u;
 }
 const pcDraw=()=>{if(view==="weight")renderPcs();if(view==="parc")renderParc()};
@@ -2456,7 +2556,7 @@ const icuDays=()=>peek(activeId(),()=>{const a=dn(monday(home));return [Math.max
 function icuWant(){
   const id=activeId(),r=runOf(id);if(r.closed)return [];
   return peek(id,()=>{const i=home,n0=dn(monday(i));
-    return layout(i).flatMap((src,k)=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})).filter(x=>x.done||x.part!=="-renfo"||n0+k!==TD||!Object.keys(serieSent()).length):[])});
+    return [...layout(i).map((x,k)=>[x,k]),...xList(i).map(x=>[x,xOf(i,x).d])].flatMap(([src,k])=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,o.part==="-renfo"?"renfo":src),...o})).filter(x=>x.done||x.part!=="-renfo"||n0+k!==TD||!Object.keys(serieSent()).length):[])});
 }
 const icuBody=x=>({category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})});
 // Vert si chaque séance à venir est partie telle quelle au dernier appui, et si aucune séance envoyée pour un jour à venir n'a été retirée. « by » : envoyé par un appui.

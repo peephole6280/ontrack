@@ -184,7 +184,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("gainage : supprimée aussi sur un nouveau téléphone",!n("'"+G+"' in series")&&n("!!series['"+sid+"']"));
   // Version précédente avec une série déjà créée : la nouvelle s'ajoute, l'autre ne change pas
   localStorage.setItem("prepa74-plan","7");const old_=JSON.parse(ls("prepa74-dates-v1"));delete old_["series/"+G];localStorage.setItem("prepa74-dates-v1",J(old_));localStorage.removeItem("prepa74-github");
-  n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="11");
+  n=await app("new.html");ok("gainage : ajoutée à la mise à jour, série existante intacte",n("'"+G+"' in series")&&n("JSON.stringify(series['"+sid+"'])")===want&&ls("prepa74-plan")==="12");
   // Série déjà installée sans repos : mise à jour si elle n'a jamais été modifiée, sinon laissée telle quelle
   const pose=async st=>{const a=JSON.parse(ls("prepa74-series-v1")),b=JSON.parse(ls("prepa74-dates-v1"));a[G]={name:"Gainage quotidien",tours:1,ex:[["Crunch",30,0]]};b["series/"+G]=st;localStorage.setItem("prepa74-series-v1",J(a));localStorage.setItem("prepa74-dates-v1",J(b));n=await app("new.html");return JSON.parse(ls("prepa74-series-v1"))[G].ex};
   const neuf=await pose(1);ok("gainage : 15 s de repos sur la série déjà installée",neuf.length===10&&neuf.every(e=>e[2]===15)&&n("stamps['series/"+G+"']")===2&&n("JSON.stringify(series['"+sid+"'])")===want,neuf);
@@ -214,9 +214,9 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Validation dans le plan : semaine 3, avant puis après la course
   n("closePlayer();runs={};D={base:none()};use('base',true);cur=2;commit()");const rs=n("renfoSrc(2)");
   const st0=n("JSON.stringify(stats(2).run)");n("var RT=renfoTarget;renfoTarget=()=>({i:2,src:'"+rs+"'});addRenfo(13)");
-  ok("renfo : compté sans valider la course",n("stats(2).renfo.done")===1&&n("stats(2).renfo.min")===13&&n("JSON.stringify(stats(2).run)")===st0&&!n("isDone(2,'"+rs+"')")&&n("document.querySelector('.res').textContent")==="renfo 13'",n("JSON.stringify([stats(2),done])"));
+  ok("renfo : compté sans valider la course",n("stats(2).renfo.done")===1&&n("stats(2).renfo.min")===13&&n("JSON.stringify(stats(2).run)")===st0&&!n("isDone(2,'"+rs+"')")&&n("document.querySelector('[data-src=renfo] .res').textContent")==="13'",n("JSON.stringify([stats(2),done])"));
   n("openSheet('"+rs+"')");await wait(60);n("$('sh-form').requestSubmit()");
-  ok("renfo : gardé quand la séance est validée",n("done[2]['"+rs+"'][2]")===13&&n("stats(2).renfo.min")===13&&n("stats(2).renfo.done")===1,n("JSON.stringify(done)"));
+  ok("renfo : gardé quand la séance est validée",n("!done[2]['"+rs+"'][2]&&rfMin(2)")===13&&n("stats(2).renfo.min")===13&&n("stats(2).renfo.done")===1,n("JSON.stringify(done)"));
   n("addRenfo(5)");ok("renfo : deuxième série ajoutée",n("stats(2).renfo.min")===18&&n("stats(2).renfo.done")===1);
   // La vraie détection du jour, semaine 3 décalée pour que chaque jour soit tour à tour aujourd'hui
   const jours=n("(()=>{const m=START;const r=[0,1,2,3,4,5,6].map(k=>{START=dnDate(TD-k-14);return RT().today});START=m;return [r.indexOf(true),r.filter(Boolean).length,layout(2).indexOf('"+rs+"')]})()");
@@ -224,9 +224,9 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Fin de série : validation automatique le jour prévu seulement
   const fin=(today,cut,act=840000)=>n(`renfoTarget=()=>({i:2,src:'${rs}',today:${today},label:'x'});openPlayer(series['${sid}']);P.act=${act};P.since=null;endPlayer(${cut})`),D2=()=>n("JSON.stringify(done[2]||null)");
   n("done={};commit()");fin(true,false);
-  ok("renfo : validé tout seul le jour prévu",D2()==='{"renfo":14}'&&JSON.parse(ls("prepa74-faites-v1")||"{}")[2]?.renfo===14&&!!n("!!$('pl-undo')&&!$('pl-add')"),D2()+n("K.done"));
+  ok("renfo : validé tout seul le jour prévu",n("rfMin(2)")===14&&!n("isDone(2,'"+rs+"')")&&JSON.parse(ls("prepa74-faites-v1")||"{}")[2]?.renfo?.[0]===14&&!!n("!!$('pl-undo')&&!$('pl-add')"),D2()+n("K.done"));
   n("$('pl-undo').click()");ok("renfo : validation annulée",D2()==="null"&&!n("$('player').open"),D2());
-  n("done={2:{'"+rs+"':[60,9]}};commit()");const b4=D2();fin(true,false);ok("renfo : ajouté à la course déjà validée",n("done[2]['"+rs+"'].join()")==="60,9,14",D2());
+  n("done={2:{'"+rs+"':[60,9]}};commit()");const b4=D2();fin(true,false);ok("renfo : ajouté à la course déjà validée",n("done[2]['"+rs+"'].join()+'|'+rfMin(2)")==="60,9|14",D2());
   n("$('pl-undo').click()");ok("renfo : annulation, course gardée",D2()===b4,D2());
   fin(true,false);n("$('pl-end').click()");ok("renfo : Fermer ouvre la semaine",n("view")==="week"&&!n("$('player').open"));
   const once=D2();fin(true,false);ok("renfo : jamais compté deux fois sans accord",D2()===once&&n("!!$('pl-add')"));n("closePlayer();done={};commit()");
@@ -243,7 +243,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("core={};done={2:{'"+rs+"':[60,9,25]}};commit()");ok("gainage : renfo validé compté dans son année",CD(yr)===1&&CD(yr+1)===0,[dt,CD(yr)]);
   n("done={2:{'"+rs+"':[60,9]}};commit()");ok("gainage : course sans renfo non comptée",CD(yr)===0);
   n("core['"+dt+"']=1;done={2:{'"+rs+"':[60,9,25]}};commit()");ok("gainage : série et renfo le même jour comptent une fois",CD(yr)===1);
-  n("core={};done={};commit()");fin(false,false);n("$('pl-add').click()");ok("gainage : série ajoutée à un autre jour comptée une fois",n("done[2].renfo")===14&&CD(Y)+(yr===Y?0:CD(yr))===1,n("JSON.stringify([core,done])"));
+  n("core={};done={};commit()");fin(false,false);n("$('pl-add').click()");ok("gainage : série ajoutée à un autre jour comptée une fois",n("rfMin(2)")===14&&CD(Y)+(yr===Y?0:CD(yr))===1,n("JSON.stringify([core,done])"));
   n("done={};core={'2028-02-29':1,'2027-03-01':1};renderDone()");ok("gainage : section dans Suivi",/Gainage quotidien.*sur 36[56] jours en \d{4}/s.test(n("document.querySelector('.done-box.core').textContent")));
   ok("gainage : anciennes années gardées",CD(2028)===1&&CD(2027)===1);
 
@@ -295,7 +295,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   n("delete done[1]['"+a1+"'];commit();ga.acts=[]");await op(a1);n("document.querySelector('#sh-form .wheels').dispatchEvent(new Event('pointerdown'));colSet($('w-m'),33)");await wait(60);n("gaLoad(true)");await wait(80);
   ok("garmin : réponse tardive, saisie en cours gardée",n("gaPick")===0&&wh().split(",")[1]==="33"&&n("$('sh-ga').querySelectorAll('[data-a]').length")>0,wh());n("$('sheet').close()");
   // Renfo ajouté après coup
-  n("done[1]={'"+a1+"':[62,9.4,0,101]};commit()");n("(()=>{const r=renfoTarget;renfoTarget=()=>({i:1,src:'"+a1+"',today:false});addRenfo(12);renfoTarget=r})()");ok("garmin : renfo ajouté, association gardée",n("done[1]['"+a1+"'].join()")==="62,9.4,12,101");
+  n("done[1]={'"+a1+"':[62,9.4,0,101]};commit()");n("(()=>{const r=renfoTarget;renfoTarget=()=>({i:1,src:'"+a1+"',today:false});addRenfo(12);renfoTarget=r})()");ok("garmin : renfo ajouté, association gardée",n("done[1]['"+a1+"'].join()+'|'+rfMin(1)")==="62,9.4,0,101|12");
   const dd=ls("prepa74-faites-v1");
   for(const [l,e,c,x,m] of [["clé refusée","cle","",401,/refusée/],["hors ligne","reseau","",0,/injoignable/],["trop de demandes","http","",429,/Trop/],["erreur","http","",500,/500/],["format inconnu","ok","{\"x\":1}",200,/non reconnue/],["champs inconnus","ok",[{a:1}],200,/non reconnue/],["texte illisible","ok","<html>",200,/non reconnue/]]){
     rep(e,c,x);n("gaLoad(true)");await wait(30);ok("garmin : "+l+", signalé, rien de perdu",m.test(n("$('ga-err').textContent"))&&n("ga.acts.length")===4&&ls("prepa74-faites-v1")===dd,n("gaErr+ga.acts.length"))}
@@ -374,7 +374,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("semaine : vélo et renfo comptés à part",r.plein[1]==="Vélo|45 min|20.5 km|1/1"&&r.plein[2]==="Renfo|30 min||1/1");
   ok("suivi : même détail par semaine, rien sur une semaine à venir",r.suivi===3&&r.futur===0&&r.pareil===true);
   ok("semaine : sept petits jours sur leur ligne, type à côté du titre, totaux hors de l'en-tête",n("[...document.querySelectorAll('.top-meta #site-b button')].map(b=>b.textContent).join()+!!document.querySelector('header #wk-sum')+!!document.querySelector('.wk-h h1+#wk-type')")==="L,M,Me,J,V,S,Dfalsetrue");
-  ok("séance : jour à changer à gauche, plus de carré à droite",n("(()=>{const v=vw;vw=5;renderWeek();const l=[...document.querySelectorAll('#days .day')],r=l.length>4&&l.every(x=>x.querySelector('.d-top>button.day-b')?.textContent===WEEK[x.dataset.k][0]&&!x.querySelector('.d-act .day-b')&&x.querySelector('.d-act .check'));vw=v;renderWeek();return r})()"));
+  ok("séance : jour à changer à gauche, plus de carré à droite",n("(()=>{const v=vw;vw=5;renderWeek();const l=[...document.querySelectorAll('#days .day')],r=l.length>4&&l.every(x=>x.dataset.src==='renfo'?!x.querySelector('.day-b')&&!!x.querySelector('.check'):x.querySelector('.d-top>button.day-b')?.textContent===WEEK[x.dataset.k][0]&&!x.querySelector('.d-act .day-b')&&x.querySelector('.d-act .check'));vw=v;renderWeek();return r})()"));
   ok("semaine : saisies intactes",n("JSON.stringify(done)")===av)}
   const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
   let z=at(-1);ok("suivi : avant le départ, premier objectif seul",z.join("|")==="|3 h|0",z);
@@ -589,7 +589,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   }
 
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");{const k=JSON.parse(n("JSON.stringify([...new Set(W.flatMap((w,i)=>layout(i).filter(Boolean).map((x,d)=>{vw=i;renderWeek();return [...document.querySelectorAll('#days .d-kind')].map(e=>e.textContent)}).flat()))])"));
-  ok("types de séances : EF, EF · renfo, Fractionné, Côtes",["EF","EF · renfo","Fractionné","Côtes"].every(x=>k.includes(x))&&!k.some(x=>/endurance|Qualité|\+/.test(x)),k)}localStorage.clear();
+  ok("types de séances : EF, Renfo à part, Fractionné, Côtes",!k.some(x=>/·/.test(x))&&["EF","Renfo","Vélo","Fractionné","Côtes"].every(x=>k.includes(x))&&!k.some(x=>/endurance|Qualité|\+/.test(x)),k)}localStorage.clear();
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");{const o=[];for(const [p,go,q] of [["plan","goWeek(9)","one"],["week","goWeek(home+1)","one"],["set","show('garmin')","garmin"],["set","show('icu')","icu"],["set","show('sync')","sync"],["weight","openParc(71)","parc"],["plans","openPlan(PLANS[0].id)","plans"],["renfo","openSerie(Object.keys(series)[0])","renfo"]]){
     n("show('"+p+"')");n(go);await wait(30);const a=n("view+!!(vp||vs)"),b=n("goBack()");await wait(120);const c=n("view+!!(vp||vs)");if(a!==q+(p==="plans"||p==="renfo")||!b||c!==p+"false")o.push([p,go,a,b,c])}
   ok("retour : chaque page ramène à la précédente, sans lien en haut",!o.length&&n("document.querySelectorAll('.p-back').length")===0,o)}localStorage.clear();
@@ -739,8 +739,42 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("vélo : 45 min toutes les semaines",n("W.every(w=>/^Vélo 45'/.test(cells(w).mon))&&workouts(4,'mon')[0].name")==="Vélo 45 min",n("workouts(4,'mon')[0].name"));
   // 27 semaines : même affichage que la version en ligne, pour chaque ancien choix de jours
   const dump=`(()=>{const out=[];for(let m=0;m<16;m++){tt={};swaps={};done={};mods={};for(let i=0;i<W.length;i++)tt[i]=SITES.filter((d,k)=>m>>k&1);for(vw=0;vw<W.length;vw++){renderWeek();out.push(["wk-phase","wk-name","wk-dates","wk-type","site-tip","days"].map(x=>$(x).innerText||$(x).textContent).join("|"))}}renderPlan();document.querySelectorAll('#plan-list .pw-c,#plan-list .ws,#plan-list .wcs').forEach(e=>e.remove());drawChart();out.push($("plan-list").textContent,$("chart").textContent,[...$("chart").querySelectorAll("rect")].map(e=>e.getAttribute("height")+e.getAttribute("class")).join(),[...document.querySelectorAll(".race-row")].map(e=>e.textContent.replace(/\s+/g," ").trim()).join("|"));return JSON.stringify(out)})()`;
-  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/\s(L|M|Me|J|V|S|D)(?=\s(LUN|MAR|MER|JEU|VEN|SAM|DIM)\s|$)/g,"").replace(/Vélo 1.h/g,"Vélo 45'").replace(/FRACTIONNÉ(?=( · RENFO)?\s+\d+×Côte)/gi,"CÔTES").replace(/QUALITÉ · CÔTES/gi,"CÔTES").replace(/EF · ENDURANCE/gi,"EF").replace(/QUALITÉ · (CÔTES|VMA|FARTLEK|FRACTIONNÉ)/gi,"FRACTIONNÉ").replace(/(EF|VÉLO|FRACTIONNÉ|ACTIVATION) \+ RENFO(?! \d)/g,"$1 · RENFO").replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,""),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
+  localStorage.clear();o=await app("old.html");const Y=x=>x.replace(/\s(L|M|Me|J|V|S|D)(?=\s(LUN|MAR|MER|JEU|VEN|SAM|DIM)\s|$)/g,"").replace(/Vélo 1.h/g,"Vélo 45'").replace(/FRACTIONNÉ(?=( · RENFO)?\s+\d+×Côte)/gi,"CÔTES").replace(/QUALITÉ · CÔTES/gi,"CÔTES").replace(/EF · ENDURANCE/gi,"EF").replace(/QUALITÉ · (CÔTES|VMA|FARTLEK|FRACTIONNÉ)/gi,"FRACTIONNÉ").replace(/(EF|VÉLO|FRACTIONNÉ|ACTIVATION) \+ RENFO(?! \d)/g,"$1 · RENFO").replace(/VMA : /g,"").replace(/1.000 m/g,"1000").replace(/All\. 21k/g,"All. Semi").replace(/All\. tempo/g,"All. Tempo").replace(/Côtes (\d+)×500 m/g,"$1×Côte").replace(/(dont \d×3' All\. Semi)(?! r)/g,"$1 r2'").replace(/ 202\d/g,"").replace(/Prochain|En cours/g,"").replace(/ · RENFO\n(.*) \+ RENFO (\d+')/gi,"\nRenfo\n$2@$1").replace(/\nRenfo\n(\d+')@(.*)/g,"\n$2\nRenfo\n$1"),A=JSON.parse(o(dump)).map(Y);localStorage.clear();n=await app("new.html");const B=JSON.parse(n(dump)).map(Y);
   const df=A.findIndex((x,i)=>String(x).toLowerCase()!==String(B[i]).toLowerCase());ok("27 semaines, profil et objectifs identiques à la version en ligne",df<0&&A.length===B.length&&A.length>400,df<0?[A.length,B.length]:[df,A[df],B[df]]);
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
+
+  // Course et renfo séparés ; séances ajoutées à la volée
+  localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");{
+  const S=i=>n("JSON.stringify(stats("+i+"))"),it=i=>n("dayItems("+i+").map(x=>x.join('+')).join()"),q=s=>n("document.querySelector(\""+s+"\")"),go=async s=>{n("openSheet('"+s+"')");await wait(60);n("$('sh-form').requestSubmit()")};
+  // Renfo enregistré avec la course par une version précédente
+  n("done={0:{thu:[79,12.9,47,900],mon:[45,15.5,0,901]}};swaps={0:['thu','mon','wed','tue',null,'sat','sun']};commit();vw=0;renderWeek()");
+  const a0=n("JSON.stringify(done)");
+  ok("séparation : ancien renfo affiché à part, avec sa durée",it(0).startsWith("thu+renfo,mon")&&q("#days [data-src=renfo] .res").textContent==="47'"&&q("#days [data-src=renfo] .check").getAttribute("aria-pressed")==="true"&&q("#days [data-src=thu] .res").textContent==="1 h 1912.9 km",it(0));
+  ok("séparation : afficher ne modifie rien",n("JSON.stringify(done)")===a0);
+  ok("séparation : mêmes totaux",(t=>t.run.min===79&&t.renfo.min===47&&t.renfo.done===1&&t.renfo.total===1&&t.bike.min===45)(JSON.parse(S(0))),S(0));
+  n("setDone('thu',null)");ok("séparation : annuler la course garde le renfo",n("rfMin(0)")===47&&!n("isDone(0,'thu')")&&n("rfDay(0)")===0,n("JSON.stringify(done)"));
+  n("done="+a0+";commit();setDone('renfo',null)");ok("séparation : annuler le renfo garde la course et son activité",n("JSON.stringify(done[0].thu)")==="[79,12.9,0,900]"&&!n("rfMin(0)"),n("JSON.stringify(done)"));
+  n("done={};swaps={};commit();vw=1;renderWeek()");await go("renfo");ok("renfo : validé seul, sans distance",n("rfMin(1)")===30&&!n("isDone(1,renfoSrc(1))")&&n("document.querySelector('#sh-form .wheels').children[1].hidden"),n("JSON.stringify(done)"));
+  await go(n("renfoSrc(1)"));ok("course : validée à part, la distance revient",n("rfMin(1)")===30&&n("isDone(1,renfoSrc(1))")&&!n("document.querySelector('#sh-form .wheels').children[1].hidden"));
+  n("closePlayer?.()");
+  // Changer le jour de la course emmène le renfo
+  n("done={};swaps={};commit();vw=1;renderWeek()");const j0=n("rfDay(1)");n("swapDays("+j0+",(layout(1).indexOf(null)+7)%7)");ok("séparation : le renfo suit la course déplacée",n("rfDay(1)")!==j0&&n("rfDay(1)===layout(1).indexOf(renfoSrc(1))"));n("swaps={};commit();renderWeek()");
+  // Ajout
+  const cx=s=>{const b=q("#xa-in "+s);b.click()},send=async()=>{n("$('xa-form').requestSubmit()");await wait(20)},st0=S(1),l0=n("String(layout(1))");
+  n("$('x-add').click()");ok("ajout : trois activités, quatre types, sept jours",n("$('xasheet').open&&document.querySelectorAll('#xa-in .xa-k button').length+''+document.querySelectorAll('#xa-in .xa-r button').length+document.querySelectorAll('#xa-in .xa-d button').length")==="347");
+  cx("[data-t=frac]");cx("[data-d='2']");ok("ajout : pas de repos avec une seule série",!q("#xa-in [data-s=R]"));cx("[data-u=s]");cx("[data-s=S][data-by='1']");cx("[data-s=p][data-by='1']");
+  ok("ajout : résumé 2×(6×5')",q("#xa-in .xa-n").textContent==="2×(6×5') All. Semi r1'30 R4'",q("#xa-in .xa-n").textContent);await send();
+  const id=n("xList(1)[0]");ok("ajout : dans la semaine, le reste ne bouge pas",n("dayItems(1)[2].includes('"+id+"')")&&n("String(layout(1))")===l0&&JSON.parse(S(1)).run.total===JSON.parse(st0).run.total+1);
+  const wo=n("workouts(1,'"+id+"')[0].text");ok("ajout : séries envoyées à la montre",(wo.match(/^5x$/gm)||[]).length===2&&(wo.match(/Repos 4m/g)||[]).length===1&&(wo.match(/ 5m.* intensity=interval/g)||[]).length===4&&(wo.match(/Récup 1m30s/g)||[]).length===2,wo);
+  q("[data-src="+id+"] .d-head").click();ok("ajout : réouverte avec ses réglages",n("$('xa-t').textContent")==="Modifier la séance"&&q("#xa-in .xa-n").textContent.startsWith("2×(6×5')"));cx("[data-d='4']");await send();ok("ajout : jour modifié, une seule séance",n("xList(1).length")===1&&n("dayItems(1)[4].includes('"+id+"')"));
+  await go(id);ok("ajout : validée, ni supprimable ni modifiable",n("isDone(1,'"+id+"')")&&!q("[data-src="+id+"] .x-del")&&q("[data-src="+id+"] .d-head").disabled&&JSON.parse(S(1)).run.done===1);
+  for(const [g,box] of [["bike","bike"],["renfo","renfo"]]){const b=JSON.parse(S(1))[box];n("$('x-add').click()");cx("[data-g="+g+"]");await send();const z=n("xList(1).find(x=>xOf(1,x).t==='"+g+"')");await go(z);const c=JSON.parse(S(1))[box];ok("ajout : "+g+" compté",c.total===b.total+1&&c.done===b.done+1&&c.min>b.min,[b,c])}
+  n("$('x-add').click()");cx("[data-t=cote]");await send();const co=n("xList(1).find(x=>xOf(1,x).t==='cote')");ok("ajout : côtes à la montre",/^6x$/m.test(n("workouts(1,'"+co+"')[0].text")));
+  const d1=ls("prepa74-mods-v1"),d2=ls("prepa74-faites-v1"),all=n("JSON.stringify(state())");n=await app("new.html");n("sync.run=()=>{}");ok("ajout : gardé après fermeture",ls("prepa74-mods-v1")===d1&&ls("prepa74-faites-v1")===d2&&n("xList(1).length")===4);
+  ok("ajout : retrouvé sur un téléphone neuf",n("JSON.stringify(merge({plan:PLAN,updatedAt:0,stamps:{},...none()},"+all+").mods[1])")===J(JSON.parse(all).mods[1]));
+  n("vw=1;renderWeek()");q("[data-src="+co+"] .x-del").click();ok("ajout : supprimée, et pas rétablie par l'autre téléphone",n("xList(1).length")===3&&!n("'"+co+"' in merge(state(),"+all+").mods[1]")&&n("xList(1).every(x=>isDone(1,x))"));
+  n("$('site-b').querySelector('[data-site=tue]').click()");ok("ajout : gardé quand les jours changent",n("xList(1).length")===3);
+  ok("sans séance ajoutée en lecture seule",n("(()=>{LOCK=true;renderWeek();const r=$('x-add').hidden&&!document.querySelector('.x-del');LOCK=false;renderWeek();return r})()"))}
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");
 
   // Deuxième fenêtre ouverte
