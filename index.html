@@ -72,8 +72,7 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .mine .top-row{padding-right:64px}
 .mine .top-row{display:block}
 .mine .wk-title{text-align:left}
-.wk-next{width:100%;min-height:52px;margin-top:16px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--pine);font-weight:600;font-size:1.15rem;cursor:pointer}
-.wk-next[hidden]{display:none}
+.wk-nav{display:flex;justify-content:space-between;margin-top:8px;border-top:1px solid var(--line);padding:6px 0 14px}.wk-nav button{min-height:48px;padding:0 6px;border:0;background:none;color:var(--muted);font-weight:600;font-size:1.05rem;cursor:pointer}.wk-nav #wk-next{margin-left:auto}.wk-nav [hidden]{display:none}
 .wk-dates{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
 .days{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .day{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 10px 12px 14px;transition:background .12s}
@@ -530,7 +529,9 @@ h1,h2,h3{letter-spacing:-.025em}
 .day .go-r{margin:0;gap:8px;flex-wrap:nowrap}.day .go-r .go{width:44px;height:44px;min-height:0;padding:0;justify-content:center}.day .go-r .go svg{width:24px;height:24px}
 .day.pre{padding-bottom:12px}.day.sub>.check{top:-3px}
 .day .d-what{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.day .d-kind{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:8px;background:var(--off);color:var(--ink);font-weight:700;font-size:1.02rem;letter-spacing:0;text-transform:none;white-space:nowrap}.day .d-kind svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.day .res{margin-top:7px}.day.sub{padding-top:0}.day.sub::after{left:10px;top:5px;width:6px;height:6px}.day.sub .d-top{min-height:0;margin-bottom:2px}.days .day.sub:last-child::before{height:12px}
-.x-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:4px 0 20px;border:1.5px dashed var(--node);border-radius:10px;background:none;color:var(--pine);font-weight:700;font-size:1.1rem;cursor:pointer}.x-add span{font-size:1.5rem;line-height:1}.x-add[hidden]{display:none}
+.x-add{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 20px;padding:0 10px 0 0;border:0;background:none;color:var(--pine);font-weight:700;font-size:1.08rem;cursor:pointer}.x-add::before{content:"";position:absolute;left:15px;top:0;height:6px;width:4px;background:var(--line)}.x-add svg{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.days:has(+.x-add:not([hidden]))>.day:last-child::before{height:auto;bottom:0}
+.x-add[hidden]{display:none}
 .x-del{justify-self:start;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--ko);font-weight:700;font-size:1rem;cursor:pointer}
 #xa-form{gap:14px}#xa-form h2{font-size:1.4rem}#xa-in{display:grid;gap:10px}#xa-in h3{margin:4px 0 -4px;font-size:1rem;font-weight:600;color:var(--muted);font-family:inherit}
 #xa-in button{border:0;border-radius:9px;background:var(--off);color:var(--ink);font-weight:600;font-size:1rem;cursor:pointer;padding:0}
@@ -545,7 +546,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .today .d-day,.today-tag{color:var(--ink)}
 .day-b span{border:0;border-radius:6px;background:var(--off);color:var(--ink)}.today .day-b span,.day-b[aria-expanded="true"] span{background:var(--ink);color:var(--bg)}
 .res{font-size:.95rem}.check{border-radius:50%;background:none;border:1.5px solid var(--node)}.check[aria-pressed="true"]{color:var(--bg)}
-.tab[aria-selected="true"]{color:var(--ink)}.wk-next{color:var(--ink);font-size:1.02rem}
+.tab[aria-selected="true"]{color:var(--ink)}
 .fold summary{font-size:1.1rem}#v-parc .page-h #pc-h{font-size:1.3rem}.c-axis{font-size:12.5px}.pc-t th{font-size:.72rem}.pc-t td,.pc-t td button{font-size:.88rem;letter-spacing:-.01em}.wheel u{font-size:.85rem}.wheel{gap:1px}
 .set-h,.fo-h h2{color:var(--ink)}.set-h{font-size:1.15rem}.fo-h h2{font-size:1.2rem}.fo-h h2 svg{color:var(--c)}
 .fo-h p{font-size:2.05rem;letter-spacing:-.03em}.fo-h p small{font-size:.95rem}.fo-h span{font-size:.92rem}
@@ -577,8 +578,8 @@ h1,h2,h3{letter-spacing:-.025em}
   <p class="site-tip" id="site-tip" hidden></p>
   <p class="swap-bar" id="wk-swap" aria-live="polite" hidden><span>Jours modifiés.</span><button type="button" class="link-btn" id="swap-undo">Rétablir l'ordre</button></p>
   <ol class="days" id="days"></ol>
-  <button type="button" class="x-add" id="x-add" hidden><span aria-hidden="true">+</span>Ajouter une séance</button>
-  <button type="button" class="wk-next" id="wk-next">Semaine suivante ›</button>
+  <button type="button" class="x-add" id="x-add" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" stroke-dasharray="4.2 4.18" stroke-linecap="butt"/><path d="M17 11.5v11M11.5 17h11"/></svg>Ajouter une séance</button>
+  <div class="wk-nav" id="wk-nav"><button type="button" id="wk-prev"></button><button type="button" id="wk-next"></button></div>
 </section>
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
@@ -1241,6 +1242,7 @@ function renderWeek(){
   const ro=RO||LOCK;$("site-b").hidden=ro;renderBar();
   const ch=$("wk-type");ch.className="chip "+(w.choc?"R":w.t);ch.textContent=lbl(w);
   $("wk-sum").hidden=RO||PREVIEW;$("wk-sum").innerHTML=RO||PREVIEW?"":sumCols(i);
+  for(const [id,j,t] of [["wk-prev",i-1,`‹ Semaine ${i}`],["wk-next",i+1,`Semaine ${i+2} ›`]]){$(id).hidden=j<0||j>=W.length;$(id).textContent=t}
   $("prev").disabled=i===0;$("next").disabled=i===W.length-1;
   const tw=daysOf(i),lay=layout(i),tips=[];
   if(moving&&moving.i!==i)moving=null;
@@ -1415,7 +1417,7 @@ function display(v){
 }
 function renderMode(){
   const one=view==="one";$("v-week").classList.toggle("mine",!one);
-  $("wk-next").hidden=one||home>=W.length-1;renderSend();
+  renderSend();
 }
 // Ajoute une étape.
 function step(st){
@@ -1811,7 +1813,7 @@ if(!RO){
 // Événements : semaine
 $("prev").onclick=()=>turnWeek(-1);
 $("next").onclick=()=>turnWeek(1);
-$("wk-next").onclick=()=>goWeek(home+1);
+for(const [id,d] of [["wk-prev",-1],["wk-next",1]])$(id).onclick=()=>{if(view==="one"){turnWeek(d);window.scrollTo(0,0)}else goWeek(vw+d)};
 const days=$("days");
 const srcOf=li=>li.dataset.src;
 function swapDays(a,b){

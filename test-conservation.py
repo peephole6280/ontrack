@@ -388,9 +388,10 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Ma semaine : la semaine en cours seulement. Les autres s'ouvrent depuis Suivi.
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");const at=()=>n("view+vw+[...document.querySelectorAll('.tab')].find(t=>t.getAttribute('aria-selected')==='true').dataset.v"),bk=async()=>{n("goBack()");await wait(120)},H=n("home");
-  ok("ma semaine : sans flèches, avec Semaine suivante",at()==="week"+H+"week"&&n("getComputedStyle($('prev')).display")==="none"&&!n("$('wk-next').hidden"),at());
+  ok("ma semaine : sans flèches en haut, semaines voisines en bas",at()==="week"+H+"week"&&n("getComputedStyle($('prev')).display")==="none"&&n("$('wk-prev').hidden")===(H===0)&&n("$('wk-next').textContent")==="Semaine "+(H+2)+" ›",at());
   n("turnWeek(1)");ok("ma semaine : glisser ne change pas de semaine",at()==="week"+H+"week",at());
-  n("$('wk-next').click()");ok("ma semaine : ouvre la semaine suivante",at()==="one"+(H+1)+"week"&&n("$('wk-next').hidden"),at());
+  n("$('wk-next').click()");ok("ma semaine : ouvre la semaine suivante",at()==="one"+(H+1)+"week"&&n("$('wk-prev').textContent")==="‹ Semaine "+(H+1),at());
+  n("$('wk-next').click()");const s2=at();n("$('wk-prev').click()");ok("semaines en bas : avance puis recule",s2==="one"+(H+2)+"week"&&at()==="one"+(H+1)+"week",[s2,at()]);
   await bk();ok("ma semaine : retour",at()==="week"+H+"week",at());
   n("show('plan');$('plan-list').querySelector('[data-i=\"9\"]').click()");ok("suivi : une semaine s'ouvre, onglet Suivi gardé",at()==="one9plan"&&n("getComputedStyle($('prev')).display")!=="none",at());
   n("$('next').click();$('next').click();$('prev').click()");ok("suivi : flèches avant et arrière",at()==="one10plan"&&n("$('wk-name').textContent")==="Semaine 11",at());
