@@ -496,11 +496,12 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ev.push({id:800,external_id:"ontrack-base-0-mon-renfo",category:"WORKOUT",start_date_local:T+"T00:00:00",name:"Renfo 30 min"},{id:801,external_id:"ontrack-base-0-tue-renfo",category:"WORKOUT",start_date_local:n("dkey(TD+1)")+"T00:00:00",name:"Renfo demain"});
   const wk=ev.filter(e=>e.external_id&&!/-renfo$/.test(e.external_id)).map(e=>e.id).join();
   await go(G);const g=sev()[0];ok("série : envoyée pour aujourd'hui, verte, une seule fois",sev().length===1&&g.start_date_local===T+"T00:00:00"&&g.type==="WeightTraining"&&g.name==="Gainage quotidien"&&sb(G)==="vert"&&sb("test-2")==="rouge",[sev(),n("icuErr")]);
-  ok("série : exercices et repos, sans repos final",g.description.startsWith("- Planche ventrale 30s intensity=active\n- Repos 15s intensity=rest\n- Planche côté gauche 30s")&&g.description.split("\n").length===19&&g.description.endsWith("- Vélo 30s intensity=active"),g.description);
+  ok("série : une seule étape, de la durée totale",g.description.split("\n").filter(x=>/^-/.test(x)).join()==="- Gainage quotidien 7m15s intensity=active"&&n("secsOf(series['"+G+"'])")===435,g.description);
+  ok("série : exercices en texte, sans repos final",g.description.split("\n").length===12&&g.description.includes("\n\n• Planche ventrale · 30 s · repos 15 s\n• Planche côté gauche")&&g.description.endsWith("• Vélo · 30 s"),g.description);
   ok("série : remplace le renfo prévu du jour, pas celui de demain",!ev.some(e=>e.id===800)&&ev.some(e=>e.id===801));
   ok("série : les autres séances et la tienne ne bougent pas",ev.filter(e=>e.external_id&&!/-renfo$/.test(e.external_id)&&!/-serie-/.test(e.external_id)).map(e=>e.id).join()===wk&&ev.some(e=>e.id===1));
   await go(G);ok("série : renvoyée, pas de double",sev().length===1&&sev()[0].id!==g.id&&sb(G)==="vert");
-  await go("test-2");const t2=sev().find(e=>e.name==="Jambes 2")?.description;ok("série : plusieurs tours, noms sans chiffre",t2==="3x\n- Squat un jambe 45s intensity=active\n- Repos 15s intensity=rest\n- Chaise 1m30s intensity=active\n- Pont 30s intensity=active\n- Repos 1m press lap intensity=rest"&&sb(G)==="vert",t2);
+  await go("test-2");const t2=sev().find(e=>e.name==="Jambes 2")?.description;ok("série : plusieurs tours, nom de l'étape sans chiffre",t2==="- Jambes deux 9m intensity=active\n\n• 3 tours\n• Squat 1 jambe 30s · 45 s · repos 15 s\n• - Chaise 50% · 1 min 30\n• Pont · 30 s"&&sb(G)==="vert",t2);
   n("show('week')");await press();n("show('renfo')");await wait(200);ok("série : l'envoi de la semaine la garde",sev().length===2&&sb(G)==="vert"&&sb("test-2")==="vert",[sev().length,sb(G)]);
   n("series['test-2'].tours=2;commit();renderRenfo()");ok("série : rouge si elle est modifiée",sb("test-2")==="rouge"&&sb(G)==="vert");
   n(`icu.set.d="2020-01-01";renderRenfo()`);ok("série : rouge le lendemain",sb(G)==="rouge");await go(G);

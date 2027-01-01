@@ -2460,10 +2460,10 @@ function icuFail(e,key){
 const SERIE="ontrack-serie-",isSerie=e=>String(e.external_id||"").startsWith(SERIE),serieSent=()=>icu.set?.d===dkey(TD)?icu.set.by:{};
 // Nom d'une étape : Intervals.icu lirait un chiffre comme une durée ou une répétition
 const stepText=t=>t.replace(/(\d+)([a-zé"'’]*)/gi,(m,d,u)=>u?"":["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix"][d]||"").replace(/[%=<>\n]/g," ").replace(/\s+/g," ").trim().replace(/^[-–\s]+/,"")||"Exercice";
+// Une seule étape, de la durée totale. Les exercices suivent en texte : « • », car une ligne qui commence par un tiret serait lue comme une étape.
 function serieBody(id){
-  const s=series[id],n=s.ex.length,l=s.ex.flatMap(([x,d,p],k)=>[`- ${stepText(x)} ${durOf(d)} intensity=active`,...(p&&k<n-1?[`- Repos ${durOf(p)} intensity=rest`]:[])]);
-  // Entre deux tours, comme dans l'appli : arrêt, repris à la main
-  return icuBody({id:SERIE+id+"-"+dkey(TD),day:dkey(TD),type:"WeightTraining",name:s.name,text:s.tours>1?`${s.tours}x\n${l.join("\n")}\n- Repos 1m press lap intensity=rest`:l.join("\n")});
+  const s=series[id],n=s.ex.length,l=s.ex.map(([x,d,p],k)=>`• ${x.replace(/\s+/g," ").trim()} · ${fmtSec(d)}${p&&k<n-1?" · repos "+fmtSec(p):""}`);
+  return icuBody({id:SERIE+id+"-"+dkey(TD),day:dkey(TD),type:"WeightTraining",name:s.name,text:`- ${stepText(s.name)} ${durOf(secsOf(s))} intensity=active\n\n${s.tours>1?`• ${s.tours} tours\n`:""}${l.join("\n")}`});
 }
 async function icuSerie(id){
   if(!icu.key||icu.ko)return show("icu");
