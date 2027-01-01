@@ -72,11 +72,9 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .mine .top-row{padding-right:64px}
 .mine .top-row{display:block}
 .mine .wk-title{text-align:left}
-.mine .top-meta{justify-content:flex-start}
 .wk-next{width:100%;min-height:52px;margin-top:16px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--pine);font-weight:600;font-size:1.15rem;cursor:pointer}
 .wk-next[hidden]{display:none}
 .wk-dates{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
-.top-meta{display:flex;gap:4px 10px;justify-content:center;align-items:center;font-size:.8rem;color:var(--muted)}
 .days{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .day{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 10px 12px 14px;transition:background .12s}
 .day.rest{background:transparent;border-style:dashed;padding-block:8px;align-items:center}
@@ -123,7 +121,9 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .wheel u{position:relative;text-decoration:none;font-weight:600;font-size:1.1rem;color:var(--pine)}
 .go{height:56px;border:0;border-radius:10px;background:var(--pine);color:var(--surface);font-weight:700;font-size:1.25rem;cursor:pointer}
 .sheet .link-btn{font-size:1.05rem;min-height:44px}
-#wk-sum{margin:14px 0 4px;padding:16px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.wk-c{margin:14px 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.wk-t{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;font-weight:600;font-size:1rem}
+#wk-sum{margin:0;padding:16px 0}.wk-c .site-b{padding:12px 14px;border-top:1px solid var(--line)}
 #wk-sum[hidden]{display:none}
 .wcs{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:12px;padding-top:16px;border-top:1px solid var(--line)}
 .wc{position:relative;display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -244,12 +244,7 @@ button.set-r{cursor:pointer}
 .site-b button:disabled{opacity:.5;cursor:default}
 .site-b button{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing:.03em;cursor:pointer}
 .site-b button[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--surface)}
-.site-b.mini{flex:1;min-width:0}
 .site-b.mini button{min-height:38px;border-radius:7px;font-size:1.12rem;letter-spacing:0}
-.wk-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 10px}
-.mine .wk-h{justify-content:flex-start}
-.wk-h .chip{font-size:.72rem;padding:3px 8px;position:relative;top:1px}
-.site-b.mini{margin-top:6px}
 .site-tip{font-size:.92rem;color:var(--muted);margin:10px 0 0}
 .d-top{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-bottom:6px;min-width:0;min-height:30px}
 .d-day{font-family:var(--f-display);font-size:1.35rem;letter-spacing:.04em;line-height:1}
@@ -557,7 +552,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .w-rg button{font-size:1rem;border:0;background:var(--off)}.w-rg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .done-box.renfo{--c:var(--pine);--cs:var(--pine-soft)}.sp-h h2{font-size:1.35rem}.sp-h b{font-size:1.6rem}
 .race-row .km{font-size:1.2rem;white-space:nowrap}
-.wk-h .chip{font-size:.66rem;padding:4px 7px;letter-spacing:.03em}
+.mine .wk-title{gap:5px}.mine .wk-title h1{font-size:1.9rem}.mine .wk-dates{font-size:.95rem}.wk-t .chip{font-size:.72rem;padding:4px 9px;letter-spacing:.03em}
 @media (prefers-reduced-motion:reduce){.day{transition:none}}
 </style>
 
@@ -572,12 +567,13 @@ h1,h2,h3{letter-spacing:-.025em}
     <button type="button" class="btn" id="wk-send" hidden><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.2 6.6 9 2.5h6l.8 4.1M8.2 17.4 9 21.5h6l.8-4.1"/><circle cx="12" cy="12" r="6.6"/><path d="M12 15V9.2M9.5 11.6 12 9.1l2.5 2.5"/></svg></button>
     <div class="top-row">
       <button type="button" class="nav-btn" id="prev" aria-label="Semaine précédente">‹</button>
-      <div class="wk-title"><span class="eyebrow" id="wk-phase"></span><div class="wk-h"><h1 id="wk-name"></h1><span class="chip" id="wk-type"></span></div><span class="wk-dates" id="wk-dates"></span></div>
+      <div class="wk-title"><h1 id="wk-name"></h1><span class="wk-dates" id="wk-dates"></span></div>
       <button type="button" class="nav-btn" id="next" aria-label="Semaine suivante">›</button>
     </div>
-    <div class="top-meta"><div class="site-b mini" id="site-b" role="group" aria-label="Jours d'entraînement"></div></div>
   </header>
-  <div class="wcs" id="wk-sum" hidden></div>
+  <div class="wk-c"><div class="wk-t"><span id="wk-phase"></span><span class="chip" id="wk-type"></span></div>
+    <div class="site-b mini" id="site-b" role="group" aria-label="Jours d'entraînement"></div>
+    <div class="wcs" id="wk-sum" hidden></div></div>
   <p class="site-tip" id="site-tip" hidden></p>
   <p class="swap-bar" id="wk-swap" aria-live="polite" hidden><span>Jours modifiés.</span><button type="button" class="link-btn" id="swap-undo">Rétablir l'ordre</button></p>
   <ol class="days" id="days"></ol>
