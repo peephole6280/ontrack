@@ -331,6 +331,13 @@ button.set-r{cursor:pointer}
 .p-rv{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .p-rv button{width:100%;min-height:58px;padding:0 16px;border:0;border-top:1px solid var(--line);background:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;font-size:1.05rem;text-align:left;color:var(--ink);cursor:pointer}
 .p-rv button:first-child{border-top:0}.p-rv .p-chev{font-size:1.6rem}
+.p-w{position:relative;margin-bottom:14px}.p-w .p-c{display:grid;gap:14px;margin:0}.p-w .p-l{padding-right:104px}
+.p-ab{position:absolute;right:6px;bottom:9px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--ko);font-weight:700;font-size:1rem;cursor:pointer}
+.p-drop{min-height:52px;width:100%;border:1px solid var(--ko);border-radius:10px;background:none;color:var(--ko);font-weight:700;font-size:1.1rem;cursor:pointer}
+.p-nt{margin:0;padding:14px 16px;border-radius:10px;background:var(--off);font-size:1.02rem;line-height:1.4}
+.p-rv small{margin-left:auto;padding:4px 8px;border-radius:7px;background:var(--off);color:var(--muted);font-weight:600;font-size:.8rem;white-space:nowrap}.p-rv small.ok{background:var(--pine-soft);color:var(--pine)}
+.sheet .go.drop{background:var(--ko)}
+.none{min-height:60vh;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center}.none svg{width:54px;height:54px;fill:none;stroke:var(--node);stroke-width:1.5;stroke-linejoin:round}.none b{font-size:1.25rem}.none .go{padding:0 28px}
 .p-act{display:grid;gap:12px;margin-top:20px}
 .p-ghost{min-height:52px;width:100%;border:1px solid var(--pine);border-radius:10px;color:var(--pine);font-weight:700;font-size:1.15rem;background:none;cursor:pointer}
 .go:disabled{opacity:.4}
@@ -538,6 +545,9 @@ h1,h2,h3{letter-spacing:-.025em}
 <div lang="fr">
 
 <div class="run-bar" id="run-bar" hidden><span id="rb-t"></span><button type="button" class="link-btn" id="rb-go">Plan en cours</button><button type="button" class="p-ghost" id="rb-re">Reprendre ce plan</button></div>
+<section id="v-none" class="view" aria-label="Aucun plan en cours" hidden>
+  <div class="none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg><b>Aucun plan en cours</b><button type="button" class="go" id="none-go">Choisir un plan</button></div>
+</section>
 <section id="v-week" class="view mine" aria-label="Semaine">
   <header class="top">
     <button type="button" class="btn" id="wk-send" hidden><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.2 6.6 9 2.5h6l.8 4.1M8.2 17.4 9 21.5h6l.8-4.1"/><circle cx="12" cy="12" r="6.6"/><path d="M12 15V9.2M9.5 11.6 12 9.1l2.5 2.5"/></svg></button>
@@ -676,6 +686,13 @@ h1,h2,h3{letter-spacing:-.025em}
   </div>
 </section>
 
+<dialog id="dsheet" class="sheet" aria-labelledby="ds-t">
+  <form method="dialog" id="ds-form">
+    <div class="sh-head"><h2 id="ds-t"></h2><p class="sub">Tes séances sont gardées. Tu pourras les revoir, ou reprendre le plan.</p></div>
+    <button type="submit" class="go drop">Abandonner</button>
+    <button type="button" class="link-btn" id="ds-no" autofocus>Annuler</button>
+  </form>
+</dialog>
 <dialog id="psheet" class="sheet" aria-labelledby="ps-t">
   <form method="dialog" id="ps-form">
     <div class="sh-head"><h2 id="ps-t"></h2></div>
@@ -850,6 +867,8 @@ const dateOf=t=>{const [y,m,d]=t.split("-");return new Date(y,m-1,d)};
 const endOf=r=>dn(dateOf(r.start))+planOf(r).weeks.length*7-1,isOver=r=>TD>endOf(r);
 // Une seule réalisation en cours : la dernière démarrée ou reprise. Les autres sont en consultation seule.
 const activeId=()=>{const a=runIds(),o=a.filter(id=>!runOf(id).closed);return (o.length?o:a).sort((x,y)=>(runOf(y).at||0)-(runOf(x).at||0))[0]};
+// Réalisation en cours : ni abandonnée ni terminée, sinon « ». Abandonnée : arrêtée avant sa date de fin.
+const running=()=>{const a=activeId(),r=runOf(a);return r.closed||isOver(r)?"":a},dropped=id=>{const r=runOf(id);return !!r.closed&&dn(new Date(r.closed))<=endOf(r)};
 const keep=()=>{if(!PREVIEW)D[vr]={mods,tt,swaps,done}};
 // Change la réalisation affichée. « plan:<id> » : aperçu d'un plan, sans dates ni saisies.
 function use(id,fresh){
@@ -859,7 +878,7 @@ function use(id,fresh){
   PL=planOf(run);PHASES=PL.phases;START=dateOf(run.start);
   W=PL.weeks.map((w,i)=>run.day&&i===PL.weeks.length-1?{...w,raceDay:run.day}:w);
   ({mods,tt,swaps,done}=PREVIEW?none():D[id]||(D[id]=none()));
-  LOCK=PREVIEW||id!==activeId();
+  LOCK=PREVIEW||id!==activeId()||!!run.closed;
   cur=PREVIEW?-1:Math.floor((TD-dn(START))/7);home=Math.min(Math.max(cur,0),W.length-1);
 }
 const known=id=>!!id&&(id.startsWith("plan:")?PLANS.some(p=>p.id===id.slice(5)):!!planOf(runOf(id)));
@@ -1320,11 +1339,13 @@ function renderPlan(){
 // Vue affichée. Chaque changement d'onglet ou ouverture de semaine ajoute une étape à l'historique :
 // le bouton retour (téléphone ou navigateur) revient à l'étape précédente, à la même hauteur de page.
 // « week » : Ma semaine, toujours la semaine en cours. « one » : une semaine ouverte depuis Suivi ou Ma semaine (from), avec les flèches.
-let view="week",from="plan",vp=null,vs=null; // vp : plan ouvert dans le menu Plans ; vs : série ouverte dans le menu Renfo
+let view="week",from="plan",vp=null,vs=null,rv=false; // rv : plan abandonné ouvert par « Revoir », sinon Ma semaine et Suivi disent qu'aucun plan n'est en cours
+const noPlan=v=>!RO&&!PREVIEW&&!!runOf(activeId()).closed&&(v==="week"||v==="plan"&&!rv);
+// vp : plan ouvert dans le menu Plans ; vs : série ouverte dans le menu Renfo
 const nav=(m,st,url)=>{try{history[m](st,"",url)}catch(e){}};
 function display(v){
   view=v;
-  document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+(v==="one"?"week":v)});
+  document.querySelectorAll(".view").forEach(x=>{x.hidden=x.id!=="v-"+(noPlan(v)?"none":v==="one"?"week":v)});
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===(["sync","garmin","icu"].includes(v)?"set":v==="parc"?pcFrom==="Ma semaine"?"week":pcFrom?from:"weight":v==="one"?from:v)));
   renderMode();
   if(v==="weight"){renderWeight();foLoad();pcLoad()}
@@ -1342,12 +1363,12 @@ function renderMode(){
 }
 // Ajoute une étape.
 function step(st){
-  nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,r:vr,n:(history.state?.n||0)+1});
+  nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,r:vr,k:rv,n:(history.state?.n||0)+1});
 }
 function show(v){
   if(v==="week"||v==="renfo")icuCheck();
   if(v===view){if(v==="plans"&&vp)openPlan(null);if(v==="renfo"&&vs)openSerie(null);window.scrollTo(0,0);return}
-  vp=vs=null;if(v==="week"&&vw!==home){step({v,w:home});vw=home;moving=null;renderWeek()}else step({v,w:vw});
+  vp=vs=null;rv=false;if(v==="week"&&vw!==home){step({v,w:home});vw=home;moving=null;renderWeek()}else step({v,w:vw});
   display(v);window.scrollTo(0,0);
 }
 function goWeek(i){
@@ -1359,10 +1380,10 @@ function goWeek(i){
 // Semaine précédente / suivante : même étape, le retour ramène donc à la vue d'où l'on venait.
 function turnWeek(d){
   const i=vw+d;if(view!=="one"||i<0||i>=W.length)return;
-  vw=i;nav("replaceState",{v:"one",w:vw,o:from,r:vr,n:history.state?.n||0});renderWeek();
+  vw=i;nav("replaceState",{v:"one",w:vw,o:from,r:vr,k:rv,n:history.state?.n||0});renderWeek();
 }
 addEventListener("popstate",e=>{
-  const st=e.state;if(!st?.v)return;
+  const st=e.state;if(!st?.v)return;rv=!!st.k;
   vp=st.p||null;vs=st.s&&(series[st.s]||drafts[st.s])?st.s:null;
   if(st.r!==vr&&known(st.r)){use(st.r);vw=st.v==="week"?home:st.w;moving=null;redraw()}
   const w=st.v==="week"?home:Math.min(st.w,W.length-1);if(w!==vw){vw=w;renderWeek()}
@@ -1390,47 +1411,54 @@ const total=()=>W.reduce((a,w,i)=>{const r=stats(i);a.done+=r.run.done;a.missed+
 const bar=t=>`<div class="done-bar" aria-hidden="true"><i class="ok" style="width:${t.done/t.total*100}%"></i><i class="ko" style="width:${t.missed/t.total*100}%"></i></div>`;
 // Réalisations d'un plan, de la plus récente à la plus ancienne. Une réalisation archivée sans aucune séance validée n'est pas montrée (la première l'est toujours).
 const runsOf=p=>runIds().filter(id=>runOf(id).plan===p&&(id===activeId()||id==="base"||Object.keys(D[id]?.done||{}).length)).sort((a,b)=>runOf(b).start.localeCompare(runOf(a).start));
-const status=id=>{const r=runOf(id);return isOver(r)?"Terminé":id===activeId()?"En cours":"Archivé"};
+const status=id=>{const r=runOf(id);return dropped(id)?"Abandonné":isOver(r)?"Terminé":"En cours"};
 function renderBar(){
   const b=$("run-bar");if(RO||!b)return;
-  b.hidden=!LOCK||!["week","one","plan"].includes(view);if(b.hidden)return;
+  b.hidden=!LOCK||!["week","one","plan"].includes(view)||noPlan(view);if(b.hidden)return;
   $("rb-t").textContent=PL.name+" · "+(PREVIEW?"aperçu":status(vr).toLowerCase());
-  $("rb-re").hidden=PREVIEW||isOver(runOf(vr));
+  $("rb-re").hidden=PREVIEW||isOver(runOf(vr))||!!running();$("rb-go").hidden=!!runOf(activeId()).closed;
 }
 // Réalisations passées : archivées ou terminées
-const pastRuns=p=>runsOf(p).filter(id=>id!==activeId()||isOver(runOf(id)));
-const runDates=id=>peek(id,()=>fmtY(START)+" → "+fmtY(addD(monday(W.length-1),DAYS.indexOf(runOf(id).day||"sun"))));
+const pastRuns=p=>runsOf(p).filter(id=>id!==running());
+const runDates=id=>peek(id,()=>[START,addD(monday(W.length-1),DAYS.indexOf(runOf(id).day||"sun"))].map(d=>fmtY(d).replace(/ /g," ")).join(" → "));
 function renderPlans(){
-  keep();const act=activeId(),box=$("plans-in");
+  keep();const act=running(),now=act&&runOf(act).plan,box=$("plans-in");
   if(!vp){
-    const list=[...PLANS].sort((a,b)=>(b.id===runOf(act).plan)-(a.id===runOf(act).plan));
+    const list=[...PLANS].sort((a,b)=>(b.id===now)-(a.id===now));
     box.innerHTML=`<div class="page-h"><h1>Plans</h1></div>`+list.map(p=>{
-      const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=pastRuns(p.id).length;
+      const on=p.id===now,n=pastRuns(p.id).filter(id=>!dropped(id)).length; // badge : plans menés jusqu'au bout
       const tag=n?`<span class="p-x" aria-label="Réalisé ${n} fois">×${n}</span>`:"",sub=on?runDates(act):`${TYPE[p.type]} · ${p.weeks.length} semaines`;
-      return `<button type="button" class="p-c${on?" on":""}" data-plan="${p.id}"><span class="p-h"><b class="p-n">${p.name}${tag}</b>${on?'<span class="p-t">En cours</span>':'<span class="p-chev" aria-hidden="true">›</span>'}</span><span class="p-l">${sub}</span></button>`;
+      return (on?'<div class="p-w">':"")+`<button type="button" class="p-c${on?" on":""}" data-plan="${p.id}"><span class="p-h"><b class="p-n">${p.name}${tag}</b>${on?'<span class="p-t">En cours</span>':'<span class="p-chev" aria-hidden="true">›</span>'}</span><span class="p-l">${sub}</span></button>`+(on?'<button type="button" class="p-ab" data-drop>Abandonner</button></div>':"");
     }).join("");
     renderSyncTag();return;
   }
   const p=PLANS.find(x=>x.id===vp),ids=pastRuns(vp);
   box.innerHTML=`<div class="page-h"><h1>${p.name}</h1></div><p class="p-l">${TYPE[p.type]} · ${p.weeks.length} semaines</p>
-    <div class="p-act"><button type="button" class="go" id="p-start">${ids.length?"Démarrer à nouveau":"Démarrer ce plan"}</button><button type="button" class="p-ghost" id="p-view">Voir les semaines</button></div>`
-    +(ids.length?`<h2 class="p-lab">Revoir</h2><div class="p-rv">${ids.map(id=>`<button type="button" data-run="${id}">${runDates(id)}<span class="p-chev" aria-hidden="true">›</span></button>`).join("")}</div>`:"");
+    <div class="p-act">${act?`<p class="p-nt"><b>${planOf(runOf(act)).name}</b> est en cours. Abandonne-le pour démarrer celui-ci.</p><button type="button" class="p-drop" data-drop>Abandonner ${planOf(runOf(act)).name}</button>`:`<button type="button" class="go" id="p-start">${ids.length?"Démarrer à nouveau":"Démarrer ce plan"}</button>`}<button type="button" class="p-ghost" id="p-view">Voir les semaines</button></div>`
+    +(ids.length?`<h2 class="p-lab">Revoir</h2><div class="p-rv">${ids.map(id=>`<button type="button" data-run="${id}">${runDates(id)}<small${dropped(id)?"":' class="ok"'}>${status(id)}</small><span class="p-chev" aria-hidden="true">›</span></button>`).join("")}</div>`:"");
 }
 function openPlan(id){if(id===vp)return;vp=id;step({v:"plans",w:vw,p:id});renderPlans();window.scrollTo(0,0)}
 // Affiche une réalisation (ou un aperçu) dans les écrans habituels
 function openRun(id,v){
-  use(id);vw=home;moving=null;open.clear();vp=null;
+  use(id);vw=home;moving=null;open.clear();vp=null;rv=!PREVIEW&&!!runOf(id).closed;
   step({v,w:vw});redraw();display(v);window.scrollTo(0,0);
 }
 // Archive la réalisation en cours : ses saisies restent, et son plan est figé tel qu'il a été suivi.
 function archive(){const a=activeId(),r=runOf(a);if(!r.closed)runs[a]={...r,closed:Date.now(),snap:planOf(r)}}
+// Abandon : la réalisation est arrêtée, ses saisies restent
+function dropRun(){
+  if(!running())return;
+  archive();use(vr);commit();redraw();display(view);
+}
 function startRun(plan,start,day){
+  if(running())return; // un seul plan à la fois
   archive();
   const id="r"+Date.now().toString(36);
   runs[id]={plan,start,day,at:Date.now()};D[id]=none();
   use(id);commit();openRun(id,"week");
 }
 function resumeRun(id){
+  if(running())return;
   if(id!==activeId())archive();
   const {closed,snap,...r}=runOf(id);runs[id]={...r,at:Date.now()};
   use(id);commit();openRun(id,"week");
@@ -1445,16 +1473,17 @@ function planStart(p,v){
   return {start:dkey(dn(s)),day:DAYS[wd],date:s,week:Math.floor((TD-dn(s))/7)+1};
 }
 function calcStart(){
-  const p=PLANS.find(x=>x.id===vp),c=planStart(p,$("ps-d").value),a=runOf(activeId());
+  const p=PLANS.find(x=>x.id===vp),c=planStart(p,$("ps-d").value);
   $("ps-ok").disabled=!c||!!c.err;
   $("ps-c").hidden=!c||!!c.err;$("ps-s").textContent=c?.date?c.date.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"long",year:"numeric"}).replace(/^./,x=>x.toUpperCase()):"";
-  const w=[c?.err,c?.week>1?`Tu commencerais en semaine ${c.week}.`:"",c&&!c.err&&!isOver(a)?planOf(a).name+" sera archivé, avec tes saisies.":""].filter(Boolean);
+  const w=[c?.err,c?.week>1?`Tu commencerais en semaine ${c.week}.`:""].filter(Boolean);
   $("ps-w").hidden=!w.length;$("ps-w").textContent=w.join(" ");
 }
 if(!RO){
   $("plans-in").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.plan){const a=activeId(),r=runOf(a);if(r.plan===b.dataset.plan&&!isOver(r))openRun(a,"plan");else openPlan(b.dataset.plan)} // en cours : directement le Suivi
+    if("drop" in b.dataset){$("ds-t").textContent="Abandonner "+planOf(runOf(running())).name+" ?";$("dsheet").showModal()}
+    else if(b.dataset.plan){const a=running();if(a&&runOf(a).plan===b.dataset.plan)openRun(a,"plan");else openPlan(b.dataset.plan)} // en cours : directement le Suivi
     else if(b.dataset.run)openRun(b.dataset.run,"plan");
     else if(b.id==="p-view")openRun("plan:"+vp,"plan");
     else if(b.id==="p-start"){
@@ -1469,6 +1498,10 @@ if(!RO){
     e.preventDefault();const p=PLANS.find(x=>x.id===vp),c=planStart(p,$("ps-d").value);if(!c||c.err)return;
     $("psheet").close();startRun(p.id,c.start,c.day);
   });
+  $("ds-form").addEventListener("submit",e=>{e.preventDefault();$("dsheet").close();dropRun()});
+  $("ds-no").addEventListener("click",()=>$("dsheet").close());
+  $("dsheet").addEventListener("click",e=>{if(e.target===$("dsheet"))$("dsheet").close()});
+  $("none-go").addEventListener("click",()=>show("plans"));
   $("ps-no").addEventListener("click",()=>$("psheet").close());
   $("psheet").addEventListener("click",e=>{if(e.target===$("psheet"))$("psheet").close()});
   $("rb-go").addEventListener("click",()=>openRun(activeId(),view));
@@ -1673,7 +1706,7 @@ function prevStep(){
 // Séance de la semaine en cours qui porte le renfo, dans la réalisation en cours
 function renfoTarget(){
   return peek(activeId(),()=>{
-    if(cur<0||cur>=W.length)return null;
+    if(!running()||cur<0||cur>=W.length)return null;
     const src=renfoSrc(cur),k=src?layout(cur).indexOf(src):-1;
     return {i:cur,src:k<0?null:src,today:k>=0&&dn(monday(cur))+k===TD,label:k<0?"Semaine "+(cur+1):DAYNAME[k].replace(/^./,c=>c.toUpperCase())+" "+fmtD(addD(monday(cur),k))+" · "+daySlot(cur,src).kind};
   });
@@ -2539,7 +2572,7 @@ function renderSet(){
   if(NAT?.reglerForme){const f=forme();$("set-fo").innerHTML=`<div class="set-r"><span>Rappels</span><button type="button" class="tog" id="fo-on" role="switch" aria-checked="${f.on}" aria-label="Rappels de forme"></button></div>`+hourRows("fo",f.h,f.on?"":" set-off")}
   $("set-apk").hidden=!!(NAT&&NAT.reglerForme&&!OLD);renderGa();
 }
-function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo()}
+function redraw(){sendEau();sendTele();if(view==="set")renderSet();renderWeek();drawChart();renderDone();renderWeight();if(view==="plans")renderPlans();if(view==="renfo"&&!vs)renderRenfo();if($("v-none").hidden===noPlan(view))display(view)}
 // Appli ouverte à deux endroits (icône et navigateur) : chacun reprend ce que l'autre vient d'enregistrer
 function reread(){
   if(RO||+load(K.at,0)<=updatedAt||load(K.plan,1)>PLAN)return;
@@ -2554,7 +2587,7 @@ document.addEventListener("visibilitychange",()=>{
   reread();sync.run();icuCheck();gaLoad();foLoad();pcLoad();
 });
 
-renderWeek();renderPlan();drawChart();renderDone();renderMode();sendEau();sendTele();sync.run();icuCheck();gaLoad();foLoad();pcLoad();
+renderWeek();renderPlan();drawChart();renderDone();renderMode();if(noPlan(view))display(view);sendEau();sendTele();sync.run();icuCheck();gaLoad();foLoad();pcLoad();
 </script>
 
 <script>

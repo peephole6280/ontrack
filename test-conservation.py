@@ -94,6 +94,20 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Plusieurs réalisations : démarrer, saisir, revenir, reprendre
   mode="";gist=null;n("location.hash='';swaps={};tt={0:['mon','tue','thu']};mods={3:{thu:70}};vw=1;setDone('thu',[80,12,30]);commit()");
   const base=n("JSON.stringify([done,tt,mods,swaps])"),wBase=n("JSON.stringify(weights)");
+  n("startRun('trail-74','2028-01-03','sat')");ok("un seul plan à la fois : démarrage refusé",n("vr")==="base"&&n("runIds().length")===1&&n("JSON.stringify([done,tt,mods,swaps])")===base);
+  {const vis=()=>n("[...document.querySelectorAll('.view')].filter(x=>!x.hidden).map(x=>x.id).join()"),all0=n("JSON.stringify([done,tt,mods,swaps,weights])");
+  n("show('plans');document.querySelector('[data-drop]').click()");ok("abandon : confirmation demandée, rien d'arrêté",n("$('dsheet').open")&&n("$('ds-t').textContent")==="Abandonner Trail 74 km ?"&&n("running()")==="base");
+  n("$('ds-no').click()");ok("abandon : annulé, rien ne change",!n("$('dsheet').open")&&n("running()")==="base"&&!n("LOCK")&&n("JSON.stringify(runs)")==="{}");
+  n("document.querySelector('[data-drop]').click();$('ds-form').requestSubmit()");ok("abandon : arrêté, saisies gardées",n("running()")===""&&n("LOCK")&&n("dropped('base')")&&n("JSON.stringify([done,tt,mods,swaps,weights])")===all0,n("JSON.stringify(runs)").slice(0,80));
+  ok("abandon : plus en cours, sans badge",!/En cours|×|Abandonner/.test(n("$('plans-in').innerText")));
+  n("show('week')");const e1=vis();n("show('plan')");const e2=vis();ok("abandon : Ma semaine et Suivi disent qu'aucun plan n'est en cours",e1==="v-none"&&e2==="v-none"&&n("$('run-bar').hidden"),[e1,e2]);
+  ok("abandon : rien à envoyer, pas de rappel d'entraînement",n("icuWant().length+teleDays().length")===0&&n("renfoTarget()")===null);
+  n("$('none-go').click()");ok("abandon : Choisir un plan",vis()==="v-plans");n("openPlan('trail-74')");ok("abandon : à revoir, badge Abandonné, démarrage possible",/Abandonné/.test(n("document.querySelector('.p-rv').innerText"))&&n("!!$('p-start')")&&!n("!!document.querySelector('[data-drop]')"));
+  n("document.querySelector('.p-rv [data-run]').click()");ok("abandon : revoir le Suivi, non modifiable, reprise proposée",vis()==="v-plan"&&n("LOCK")&&!n("$('run-bar').hidden")&&!n("$('rb-re').hidden")&&n("$('rb-go').hidden")&&/abandonné/.test(n("$('rb-t').textContent")),[vis(),n("$('rb-t').textContent")]);
+  n("goWeek(1)");ok("abandon : une semaine, sans rien à modifier",vis()==="v-week"&&!n("document.querySelector('.check,.day-b,.edit')"));n("goBack()");await wait(120);ok("abandon : retour au Suivi revu",vis()==="v-plan");
+  n=await app("new.html");n(FAKE);ok("abandon : gardé à la réouverture, écran sans plan",vis()==="v-none"&&n("running()")==="");
+  n("show('plans');openPlan('trail-74');document.querySelector('.p-rv [data-run]').click();$('rb-re').click()");ok("reprise : plan de nouveau en cours, saisies intactes",n("running()")==="base"&&!n("LOCK")&&vis()==="v-week"&&n("JSON.stringify([done,tt,mods,swaps,weights])")===all0,[vis(),n("vr")]);
+  n("show('plans');dropRun()")}
   n("startRun('trail-74','2028-01-03','sat')");
   ok("nouvelle réalisation : vide et modifiable",n("JSON.stringify([done,tt,mods,swaps])")==="[{},{},{},{}]"&&!n("LOCK"));
   ok("nouvelle réalisation : dates et jour de course",n("dkey(dn(monday(26)))+W[26].raceDay+baseLayout(26)[5]")==="2028-07-03satsat",n("dkey(dn(monday(26)))+W[26].raceDay+baseLayout(26)"));
@@ -114,7 +128,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("réouverture : réalisation en cours affichée",n("vr")===run&&n("done[0].thu[1]")===9);
   n("openRun('plan:trail-74','plan')");n("weights['2027-03-01']=69;commit()");
   ok("aperçu d'un plan : rien n'est ajouté ni perdu",n("LOCK&&PREVIEW")&&JSON.parse(ls("prepa74-realisations-v1")).data[run].done[0].thu[1]===9&&J(JSON.parse(ls("prepa74-faites-v1")))===J(JSON.parse(base)[0]));
-  n("resumeRun('base')");
+  n("resumeRun('base')");ok("reprise refusée tant qu'un plan est en cours",n("activeId()")===run);n("dropRun()");n("resumeRun('base')");
   ok("reprise de l'ancienne réalisation",n("JSON.stringify([done,tt,mods,swaps])")===base&&!n("LOCK")&&n("activeId()")==="base"&&JSON.parse(ls("prepa74-realisations-v1")).data[run].done[0].thu[1]===9);
 
   const an=new Date().getFullYear(),dt=(y,m,d)=>`new Date(${y},${m},${d})`;
@@ -122,20 +136,21 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Menu Plans au doigt, avec le bouton retour
   const at=()=>n("[view,vp,vr].join()"),back=async()=>{n("goBack()");await wait(120)};
   {n("show('week');show('plans')");const card=()=>n("document.querySelector('[data-plan]').innerText.replace(/\\s+/g,' ')"),c0=card(),b0=n("!!document.querySelector('#plans-in .done-bar')");n("document.querySelector('[data-plan]').click()");const p1=at(),lk=n("LOCK");
-  ok("menu Plans : en cours, dates et badge seulement",/^Trail 74 km ?×1 En cours 28 déc\. 2026 → 4 juil\.( 2027)?$/.test(c0)&&!b0,c0);
+  ok("menu Plans : en cours, dates seulement, un abandon n'est pas compté",/^Trail 74 km En cours 28 déc\. 2026 → 4 juil\.( 2027)?$/.test(c0)&&!b0,c0);
   await back();ok("menu Plans : en cours, ouvre le Suivi, retour à la liste",J([p1,at()])===J(["plan,,base","plans,,base"])&&!lk,[p1,at()]);
   n("openPlan('trail-74')");const p0=at(),tx=n("$('plans-in').innerText");ok("menu Plans : plus de « Réalisations », liste à revoir",!/Réalisation|%|séance/.test(tx)&&/Revoir/.test(tx)&&n("document.querySelectorAll('.p-rv [data-run]').length")===1,tx);
   n(`document.querySelector('[data-run="${run}"]').click()`);const p2=at(),bar1=!n("$('run-bar').hidden")&&n("LOCK")&&!n("$('v-plan').hidden");
   await back();const p3=at();await back();const p4=at();
   ok("menu Plans : revoir un plan passé, sans le modifier, et retour",J([p0,p2,p3,p4])===J(["plans,trail-74,base","plan,,"+run,"plans,trail-74,base","plans,,base"])&&bar1&&n("$('run-bar').hidden"),[p0,p2,p3,p4,bar1]);
   const five=n(`(()=>{const k=JSON.stringify(runs),q=D,v=vp;vp=null;const g=()=>{renderPlans();return document.querySelector('[data-plan]').innerText.replace(/\\s+/g,' ')};
-    runs=Object.fromEntries([...Array(5)].map((_,i)=>[i?"z"+i:"base",{plan:"trail-74",start:"20"+(20+i)+"-01-06",closed:1,at:i}]));runs.base.start=dkey(Date.parse("2019-01-07")/DAY);D={...D};for(let i=1;i<5;i++)D["z"+i]={mods:{},tt:{},swaps:{},done:{0:{thu:1}}};
-    const a=g();vp="trail-74";renderPlans();const r=document.querySelectorAll('.p-rv [data-run]').length,s=$('p-start').textContent;runs=JSON.parse(k);D=q;vp=v;renderPlans();return [a,r,s].join("|")})()`);ok("menu Plans : terminé cinq fois",/^Trail 74 km ?×5 › Trail · 27 semaines\|5\|Démarrer à nouveau$/.test(five),five);}
-  n("show('week');show('plans');openPlan('trail-74');$('p-start').click()");
+    runs=Object.fromEntries([...Array(5)].map((_,i)=>[i?"z"+i:"base",{plan:"trail-74",start:"20"+(20+i)+"-01-06",closed:i===4?Date.parse("2024-02-01"):Date.now(),at:i}]));runs.base.start=dkey(Date.parse("2019-01-07")/DAY);D={...D};for(let i=1;i<5;i++)D["z"+i]={mods:{},tt:{},swaps:{},done:{0:{thu:1}}};
+    const a=g();vp="trail-74";renderPlans();const r=[...document.querySelectorAll('.p-rv small')].map(x=>x.textContent).join(),s=$('p-start').textContent;runs=JSON.parse(k);D=q;vp=v;renderPlans();return [a,r,s].join("|")})()`);ok("menu Plans : quatre terminés comptés, un abandon non",/^Trail 74 km ?×4 › Trail · 27 semaines\|Abandonné,Terminé,Terminé,Terminé,Terminé\|Démarrer à nouveau$/.test(five),five);}
+  n("show('week');show('plans');openPlan('trail-74')");ok("menu Plans : ouvert avec un plan en cours, pas de démarrage",!n("!!$('p-start')")&&/est en cours/.test(n("$('plans-in').innerText"))&&n("!!document.querySelector('[data-drop]')"));
+  n("dropRun();$('p-start').click()");
   const d=v=>{n("$('ps-d').value='"+v+"';calcStart()");return n("$('ps-ok').disabled+'|'+$('ps-s').textContent+'|'+$('ps-w').textContent")};
   const ds=[d("2028-07-02"),d("2028-07-05"),d("2020-01-05"),d("")];
-  ok("démarrage : dates vérifiées",/^false\|Lun. 27 décembre 2027\|.*archivé/.test(ds[0])&&ds.slice(1).every(x=>x.startsWith("true")),ds);
-  await back();ok("démarrage : retour ferme sans rien démarrer",!n("$('psheet').open")&&n("vr")==="base");
+  ok("démarrage : dates vérifiées",/^false\|Lun. 27 décembre 2027\|$/.test(ds[0])&&ds.slice(1).every(x=>x.startsWith("true")),ds);
+  await back();ok("démarrage : retour ferme sans rien démarrer",!n("$('psheet').open")&&n("vr")==="base");n("resumeRun('base')");
 
   // Renfo : création au doigt, brouillon, sauvegarde, envoi, autre téléphone
   n("show('renfo');$('r-new').click()");const sid=n("vs");
@@ -637,7 +652,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   {const w0=async()=>wait(120),tap=g=>n("openParc(71);$('pc-c').querySelector('[data-g=\"'+"+g+"+'\"] button').click()"),st0=n("JSON.stringify(flat(state()))");
   tap(910);ok("sortie : ouvre sa semaine, sa séance visible, onglet Forme",n("view+vw+vr+from")==="one3baseweight"&&n("(r=>r.top>=0&&r.bottom<=innerHeight)($('days').querySelector('[data-src=mon]').getBoundingClientRect())"),n("view+vw+vr+from"));
   n("goBack()");await w0();ok("sortie : retour au parcours",n("view+pcCur")==="parc71",n("view+pcCur"));ok("sortie : regarder ne change aucune saisie",n("JSON.stringify(flat(state()))")===st0);
-  n("show('weight');startRun('trail-74','2028-01-03','sat')");const r2=n("vr"),f0=n("JSON.stringify(flat(state()))");
+  n("show('weight');dropRun();startRun('trail-74','2028-01-03','sat')");const r2=n("vr"),f0=n("JSON.stringify(flat(state()))");
   n("show('weight')");ok("sortie : plan terminé, parcours toujours listé",/3 sorties/.test(rows()),rows());
   tap(910);ok("sortie : ouverte dans l'ancien plan, non modifiable",r2!=="base"&&n("view+vw+vr")==="one3base"&&n("LOCK")&&!n("$('run-bar').hidden")&&!n("document.querySelector('#days .check,#days .day-b')")&&n("!!$('days').querySelector('[data-src=mon] .go')"),n("view+vw+vr"));
   n("goBack()");await w0();ok("sortie : retour au parcours et au plan en cours",n("view+pcCur+vr")==="parc71"+r2&&!n("LOCK")&&n("$('run-bar').hidden"),n("view+pcCur+vr"));
