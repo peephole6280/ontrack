@@ -126,6 +126,12 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 .ws{display:grid;gap:5px;flex:1 0 100%}
 .ws[hidden]{display:none}
 #wk-sum{padding-block:11px;border-bottom:1px solid var(--line)}
+.wcs{flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:12px;padding-top:16px;border-top:1px solid var(--line)}
+.wc{position:relative;display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wc+.wc{border-left:1px solid var(--line)}
+.wc svg{width:24px;height:24px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wc-t{font-size:1.15rem;font-weight:700}.wc-k{font-size:1rem;color:var(--muted);min-height:1.5em}
+.wc b{font-size:1rem;font-weight:600;color:var(--muted)}.wc b.ok{color:var(--pine)}.wc b.ko{color:var(--race)}
 .ws-r{display:grid;grid-template-columns:24px minmax(0,1fr) 4.4em 4.6em 2.2em;align-items:center;column-gap:4px;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .ws-r svg{width:22px;height:22px;fill:none;stroke:var(--c,var(--pine));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ws-r.bike{--c:var(--bike)}.ws-r.renfo{--c:var(--taper)}
@@ -276,7 +282,7 @@ button.set-r{cursor:pointer}
 .phase{display:grid;gap:8px;margin-top:18px}
 .phase h2{font-size:1.4rem}
 .pw-list{display:grid;gap:6px}
-.pw{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;text-align:left;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.pw{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;text-align:left;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}
 .pw-n{font-family:var(--f-display);font-weight:700;font-size:1.3rem}
 .pw-d{font-family:var(--f-mono);font-size:.84rem;color:var(--muted)}
 .pw.A,.pw.Rc{background:color-mix(in srgb,var(--light) 55%,var(--surface))}
@@ -1275,6 +1281,10 @@ const SP_ICON={
 const sumRows=i=>{const t=stats(i);return [["run","Course"],["bike","Vélo"],["renfo","Renfo"]].filter(([k])=>t[k].total||t[k].min||t[k].km).map(([k,name])=>{
   const x=t[k];
   return `<span class="ws-r ${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${SP_ICON[k]}</svg><span class="ws-n">${name}</span><span class="ws-t">${x.min?fmtH(x.min):""}</span><span class="ws-k">${k!=="renfo"&&x.km?fmtKm(x.km):""}</span><b class="${x.missed?"ko":x.done===x.total?"ok":""}" aria-label="${x.done} séance${pl(x.done)} sur ${x.total}">${x.done}/${x.total}</b></span>`}).join("")};
+// Résumé en trois colonnes (Suivi). La ligne des km disparaît si la semaine n'en a aucun.
+const sumCols=i=>{const t=stats(i),L=[["run","Course"],["bike","Vélo"],["renfo","Renfo"]].filter(([k])=>t[k].total||t[k].min||t[k].km),km=L.some(([k])=>k!=="renfo"&&t[k].km);return L.map(([k,name])=>{
+  const x=t[k];
+  return `<span class="wc"><svg viewBox="0 0 24 24" aria-hidden="true">${SP_ICON[k]}</svg><span class="sr">${name}</span><span class="wc-t">${x.min?fmtH(x.min):"–"}</span>${km?`<span class="wc-k">${k!=="renfo"&&x.km?fmtKm(x.km):""}</span>`:""}<b class="${x.missed?"ko":x.done===x.total?"ok":""}" aria-label="${x.done} séance${pl(x.done)} sur ${x.total}">${x.done}/${x.total}</b></span>`}).join("")};
 function renderHead(){
   const n=W.length,y=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}),cap=t=>t.replace(/^./,c=>c.toUpperCase());
   $("pl-name").textContent=PL.name;
@@ -1329,7 +1339,7 @@ function renderPlan(){
     let rows="";
     for(let n=p.from;n<=p.to;n++){
       const i=n-1,p=RO||PREVIEW?null:stats(i),any=p&&["run","bike","renfo"].some(k=>p[k].done||p[k].min||p[k].km);
-      const cnt=p&&(i<=cur||any)?`<span class="ws">${sumRows(i)}</span>`:"";
+      const cnt=p&&(i<=cur||any)?`<span class="wcs">${sumCols(i)}</span>`:"";
       rows+=`<button type="button" class="pw ${W[i].choc?"R":W[i].t}${i===cur?" now":""}" data-i="${i}"><span class="pw-n">Semaine ${n}${i===cur?'<b class="tag-now">En cours</b>':""}</span><span class="pw-d">${span(i)}</span>${cnt}</button>`;
     }
     return `<div class="phase"><h2>${p.name}</h2><div class="pw-list">${rows}</div></div>`;
