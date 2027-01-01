@@ -530,7 +530,10 @@ h1,h2,h3{letter-spacing:-.025em}
 .day.done::before{background:var(--pine)}.day:first-child::before{top:18px}.day:last-child::before{bottom:auto;height:24px}
 .day::after{content:"";position:absolute;left:2px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:4px solid var(--node)}
 .day.today::after{border-color:var(--ink)}.day.race::after{border-color:var(--race)}.day.done::after{background:var(--pine);border-color:var(--pine)}
-.day.pre{padding-bottom:10px}.day.sub{padding-top:0}.day.sub::after{left:5px;top:5px;width:6px;height:6px}.day.sub .d-top{min-height:0;margin-bottom:2px}.days .day.sub:last-child::before{height:12px}
+.day{padding-left:46px;padding-bottom:16px}.day::before{left:15px}.day::after{left:7px}.day:has(>.check)::after{display:none}.day .d-row{align-items:center}
+.day>.check{position:absolute;left:0;top:10px;width:34px;height:34px;padding:0;z-index:1;background:var(--bg);border-width:2px}.day>.check::after{content:"";position:absolute;inset:-7px -6px}.day>.check svg{width:19px;height:19px}.day>.check[aria-pressed=false] svg{opacity:0}.day>.check[aria-pressed=true]{background:var(--pine)}.day.today>.check[aria-pressed=false]{border-color:var(--ink)}.day.race>.check{border-color:var(--race)}
+.day .go-r{margin:0;gap:8px;flex-wrap:nowrap}.day .go-r .go{width:44px;height:44px;min-height:0;padding:0;justify-content:center}.day .go-r .go svg{width:24px;height:24px}
+.day.pre{padding-bottom:12px}.day.sub>.check{top:-2px}.day.sub{padding-top:0}.day.sub::after{left:10px;top:5px;width:6px;height:6px}.day.sub .d-top{min-height:0;margin-bottom:2px}.days .day.sub:last-child::before{height:12px}
 .x-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:4px 0 20px;border:1.5px dashed var(--node);border-radius:10px;background:none;color:var(--pine);font-weight:700;font-size:1.1rem;cursor:pointer}.x-add span{font-size:1.5rem;line-height:1}.x-add[hidden]{display:none}
 .x-del{justify-self:start;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--ko);font-weight:700;font-size:1rem;cursor:pointer}
 #xa-form{gap:14px}#xa-form h2{font-size:1.4rem}#xa-in{display:grid;gap:10px}#xa-in h3{margin:4px 0 -4px;font-size:1rem;font-weight:600;color:var(--muted);font-family:inherit}
@@ -1264,6 +1267,7 @@ function renderWeek(){
     const canEdit=free&&src!=="renfo", // séance validée : la durée prévue ne se change plus
       isOpen=canEdit&&!x&&open.has(i+"-"+src);
     return `<li class="${cls}" data-src="${src}" data-k="${k}">
+      ${ro?"":`<button type="button" class="check" aria-pressed="${ok}" aria-label="Valider ${s.kind==="Renfo"?"le renfo":"la séance"} de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`}
       <div class="d-main">
         <div class="d-row">
           <div class="d-txt">
@@ -1272,11 +1276,9 @@ function renderWeek(){
               <span class="d-what">${s.what}</span>
               ${s.was?`<span class="was">✎ ${s.was}</span>`:""}
             </button>
-            ${resLine(i,src)}${gaLink(i,src)}${x&&free?'<button type="button" class="x-del">Supprimer</button>':""}
+            ${resLine(i,src)}${x&&free?'<button type="button" class="x-del">Supprimer</button>':""}
           </div>
-          ${ro?"":`<div class="d-act">
-            <button type="button" class="check" aria-pressed="${ok}" aria-label="Valider ${s.kind==="Renfo"?"le renfo":"la séance"} de ${day}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-          </div>`}
+          ${gaLink(i,src)}
         </div>
         ${!n&&!x&&src!=="renfo"&&moving?.k===k?`<div class="day-pick" role="group" aria-label="Nouveau jour">${LETTER.map((x,j)=>dayChip(j,k)).join("")}</div>`:""}
         ${isOpen?editor(i+"-"+src,s):""}
@@ -1295,10 +1297,11 @@ function setDone(src,v){
   if(!Object.keys(d).length)delete done[vw];
   commit();
 }
+const ROUTE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="5.5" r="2.3"/><path d="M8.3 18.5H15a3.25 3.25 0 0 0 0-6.5H9a3.25 3.25 0 0 1 0-6.500h6.700"/></svg>';
 const GO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 4.500h6v6M19.500 4.500l-9 9M17.500 14v4a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 18V8A1.500 1.500 0 0 1 6 6.500h4"/></svg>';
-const gaLink=(i,src)=>{const g=+resOf(i,src)?.[3];return g?`<span class="go-r"><a class="go" href="https://connect.garmin.com/modern/activity/${g}" target="_blank" rel="noopener">${GO}Activité</a>${pcLink(g)}</span>`:""};
+const gaLink=(i,src)=>{const g=+resOf(i,src)?.[3];return g?`<span class="go-r">${pcLink(g)}<a class="go" href="https://connect.garmin.com/modern/activity/${g}" target="_blank" rel="noopener" aria-label="Activité Garmin">${GO}</a></span>`:""};
 // Parcours suivi pendant l'activité associée, s'il y en a un
-const pcLink=g=>trips[g]?.c?`<button type="button" class="go" data-parc="${trips[g].c}" aria-label="Parcours : ${esc(pcOf(trips[g].c).name)}">${GO}Parcours</button>`:"";
+const pcLink=g=>trips[g]?.c?`<button type="button" class="go" data-parc="${trips[g].c}" aria-label="Parcours : ${esc(pcOf(trips[g].c).name)}">${ROUTE}</button>`:"";
 const resOf=(i,src)=>Array.isArray(done[i]?.[src])?done[i][src]:null;
 const resLine=(i,src)=>{
   const r=src==="renfo"?[rfMin(i)]:resOf(i,src)||[],x=[r[0]&&(src==="renfo"?fmtS(r[0]):fmtH(r[0])),r[1]&&fmtKm(r[1])].filter(Boolean);
