@@ -470,6 +470,7 @@ button.set-r{cursor:pointer}
 .seg [aria-selected=true]{color:var(--ink);border-bottom-color:var(--pine)}
 .seg[hidden],#fo-corps[hidden],.pc-l[hidden]{display:none}
 .pc-l{padding-block:2px}
+#v-weight{min-height:calc(100vh - 110px);touch-action:pan-y pinch-zoom}
 .w-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .w-rg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:var(--f-display);font-weight:600;font-size:1.2rem;cursor:pointer}
 .w-rg button[aria-pressed="true"]{background:var(--c,var(--pine));border-color:var(--c,var(--pine));color:var(--surface)}
@@ -2190,7 +2191,7 @@ function renderParc(){
   $("pc-h").textContent=p.name;$("pc-ga").href="https://connect.garmin.com/modern/course/"+p.c;
   const avg=(l,f)=>l.reduce((t,a)=>t+f(a),0)/l.length; // gros chiffre : moyenne simple, chaque sortie compte autant
   const card=(k,c,name,ic,big,unit)=>`<div class="w-box fo-c" data-p="${k}" style="--c:var(--${c})"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${name}</h2><p>${big}<small>${unit}</small></p></div><div class="w-plot"><svg role="img"></svg></div></div>`;
-  $("pc-c").innerHTML=(l.length?card("a","pine","Allure",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(avg(l,pcPace)),"/km"):"")
+  $("pc-c").innerHTML=(l.length?card("a","pine","Allure moyenne",'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.500 2.500h5"/>',pcMs(avg(l,pcPace)),"/km"):"")
     +(hr.length?card("h","pine","FC moyenne",FO.hr.ic,Math.round(avg(hr,a=>a.a)),"bpm"):"")
     +(l.length?`<div class="w-box"><table class="pc-t"><thead><tr><th>Sortie</th><th>Allure</th><th>Temps</th><th>FC moy.</th><th>FC max</th><th></th></tr></thead><tbody>${[...l].reverse().map(a=>`<tr data-g="${a.g}"><td><button type="button" aria-label="Voir la séance du ${fmtY(dateOf(a.d))}">${fmtY(dateOf(a.d)).replace(/ (\d{4})$/,"<small>$1</small>")}</button></td><td>${pcMs(pcPace(a))}</td><td>${pcTime(a.s)}</td><td>${a.a||"–"}</td><td>${a.x||"–"}</td><td aria-hidden="true">›</td></tr>`).join("")}</tbody></table></div>`:"");
   const pts=(l,f)=>l.map(a=>({n:day(a),v:f(a)}));
@@ -2246,7 +2247,20 @@ if(!RO){
   $("ws-m").addEventListener("click",e=>{const b=e.target.closest("button");if(b)openWeight(wDay,"ta",+b.dataset.m===wNo?-1:+b.dataset.m)});
   $("ws-n").onclick=()=>openWeight(wDay+1,wKind);
   $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in],[data-re]");if(b)b.dataset.re?foLoad(true,b.dataset.re):b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
-  $("fo-tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.fo!==foTab){foTab=b.dataset.fo;renderWeight();window.scrollTo(0,0)}});
+  const foGo=t=>{
+    if(t===foTab||!foOn())return;
+    foTab=t;renderWeight();window.scrollTo(0,0);
+    const p=$(t==="parc"?"f-parc":"fo-corps");if(!matchMedia("(prefers-reduced-motion:reduce)").matches)p.animate?.([{transform:`translateX(${t==="parc"?40:-40}px)`,opacity:0},{transform:"none",opacity:1}],{duration:180,easing:"ease-out"});
+  };
+  $("fo-tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)foGo(b.dataset.fo)});
+  // Glisser du doigt : vers la gauche, Parcours ; vers la droite, Corps. Les bords de l'écran restent au geste « retour » du téléphone, les courbes à la lecture des valeurs.
+  {let s=null;const v=$("v-weight");
+  v.addEventListener("touchstart",e=>{const t=e.touches[0];s=e.touches.length===1&&!e.target.closest(".w-plot")&&t.clientX>28&&t.clientX<innerWidth-28?{x:t.clientX,y:t.clientY,at:Date.now()}:null},{passive:true});
+  v.addEventListener("touchcancel",()=>{s=null});
+  v.addEventListener("touchend",e=>{
+    const a=s,t=e.changedTouches[0];s=null;if(!a||e.touches.length)return;
+    const dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)>=50&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-a.at<800)foGo(dx<0?"parc":"corps");
+  })}
   $("w-rg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wRange=+b.dataset.r;renderWeight()}});
   ["pointerdown","pointermove"].forEach(t=>$("fo-in").addEventListener(t,e=>{const v=e.target.closest(".w-plot svg");v?pointCurve(v,e.clientX):hideTips()}));
   $("fo-in").addEventListener("pointerleave",()=>hideTips());
