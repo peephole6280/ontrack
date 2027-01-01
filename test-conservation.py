@@ -305,7 +305,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   localStorage.clear();n=await app("gar.html");n("weights[dkey(TD)]=70.1;weights[dkey(TD-40)]=71.6;commit()");const pw=ls("prepa74-poids-v1");await go();
   ok("forme : trois mesures, dans l'ordre",n("[...$('fo-in').querySelectorAll('[data-k]')].map(x=>x.dataset.k+x.querySelectorAll('.w-line').length).join()")==="kg1,ta0,hr1,vo1",n("$('fo-in').innerHTML").slice(0,300));
   n("delete weights[dkey(TD-40)];renderWeight()");ok("forme : une pesée récente n'est pas écrasée par l'historique de FC",n("(()=>{const s=$('fo-in').querySelector('[data-k=kg] .w-plot svg');return s.getAttribute('aria-label').includes(fmtY(dnDate(TD-6)))})()"));n("weights[dkey(TD-40)]=71.6;renderWeight()");
-  ok("forme : FC au repos du jour",/50 ?bpm/.test(txt("hr"))&&n("fo.hr[dkey(TD-1)]")===51,txt("hr"));
+  ok("forme : FC au repos, moyenne de la période",txt("hr").includes(n("(()=>{const l=Object.keys(fo.hr).filter(d=>Date.parse(d)/DAY>TD-wRange).map(d=>fo.hr[d]);return Math.round(l.reduce((a,b)=>a+b,0)/l.length)})()")+"bpm")&&n("fo.hr[dkey(TD)]")===50&&n("fo.hr[dkey(TD-1)]")===51,txt("hr"));
   ok("forme : VO2 max de la course, pas du vélo",/51/.test(txt("vo"))&&n("Object.values(fo.vo).every(v=>v===51)"),n("JSON.stringify(fo.vo)"));
   ok("forme : un an lu, jamais le futur",n("fo.from.hr<=TD-365&&fo.from.vo<=TD-365&&Object.keys(fo.hr).every(d=>Date.parse(d)/DAY<=TD)&&Object.keys(fo.hr).length>=365"),n("JSON.stringify([fo.from,Object.keys(fo.hr).length])"));
   vus=[];await go();ok("forme : ensuite, seuls les derniers jours sont relus",vus.length===2,vus);
@@ -317,7 +317,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
     ok("forme : nouvelle activité, seule la VO2 max est relue",vus.length>0&&vus.every(x=>x.includes("maxmet")),vus.join());
     vus=[];n("foLoad()");await att();ok("forme : une seule fois par activité",vus.length===0,vus.join());
     for(const [k,re] of [["hr",/dailysummaries|dailyHeartRate/],["vo",/maxmet/]]){vus=[];n("show('weight');$('fo-in').querySelector('[data-re="+k+"]').click()");await att();await wait(30);ok("forme : bouton actualiser "+k,vus.length>0&&vus.every(x=>re.test(x)),vus.join())}
-    n("delete fo.hr["+D0+"];fo.hr[dkey(TD-1)]=49;renderWeight()");ok("forme : FC d'hier signalée",/Hier/.test(txt("hr")),txt("hr"));
+    n("delete fo.hr["+D0+"];fo.hr[dkey(TD-1)]=49;renderWeight()");ok("forme : sans FC du jour, moyenne des autres jours",txt("hr").includes(n("(()=>{const l=Object.keys(fo.hr).filter(d=>Date.parse(d)/DAY>TD-wRange).map(d=>fo.hr[d]);return Math.round(l.reduce((a,b)=>a+b,0)/l.length)})()")+"bpm"),txt("hr"));
     n("[fo,ga.acts]="+sauve+";foSave();gaSave()")}
   ok("forme : mesures Garmin hors des saisies envoyées",!/"hr"|"vo"|restingHeart/.test(n("JSON.stringify(state())")),"");
   n("$('w-rg').querySelector('[data-r=\"30\"]').click()");ok("forme : la période change les graphiques",n("[...$('fo-in').querySelectorAll('.w-plot svg')].every(s=>s.pts.every(q=>(q.at??q.n)>=TD-30))"));
@@ -546,11 +546,17 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const snap=Object.keys(localStorage).find(k=>k.startsWith("prepa74-sauvegarde-"));localStorage.removeItem(snap);n=await app("new.html");localStorage.setItem(kt,'{"2026');n=await app("new.html");n("sync.run=()=>{}");ok("tension : abîmée, reprise de la copie de secours",n("tension[dkey(TD)]?.[0][1]")===78,n("JSON.stringify(tension)"));
   n("show('weight');openWeight(TD,'ta')");ok("tension : deuxième mesure proposée",n("$('ws-ok').textContent")==="Ajouter"&&n("$('ws-del').hidden")&&n("$('ws-m').children.length")===1);n("colSet($('w-sy'),60);colSet($('w-di'),52)");n(sub);
   {const sv=n("JSON.stringify(tension)"),h=()=>n("$('fo-in').querySelector('[data-k=ta] .fo-h').innerText.replace(/\\s+/g,' ')"),set=x=>n("tension={"+x+"};renderWeight()"),r0=n("wRange");
-    n("wRange=91");set("[dkey(TD-60)]:[150,90],[dkey(TD-2)]:[[120,70],[130,80]],[dkey(TD)]:[135,75]");ok("tension : moyenne de la période",/137\/80/.test(h())&&/Moyenne depuis le/.test(h()),h());
+    n("wRange=365");set("[dkey(TD-60)]:[150,90],[dkey(TD-2)]:[[120,70],[130,80]],[dkey(TD)]:[135,75]");ok("tension : moyenne de l'année, chaque jour compte autant",/137\/80/.test(h())&&/Moyenne/.test(h()),h());
     n("wRange=30");n("renderWeight()");ok("tension : la moyenne suit la période choisie",/130\/75/.test(h()),h());
-    set("[dkey(TD-60)]:[150,90]");ok("tension : rien sur la période",/Pas de mesure depuis/.test(h())&&!/mmHg/.test(h()),h());
+    set("[dkey(TD-60)]:[150,90]");ok("tension : rien sur la période, pas de chiffre",/Pas de mesure sur la période/.test(h())&&!/150|NaN/.test(h()),h());
+    {const w=n("JSON.stringify(weights)"),f=n("JSON.stringify(fo)"),hk=k=>n("$('fo-in').querySelector('[data-k="+k+"] .fo-h').innerText.replace(/\\s+/g,' ')"),pick=r=>n("$('w-rg').querySelector('[data-r=\""+r+"\"]').click()");
+      n("weights={[dkey(TD-364)]:90,[dkey(TD-365)]:200,[dkey(TD-29)]:80,[dkey(TD-30)]:80,[dkey(TD-6)]:71,[dkey(TD-7)]:73,[dkey(TD)]:70}");const g=[7,30,365].map(r=>{pick(r);return hk("kg").match(/[\d,]+(?= ?kg)/)?.[0]});
+      ok("poids : moyennes 7, 30 et 365 jours",g.join("|")==="70,5|73,5|77,3",g);
+      ok("forme : boutons Semaine, Mois, Année",n("[...$('w-rg').children].map(b=>b.textContent+(b.getAttribute('aria-pressed')==='true'?'*':'')).join()")==="Semaine,Mois,Année*");
+      if(n("!!$('fo-in').querySelector('[data-k=hr]')")){n("fo.hr={[dkey(TD-40)]:60,[dkey(TD-10)]:54,[dkey(TD-1)]:50,[dkey(TD)]:48};renderWeight()");const q=[7,30,365].map(r=>{pick(r);return hk("hr").match(/\d+(?= ?bpm)/)?.[0]});ok("FC repos : moyennes 7, 30 et 365 jours",q.join()==="49,51,53",q)}else ok("FC repos : moyennes (sans Garmin ici)",n("(()=>{const l=[60,54,50,48];return foCard('hr',l.map((v,i)=>({n:TD-3+i,v,avg:v})),TD-1).includes('<p>49')})()"));
+      n("weights="+w+";fo="+f)}
     n("wRange="+r0+";tension="+sv+";renderWeight()")}
-  ok("tension : plusieurs mesures le même jour",J(JSON.parse(ls(kt))[d0].map(x=>x.slice(0,2)))==="[[124,78],[130,82]]",ls(kt));ok("tension : moyenne du jour affichée",n("(()=>{const g=tension;tension={[dkey(TD)]:g[dkey(TD)]};renderWeight();const t=$('fo-in').innerText;tension=g;renderWeight();return /127\\/80/.test(t)&&/Moyenne de 2 mesures/.test(t)})()")&&card(".w-dot")===6+2*(n("Object.keys(tension).length")-2),[card(".w-dot")]);
+  ok("tension : plusieurs mesures le même jour",J(JSON.parse(ls(kt))[d0].map(x=>x.slice(0,2)))==="[[124,78],[130,82]]",ls(kt));ok("tension : moyenne du jour affichée",n("(()=>{const g=tension;tension={[dkey(TD)]:g[dkey(TD)]};renderWeight();const t=$('fo-in').innerText;tension=g;renderWeight();return /127\\/80/.test(t)&&/Moyenne/.test(t)})()")&&card(".w-dot")===n("tensionList().filter(p=>p.n>TD-wRange).reduce((a,p)=>a+2*p.m.length,0)")&&card(".w-dot")>=6,[card(".w-dot"),n("JSON.stringify(tension)")]);
   n("openWeight(TD,'ta');$('ws-m').children[0].click()");ok("tension : mesure reprise pour la corriger",n("colGet($('w-sy'))+70+$('ws-ok').textContent")==="124Enregistrer"&&!n("$('ws-del').hidden"));n("colSet($('w-sy'),52)");n(sub);
   ok("tension : seule la mesure choisie change",J(JSON.parse(ls(kt))[d0].map(x=>x.slice(0,2)))==="[[122,78],[130,82]]"&&JSON.parse(ls(kt))[d0][0].length===3,ls(kt));
   n("openWeight(TD,'ta',1);$('ws-del').click()");ok("tension : seule la mesure choisie est supprimée",J(JSON.parse(ls(kt))[d0].map(x=>x.slice(0,2)))==="[[122,78]]",ls(kt));

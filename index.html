@@ -577,7 +577,7 @@ h1,h2,h3{letter-spacing:-.025em}
 <section id="v-weight" class="view" aria-label="Forme" hidden>
   <div class="page-h"><h1>Forme</h1></div>
   <div class="fo">
-    <div class="w-rg" id="w-rg" role="group" aria-label="Période"><button type="button" data-r="30">1 mois</button><button type="button" data-r="91">3 mois</button><button type="button" data-r="0">Tout</button></div>
+    <div class="w-rg" id="w-rg" role="group" aria-label="Période"><button type="button" data-r="7">Semaine</button><button type="button" data-r="30">Mois</button><button type="button" data-r="365">Année</button></div>
     <div class="fo" id="fo-in"></div>
     <details class="fold" id="f-parc" hidden><summary>Parcours</summary><div id="pc-in"></div></details>
   </div>
@@ -1917,7 +1917,7 @@ if(!RO){
 const dkey=n=>new Date(n*DAY).toISOString().slice(0,10);
 const fmtKg=x=>x.toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmtDelta=x=>{const r=Math.round(x*10)/10;return (r>0?"+":r<0?"−":"")+fmtKg(Math.abs(r))+" kg"};
-let wRange=91,wDay=null,wKind="kg",wNo=-1; // wNo : mesure de tension en cours de correction, -1 pour une nouvelle
+let wRange=30,wDay=null,wKind="kg",wNo=-1; // wNo : mesure de tension en cours de correction, -1 pour une nouvelle
 // Tous les relevés, du plus ancien au plus récent, avec la moyenne des 7 derniers jours : elle lisse les variations d'eau d'un jour à l'autre.
 function weightList(){
   const l=Object.keys(weights).sort().map(k=>({n:Date.parse(k)/DAY,v:weights[k]}));
@@ -1937,18 +1937,18 @@ function renderWeight(){
   $("w-rg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===wRange));
   const ls=Object.fromEntries(Object.keys(FO).map(k=>[k,FO[k].mine||foOn()?FO[k].list():[]]));
   // Chaque courbe commence à sa première mesure, une semaine au moins : quelques pesées restent lisibles à côté d'un an de FC
-  const n0=k=>Math.min(TD-6,Math.max(ls[k][0]?.n??TD,wRange?TD-wRange:-1e9));
+  const n0=k=>Math.min(TD-6,Math.max(ls[k][0]?.n??TD,TD-wRange+1));
   $("fo-in").innerHTML=Object.keys(FO).filter(k=>FO[k].mine||foOn()).map(k=>foCard(k,ls[k],n0(k))).join("")+(foOn()?"":foRow());
   if(view==="weight")for(const k in FO)if(FO[k].mine||ls[k].length)drawCurve(k,ls[k],n0(k));
 }
 const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="button" class="set-r" data-go="garmin">FC et VO2 max<span class="dim">Connecter Garmin ›</span></button></div>'
   :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.10 ›</span></a></div>`;
 function foCard(k,l,n0){
-  const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0),day=n=>n===TD-1?"Hier":fmtY(dnDate(n));
+  const o=FO[k],last=l.at(-1),ref=l.find(p=>p.n>=n0);
   const d=last&&ref&&ref!==last?Math.round((last.avg-ref.avg)*o.dec)/o.dec:null;
-  // Tension : moyenne de la période affichée, chaque jour compte autant
-  const per=o.duo?l.filter(p=>p.n>=n0):[],mean=f=>per.reduce((a,p)=>a+p[f],0)/per.length,big=o.duo?per.length&&{v:mean("v"),v2:mean("v2")}:last;
-  const sub=o.duo&&last&&per.length!==1?per.length?"Moyenne depuis le "+fmtY(dnDate(per[0].n)):"Pas de mesure depuis le "+fmtY(dnDate(n0)):o.duo&&last?last.m.length<2?(last.n===TD?"Aujourd'hui":day(last.n)):last.n===TD?`Moyenne de ${last.m.length} mesures`:`${day(last.n)} · ${last.m.length} mesures`:!last?(foBusy?"Lecture en cours":foErr||"Pas de mesure"):foErr&&!o.mine?foErr:[last.n<TD-(k==="hr"?0:1)&&!o.step?day(last.n):"",d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+(o.unit?" "+o.unit:"")+" depuis le "+fmtY(dnDate(ref.n))].filter(Boolean).join(" · ");
+  // Gros chiffre : moyenne de la période affichée, chaque jour compte autant. VO2 max : dernière valeur
+  const per=l.filter(p=>p.n>=n0),mean=f=>per.reduce((a,p)=>a+p[f],0)/per.length,big=o.step?last:per.length&&{v:mean("v"),v2:mean("v2")};
+  const sub=!last?(foBusy&&!o.mine?"Lecture en cours":!o.mine&&foErr||"Pas de mesure"):foErr&&!o.mine?foErr:!o.step?(per.length?"Moyenne":"Pas de mesure sur la période"):d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+" depuis le "+fmtY(dnDate(ref.n));
   return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}${o.mine?"":`<button type="button" class="fo-re" data-re="${k}" aria-label="Actualiser : ${o.name}"${foBusy?" disabled":""}${foBusy===true||foBusy===k?' aria-busy="true"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4.500v4.900h-4.900"/></svg></button>`}</h2>${big?`<p>${o.fmt(big.v)}${o.duo?"/"+o.fmt(big.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:last?"<p></p>":""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n!==TD?"Saisir "+o.mine:o.duo?"Ajouter une mesure":"Modifier "+o.mine}</button>`:""}</div>`;
 }
 // Les mesures de l'onglet Forme. Points : valeurs du jour ; ligne : moyenne des 7 derniers jours, ou escalier pour la VO2 max.
