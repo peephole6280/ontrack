@@ -373,7 +373,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("semaine : durée, km et séances de course",r.plein[0]===(r.rsb?`Course|2 h 12|21.2 km|2/${r.nr}`:`Course|3 h 12|31.2 km|3/${r.nr}`));
   ok("semaine : vélo et renfo comptés à part",r.plein[1]==="Vélo|45 min|20.5 km|1/1"&&r.plein[2]==="Renfo|30 min||1/1");
   ok("suivi : même détail par semaine, rien sur une semaine à venir",r.suivi===3&&r.futur===0&&r.pareil===true);
-  ok("semaine : phase et type, sept jours puis totaux dans la carte, hors de l'en-tête",n("[...document.querySelectorAll('.wk-c>#site-b button')].map(b=>b.textContent).join()+!!document.querySelector('header :is(#wk-sum,#wk-type,#wk-phase,#site-b)')+!!document.querySelector('.wk-c>.wk-t:has(>#wk-phase+#wk-type)+#site-b+#wk-sum')")==="L,M,Me,J,V,S,Dfalsetrue");
+  ok("semaine : phase et type, sept jours puis totaux dans la carte, hors de l'en-tête",n("[...document.querySelectorAll('.wk-c>#site-b button')].map(b=>b.textContent).join()+!!document.querySelector('header :is(#wk-sum,#wk-type,#wk-phase,#site-b)')+!!document.querySelector('.wk-c>.wk-t:has(>#wk-phase+#wk-send+#wk-type)+#site-b+#wk-sum')")==="L,M,Me,J,V,S,Dfalsetrue");
   ok("séance : jour à changer à gauche, plus de carré à droite",n("(()=>{const v=vw;vw=5;renderWeek();const l=[...document.querySelectorAll('#days .day')],r=l.length>4&&l.every(x=>x.dataset.src==='renfo'?!x.querySelector('.day-b')&&!!x.querySelector('.check'):x.querySelector('.d-top>button.day-b')?.textContent===WEEK[x.dataset.k][0]&&x.querySelector(':scope>.check'));vw=v;renderWeek();return r})()"));
   ok("semaine : saisies intactes",n("JSON.stringify(done)")===av)}
   const at=c=>{n("START=addD(dnDate(TD),-(new Date(TD*864e5).getUTCDay()+6)%7-7*("+c+"));cur="+c+";renderPlan();drawChart();renderDone()");return [n("[...document.querySelectorAll('.pw.now')].map(x=>x.dataset.i).join()"),n("[...document.querySelectorAll('.race-row.now')].map(x=>x.querySelector('.km').textContent).join()"),n("document.querySelectorAll('#chart .c-now').length")]};
@@ -388,8 +388,8 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Ma semaine : la semaine en cours seulement. Les autres s'ouvrent depuis Suivi.
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");const at=()=>n("view+vw+[...document.querySelectorAll('.tab')].find(t=>t.getAttribute('aria-selected')==='true').dataset.v"),bk=async()=>{n("goBack()");await wait(120)},H=n("home");
-  ok("ma semaine : sans flèches en haut, semaines voisines en bas",at()==="week"+H+"week"&&n("getComputedStyle($('prev')).display")==="none"&&n("$('wk-prev').hidden")===(H===0)&&n("$('wk-next').textContent")==="Semaine "+(H+2)+" ›",at());
-  n("turnWeek(1)");ok("ma semaine : glisser ne change pas de semaine",at()==="week"+H+"week",at());
+  ok("ma semaine : flèches en haut, semaines voisines en bas",at()==="week"+H+"week"&&n("getComputedStyle($('next')).display")!=="none"&&n("$('prev').disabled")===(H===0)&&n("$('wk-prev').hidden")===(H===0)&&n("$('wk-next').textContent")==="Semaine "+(H+2)+" ›",at());
+  n("$('next').click()");const a1=at(),h1=n("$('wk-send').hidden");n("$('prev').click()");const a2=at(),h2=n("$('wk-send').hidden||!!LOCK||!icuWant().length");n("goBack()");await wait(120);ok("ma semaine : flèche, montre absente puis de retour, bouton retour",a1==="one"+(H+1)+"week"&&h1&&a2==="one"+H+"week"&&h2===n("$('wk-send').hidden")&&at()==="week"+H+"week",[a1,h1,a2,h2,at()]);
   n("$('wk-next').click()");ok("ma semaine : ouvre la semaine suivante",at()==="one"+(H+1)+"week"&&n("$('wk-prev').textContent")==="‹ Semaine "+(H+1),at());
   n("$('wk-next').click()");const s2=at();n("$('wk-prev').click()");ok("semaines en bas : avance puis recule",s2==="one"+(H+2)+"week"&&at()==="one"+(H+1)+"week",[s2,at()]);
   await bk();ok("ma semaine : retour",at()==="week"+H+"week",at());
@@ -457,7 +457,7 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const run=async()=>{log=[];await n("icuRun(true)")},mine=()=>ev.filter(e=>e.external_id),W7=()=>n("JSON.stringify(icuWant().map(x=>[x.id,x.day,x.name]).sort())"),E7=()=>J(mine().map(e=>[e.external_id,e.start_date_local.slice(0,10),e.name]).sort()),btn=()=>n("$('wk-send').disabled?'envoi':$('wk-send').classList.contains('ok')?'vert':'rouge'"),press=async()=>{log=[];n("$('wk-send').click()");await wait(250)};
   await run();ok("intervals : rien sans clé",!log.length&&!mine().length);
   n("prefs.pace={'10k':285,Semi:300,Marathon:320};runs.base={...runOf('base'),start:dkey(TD+7-(new Date(TD*864e5).getUTCDay()+6)%7)};use('base');vw=home;commit();show('plan');show('week')"); // plan qui commence lundi prochain : toute la semaine est à venir
-  ok("bouton : en haut à droite de la semaine en cours",btn()==="rouge"&&!n("$('wk-send').hidden")&&n("$('wk-send').getBoundingClientRect().right>300&&$('wk-send').getBoundingClientRect().top<40"));
+  ok("bouton : à gauche du type de la semaine en cours",btn()==="rouge"&&!n("$('wk-send').hidden")&&n("$('wk-send').nextElementSibling===$('wk-type')&&$('wk-send').getBoundingClientRect().right<=$('wk-type').getBoundingClientRect().left"));
   n("goWeek(3)");ok("bouton : absent des autres semaines",n("$('wk-send').hidden"));n("show('week')");
   await press();ok("bouton : sans clé, ouvre la connexion",n("view")==="icu"&&!log.length);
   n("$('ic-k').value=' cle ';$('ic-form').requestSubmit()");await wait(200);
