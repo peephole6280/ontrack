@@ -489,6 +489,26 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("nom des étapes : sans chiffre",n("PACES.concat('Tempo').every(p=>!/\\d/.test(stepName(p)))"));n("delete icu.plain;prefs.pace={};commit()");
   ok("intervals : ta séance personnelle n'a pas bougé",ev.some(e=>e.id===1&&e.name==="perso"&&!e.external_id));
   ok("intervals : plus de message d'allure",!/À compléter|Renseigne ton allure|Règle l'allure/.test(n("document.documentElement.innerHTML")));
+  // Série de renfo envoyée pour aujourd'hui
+  {const G="gainage-quotidien",kd=n("JSON.stringify(series)"),T=n("dkey(TD)"),sb=k=>{const b=n(`document.querySelector('[data-send="${k}"]')`);return b.disabled?"envoi":b.classList.contains("ok")?"vert":"rouge"},go=async k=>{log=[];n(`document.querySelector('[data-send="${k}"]').click()`);await wait(250)},sev=()=>ev.filter(e=>/^ontrack-serie-/.test(e.external_id||""));
+  n(`series["test-2"]={name:"Jambes 2",tours:3,ex:[["Squat 1 jambe 30s",45,15],["- Chaise 50%",90,0],["Pont",30,20]]};commit();show("renfo")`);
+  ok("série : rouge tant qu'elle n'est pas envoyée, rien ne part seul",sb(G)==="rouge"&&sb("test-2")==="rouge"&&!sev().length);
+  ev.push({id:800,external_id:"ontrack-base-0-mon-renfo",category:"WORKOUT",start_date_local:T+"T00:00:00",name:"Renfo 30 min"},{id:801,external_id:"ontrack-base-0-tue-renfo",category:"WORKOUT",start_date_local:n("dkey(TD+1)")+"T00:00:00",name:"Renfo demain"});
+  const wk=ev.filter(e=>e.external_id&&!/-renfo$/.test(e.external_id)).map(e=>e.id).join();
+  await go(G);const g=sev()[0];ok("série : envoyée pour aujourd'hui, verte, une seule fois",sev().length===1&&g.start_date_local===T+"T00:00:00"&&g.type==="WeightTraining"&&g.name==="Gainage quotidien"&&sb(G)==="vert"&&sb("test-2")==="rouge",[sev(),n("icuErr")]);
+  ok("série : exercices et repos, sans repos final",g.description.startsWith("- Planche ventrale 30s intensity=active\n- Repos 15s intensity=rest\n- Planche côté gauche 30s")&&g.description.split("\n").length===19&&g.description.endsWith("- Vélo 30s intensity=active"),g.description);
+  ok("série : remplace le renfo prévu du jour, pas celui de demain",!ev.some(e=>e.id===800)&&ev.some(e=>e.id===801));
+  ok("série : les autres séances et la tienne ne bougent pas",ev.filter(e=>e.external_id&&!/-renfo$/.test(e.external_id)&&!/-serie-/.test(e.external_id)).map(e=>e.id).join()===wk&&ev.some(e=>e.id===1));
+  await go(G);ok("série : renvoyée, pas de double",sev().length===1&&sev()[0].id!==g.id&&sb(G)==="vert");
+  await go("test-2");const t2=sev().find(e=>e.name==="Jambes 2")?.description;ok("série : plusieurs tours, noms sans chiffre",t2==="3x\n- Squat un jambe 45s intensity=active\n- Repos 15s intensity=rest\n- Chaise 1m30s intensity=active\n- Pont 30s intensity=active\n- Repos 1m press lap intensity=rest"&&sb(G)==="vert",t2);
+  n("show('week')");await press();n("show('renfo')");await wait(200);ok("série : l'envoi de la semaine la garde",sev().length===2&&sb(G)==="vert"&&sb("test-2")==="vert",[sev().length,sb(G)]);
+  n("series['test-2'].tours=2;commit();renderRenfo()");ok("série : rouge si elle est modifiée",sb("test-2")==="rouge"&&sb(G)==="vert");
+  n(`icu.set.d="2020-01-01";renderRenfo()`);ok("série : rouge le lendemain",sb(G)==="rouge");await go(G);
+  im="net";await go(G);ok("série : hors ligne, rouge ou inchangée, rien de perdu",sev().length===2&&n("icuErr")==="Hors ligne.");im="";await go(G);ok("série : reprise",sb(G)==="vert"&&n("icuErr")==="");
+  ev=ev.filter(e=>!/-serie-/.test(e.external_id||""));n("show('week');show('renfo')");await wait(200);ok("série : supprimée dans Intervals.icu, rouge, rien n'est renvoyé",sb(G)==="rouge"&&!sev().length);await go(G);
+  ok("série : jamais dans les saisies",!/ontrack-serie|"set"/.test(n("JSON.stringify(state())")));
+  {const r=JSON.parse(n(`(()=>{const a=workouts,T0=dn(monday(home)),t=dkey(T0),want=eval('(TD=>'+icuWant.toString()+')')(T0);icu.set={d:dkey(TD),by:{x:1}};workouts=(i,s)=>[{part:"-renfo",type:"WeightTraining",name:"R",text:""}];const q=()=>want().filter(x=>!x.done).map(x=>x.day),x=q();delete icu.set;const y=q();workouts=a;icu.set={d:dkey(TD),by:{}};return JSON.stringify([x,y,t])})()`));ok("série : le renfo prévu aujourd'hui n'est plus demandé, les autres si",r[1].includes(r[2])&&r[0].join()===r[1].filter(d=>d!==r[2]).join(),r)}
+  n(`series=${kd};commit();show("icu")`);ev=ev.filter(e=>e.id!==801)}
   n("$('ic-stop').click()");ok("intervals : déconnexion",ls("prepa74-intervals")===null&&n("$('ic-tag').textContent")==="Non connecté");localStorage.clear();
   }
 

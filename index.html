@@ -506,6 +506,9 @@ h1,h2,h3{letter-spacing:-.025em}
 .site-b button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .ws-r{font-size:.95rem}.ws-r svg{stroke:var(--muted)}
 #wk-send,#wk-send.ok{background:none}#wk-send.ok{color:var(--sent)}
+.r-w{flex:none;width:54px;height:54px;padding:0;display:grid;place-items:center;border:1.5px solid;border-radius:10px;background:none;color:var(--ko);cursor:pointer}.r-w.ok{color:var(--sent)}.r-w:disabled{opacity:.45}.r-w svg{width:36px;height:36px}
+.r-c{gap:8px;padding-right:12px}.r-c .r-o{padding-left:14px}.r-c b{font-size:1.2rem}.r-c span{font-size:.88rem;letter-spacing:-.01em}.r-play{width:54px;height:54px}
+
 .days{gap:0}
 .day{border:0;border-radius:0;padding:12px 0 20px 34px;position:relative;background:none}
 .day.done,.day.race,.day.race.done{background:none;border:0}.day.today{box-shadow:none}
@@ -1338,7 +1341,7 @@ function step(st){
   nav("replaceState",{...history.state,y:window.scrollY});nav("pushState",{...st,r:vr,n:(history.state?.n||0)+1});
 }
 function show(v){
-  if(v==="week")icuCheck();
+  if(v==="week"||v==="renfo")icuCheck();
   if(v===view){if(v==="plans"&&vp)openPlan(null);if(v==="renfo"&&vs)openSerie(null);window.scrollTo(0,0);return}
   vp=vs=null;if(v==="week"&&vw!==home){step({v,w:home});vw=home;moving=null;renderWeek()}else step({v,w:vw});
   display(v);window.scrollTo(0,0);
@@ -1494,10 +1497,10 @@ function renderRenfo(){
   if(!vs){
     ed=null;
     box.innerHTML=`<div class="page-h"><h1>Renfo</h1></div>`+Object.keys(series).sort().map(id=>{const s=series[id],n=s.ex.length;
-      return `<div class="r-c"><button type="button" class="r-o" data-serie="${id}"><b>${esc(s.name)}</b><span>${n} exercice${pl(n)} · ${s.tours} tour${pl(s.tours)} · ${minsText(s)}</span></button><button type="button" class="r-play" data-play="${id}" aria-label="Lancer ${esc(s.name)}">${PLAY}</button></div>`}).join("")
+      return `<div class="r-c"><button type="button" class="r-o" data-serie="${id}"><b>${esc(s.name)}</b><span>${n} exercice${pl(n)} · ${s.tours} tour${pl(s.tours)} · ${minsText(s).replace(" "," ")}</span></button><button type="button" class="r-w" data-send="${id}">${$("wk-send").innerHTML}</button><button type="button" class="r-play" data-play="${id}" aria-label="Lancer ${esc(s.name)}">${PLAY}</button></div>`}).join("")
       +`<button type="button" class="r-add" id="r-new">+ Créer une série</button>`
       +(NAT&&!NAT.dire?`<a class="r-up" href="${APK}">Mettre à jour l'application pour avoir la voix</a>`:"");
-    return;
+    renderSerieSend();return;
   }
   if(!ed||ed.id!==vs)ed={...JSON.parse(JSON.stringify(drafts[vs]||series[vs]||{name:"",tours:3,ex:[]})),id:vs};
   box.innerHTML=`<label class="ps-l r-n1">Nom de la série<input id="r-name" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(ed.name)}"></label>
@@ -1533,6 +1536,7 @@ if(!RO){
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.serie)openSerie(b.dataset.serie);
     else if(b.dataset.play)openPlayer(series[b.dataset.play]);
+    else if(b.dataset.send)icuSerie(b.dataset.send);
     else if(b.id==="r-new")openSerie(Object.keys(drafts).find(id=>!series[id])||"s"+Date.now().toString(36));
     else if(b.dataset.t){ed.tours+=+b.dataset.t;draft();renderRenfo();const x=$("r-in").querySelector(`[data-t="${b.dataset.t}"]`);x.focus()}
     else if(b.dataset.ex)openEx(+b.dataset.ex);
@@ -2391,7 +2395,7 @@ const icuDays=()=>peek(activeId(),()=>{const a=dn(monday(home));return [Math.max
 function icuWant(){
   const id=activeId(),r=runOf(id);if(r.closed)return [];
   return peek(id,()=>{const i=home,n0=dn(monday(i));
-    return layout(i).flatMap((src,k)=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})):[])});
+    return layout(i).flatMap((src,k)=>src&&n0+k>=TD?workouts(i,src).map(o=>({id:`ontrack-${id}-${i}-${src}${o.part}`,day:dkey(n0+k),done:isDone(i,src)||o.part==="-renfo"&&!!done[i]?.renfo,...o})).filter(x=>x.done||x.part!=="-renfo"||n0+k!==TD||!Object.keys(serieSent()).length):[])});
 }
 const icuBody=x=>({category:"WORKOUT",start_date_local:x.day+"T00:00:00",type:x.type,name:x.name,description:x.text,external_id:x.id,...(x.indoor?{indoor:true}:{})});
 // Vert si chaque séance à venir est partie telle quelle au dernier appui, et si aucune séance envoyée pour un jour à venir n'a été retirée. « by » : envoyé par un appui.
@@ -2421,7 +2425,7 @@ async function icuRun(send){
   icuBusy=true;icuErr="";renderIcu();const key=icu.key;
   try{
     const [from,to]=icuDays(),want=icuWant();
-    const mine=(await icuCall(`/events?oldest=${dkey(from-7)}&newest=${dkey(to)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-"));
+    const mine=(await icuCall(`/events?oldest=${dkey(from-7)}&newest=${dkey(to)}&category=WORKOUT`)).filter(e=>String(e.external_id||"").startsWith("ontrack-")&&!isSerie(e));
     if(send){
       // Supprimer puis recréer : Intervals.icu ne renvoie pas toujours à Garmin une séance simplement mise à jour. Une séance validée n'est plus touchée.
       const add=want.filter(x=>!x.done).map(icuBody),kept=new Set(),del=[];
@@ -2441,23 +2445,56 @@ async function icuRun(send){
           for(const x of icuWant())if(x.main&&!x.done&&of(x))await icuCall("/events/"+of(x).id,"PUT",icuBody(x));
         }
       }
-      if(icu.key===key)icu={key,at:Date.now(),thr,...(plain?{plain}:{}),by:Object.fromEntries(icuWant().filter(x=>!x.done).map(x=>[x.id,JSON.stringify(icuBody(x))]))};
+      if(icu.key===key)icu={key,at:Date.now(),thr,...(plain?{plain}:{}),...(icu.set?{set:icu.set}:{}),by:Object.fromEntries(icuWant().filter(x=>!x.done).map(x=>[x.id,JSON.stringify(icuBody(x))]))};
     }else if(icu.key===key)delete icu.ko;
     icuSave();
-  }catch(e){
-    const no=e?.http===401||e?.http===403;
-    icuErr=no?"Clé refusée. Colle une nouvelle clé.":e?.http?`Intervals.icu a refusé l'envoi (erreur ${e.http}).`:"Hors ligne.";
-    if(icu.key===key){icu.ko=no;icuSave()}
-  }
+  }catch(e){icuFail(e,key)}
   icuBusy=false;renderIcu();
+}
+function icuFail(e,key){
+  const no=e?.http===401||e?.http===403;
+  icuErr=no?"Clé refusée. Colle une nouvelle clé.":e?.http?`Intervals.icu a refusé l'envoi (erreur ${e.http}).`:"Hors ligne.";
+  if(icu.key===key){icu.ko=no;icuSave()}
+}
+// Série du menu Renfo envoyée pour aujourd'hui, par un appui sur sa montre. icu.set = {d: jour, by: {série: ce qui a été envoyé}}, oublié le lendemain.
+const SERIE="ontrack-serie-",isSerie=e=>String(e.external_id||"").startsWith(SERIE),serieSent=()=>icu.set?.d===dkey(TD)?icu.set.by:{};
+// Nom d'une étape : Intervals.icu lirait un chiffre comme une durée ou une répétition
+const stepText=t=>t.replace(/(\d+)([a-zé"'’]*)/gi,(m,d,u)=>u?"":["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix"][d]||"").replace(/[%=<>\n]/g," ").replace(/\s+/g," ").trim().replace(/^[-–\s]+/,"")||"Exercice";
+function serieBody(id){
+  const s=series[id],n=s.ex.length,l=s.ex.flatMap(([x,d,p],k)=>[`- ${stepText(x)} ${durOf(d)} intensity=active`,...(p&&k<n-1?[`- Repos ${durOf(p)} intensity=rest`]:[])]);
+  // Entre deux tours, comme dans l'appli : arrêt, repris à la main
+  return icuBody({id:SERIE+id+"-"+dkey(TD),day:dkey(TD),type:"WeightTraining",name:s.name,text:s.tours>1?`${s.tours}x\n${l.join("\n")}\n- Repos 1m press lap intensity=rest`:l.join("\n")});
+}
+async function icuSerie(id){
+  if(!icu.key||icu.ko)return show("icu");
+  if(RO||icuBusy||!series[id])return;
+  icuBusy=true;icuErr="";renderIcu();const key=icu.key;
+  try{
+    const b=serieBody(id),d=dkey(TD),keep=new Set(icuWant().filter(x=>x.done).map(x=>x.id)),ev=(await icuCall(`/events?oldest=${d}&newest=${d}&category=WORKOUT`)).filter(e=>String(e.start_date_local).slice(0,10)===d);
+    const old=ev.filter(e=>e.external_id===b.external_id),plan=ev.filter(e=>/^ontrack-.*-renfo$/.test(e.external_id||"")&&!isSerie(e)&&!keep.has(e.external_id)),ids=l=>l.map(e=>({id:e.id}));
+    if(old.length){if(icu.key===key&&serieSent()[id]){delete icu.set.by[id];icuSave()}await icuCall("/events/bulk-delete","PUT",ids(old))}
+    await icuCall("/events/bulk","POST",[b]);
+    if(icu.key===key){icu.set={d,by:{...serieSent(),[id]:JSON.stringify(b)}};icuSave()}
+    if(plan.length)await icuCall("/events/bulk-delete","PUT",ids(plan));
+    if(icu.key===key&&icu.by){for(const k in icu.by)if(/-renfo$/.test(k)&&!keep.has(k)&&JSON.parse(icu.by[k]).start_date_local.slice(0,10)===d)delete icu.by[k];icuSave()}
+  }catch(e){icuFail(e,key)}
+  icuBusy=false;renderIcu();
+}
+function renderSerieSend(){
+  const by=serieSent();
+  for(const b of $("r-in").querySelectorAll("[data-send]")){
+    const s=series[b.dataset.send],ok=!!s&&!!icu.key&&!icu.ko&&by[b.dataset.send]===JSON.stringify(serieBody(b.dataset.send));
+    b.classList.toggle("ok",ok);b.disabled=icuBusy;b.setAttribute("aria-label",(s?s.name+" : ":"")+(icuBusy?"envoi en cours":ok?"envoyée à Garmin pour aujourd'hui. Toucher pour renvoyer":"envoyer à Garmin pour aujourd'hui"));
+  }
 }
 // Lecture seule : les séances envoyées sont-elles toujours au bon jour dans Intervals.icu ? Sans réseau, on garde la dernière réponse connue.
 async function icuCheck(){
-  if(RO||!icu.key||!icu.by||icu.ko||icuBusy)return;
-  const {key,at}=icu,same=()=>icu.key===key&&icu.at===at&&!icuBusy; // un envoi entre-temps rend cette lecture périmée
+  if(RO||!icu.key||!icu.by&&!Object.keys(serieSent()).length||icu.ko||icuBusy)return;
+  const {key,at,set}=icu,same=()=>icu.key===key&&icu.at===at&&icu.set===set&&!icuBusy; // un envoi entre-temps rend cette lecture périmée
   try{
-    const [from,to]=icuDays(),ev=await icuCall(`/events?oldest=${dkey(from)}&newest=${dkey(to)}&category=WORKOUT`);if(!same())return;
-    icu.miss=icuWant().some(x=>!x.done&&!ev.some(e=>e.external_id===x.id&&String(e.start_date_local).slice(0,10)===x.day));
+    const [from,to]=icuDays(),ev=await icuCall(`/events?oldest=${dkey(Math.min(TD,from))}&newest=${dkey(Math.max(TD,to))}&category=WORKOUT`);if(!same())return;
+    const by=serieSent();for(const k of Object.keys(by))if(!ev.some(e=>e.external_id===SERIE+k+"-"+dkey(TD)))delete by[k];
+    if(icu.by)icu.miss=icuWant().some(x=>!x.done&&!ev.some(e=>e.external_id===x.id&&String(e.start_date_local).slice(0,10)===x.day));
     icuErr="";
   }catch(e){if((e?.http!==401&&e?.http!==403)||!same())return;icu.ko=true;icuErr="Clé refusée. Colle une nouvelle clé."}
   icuSave();renderIcu();
@@ -2476,7 +2513,7 @@ function renderIcu(){
   $("ic-form").hidden=on&&!icu.ko;$("ic-on").hidden=!on;
   $("ic-err").hidden=!bad;$("ic-err").textContent=icuErr||"Clé refusée. Colle une nouvelle clé.";
   $("ic-when").hidden=!icu.at;$("ic-when").textContent=icu.at?`Dernier envoi : ${dn(d)===TD?"aujourd'hui":fmtD(d)} à ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
-  renderSyncTag();renderSend();
+  renderSyncTag();renderSend();renderSerieSend();
 }
 if(!RO){
   $("set-icu").onclick=()=>show("icu");
