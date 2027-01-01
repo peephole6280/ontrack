@@ -327,6 +327,10 @@ button.set-r{cursor:pointer}
 .p-l b{color:var(--ink)}
 .p-chev{color:var(--pine);font-size:2rem;line-height:1}
 .p-lab{font-size:1.45rem;margin:20px 0 10px}
+.p-x{display:inline-block;margin-left:10px;padding:4px 9px;border-radius:8px;background:var(--off);color:var(--ink);font-size:.95rem;font-weight:700;line-height:1.1;vertical-align:middle;white-space:nowrap}
+.p-rv{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.p-rv button{width:100%;min-height:58px;padding:0 16px;border:0;border-top:1px solid var(--line);background:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;font-size:1.05rem;text-align:left;color:var(--ink);cursor:pointer}
+.p-rv button:first-child{border-top:0}.p-rv .p-chev{font-size:1.6rem}
 .p-act{display:grid;gap:12px;margin-top:20px}
 .p-ghost{min-height:52px;width:100%;border:1px solid var(--pine);border-radius:10px;color:var(--pine);font-weight:700;font-size:1.15rem;background:none;cursor:pointer}
 .go:disabled{opacity:.4}
@@ -1393,24 +1397,24 @@ function renderBar(){
   $("rb-t").textContent=PL.name+" · "+(PREVIEW?"aperçu":status(vr).toLowerCase());
   $("rb-re").hidden=PREVIEW||isOver(runOf(vr));
 }
+// Réalisations passées : archivées ou terminées
+const pastRuns=p=>runsOf(p).filter(id=>id!==activeId()||isOver(runOf(id)));
+const runDates=id=>peek(id,()=>fmtY(START)+" → "+fmtY(addD(monday(W.length-1),DAYS.indexOf(runOf(id).day||"sun"))));
 function renderPlans(){
   keep();const act=activeId(),box=$("plans-in");
   if(!vp){
     const list=[...PLANS].sort((a,b)=>(b.id===runOf(act).plan)-(a.id===runOf(act).plan));
     box.innerHTML=`<div class="page-h"><h1>Plans</h1></div>`+list.map(p=>{
-      const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=runsOf(p.id).filter(id=>id!==act||isOver(runOf(id))).length;
-      const sub=`${TYPE[p.type]} · ${p.weeks.length} semaines${on?"":" · "+(n?"réalisé "+n+" fois":"jamais réalisé")}`;
-      const more=on?peek(act,()=>{const t=total();return bar(t)+`<span class="p-l">${cur<0?"Début le "+fmtY(START):`<b>Semaine ${home+1}</b> · ${t.done} séance${pl(t.done)} sur ${t.total}`}</span>`}):"";
-      return `<button type="button" class="p-c${on?" on":""}" data-plan="${p.id}"><span class="p-h"><b class="p-n">${p.name}</b>${on?'<span class="p-t">En cours</span>':'<span class="p-chev" aria-hidden="true">›</span>'}</span><span class="p-l">${sub}</span>${more}</button>`;
+      const on=p.id===runOf(act).plan&&!isOver(runOf(act)),n=pastRuns(p.id).length;
+      const tag=n?`<span class="p-x" aria-label="Réalisé ${n} fois">×${n}</span>`:"",sub=on?runDates(act):`${TYPE[p.type]} · ${p.weeks.length} semaines`;
+      return `<button type="button" class="p-c${on?" on":""}" data-plan="${p.id}"><span class="p-h"><b class="p-n">${p.name}${tag}</b>${on?'<span class="p-t">En cours</span>':'<span class="p-chev" aria-hidden="true">›</span>'}</span><span class="p-l">${sub}</span></button>`;
     }).join("");
     renderSyncTag();return;
   }
-  const p=PLANS.find(x=>x.id===vp),ids=runsOf(vp),my=d=>d.toLocaleDateString("fr-FR",{month:"short",year:"numeric"}).replace(/^./,c=>c.toUpperCase());
-  box.innerHTML=`<div class="page-h"><h1>${p.name}</h1></div><p class="p-l">${TYPE[p.type]} · ${p.weeks.length} semaines</p>`
-    +(ids.length?`<h2 class="p-lab">Réalisations</h2>`:"")
-    +ids.map(id=>peek(id,()=>{const t=total(),pc=Math.round(t.done/t.total*100);
-      return `<button type="button" class="p-c${id===act?" on":""}" data-run="${id}"><span class="p-h"><b class="p-r">${my(START)} → ${my(addD(monday(W.length-1),6))}</b><span class="p-pc">${pc} %</span></span><span class="p-l">${status(id)} · ${t.done} séance${pl(t.done)} sur ${t.total} · ${fmtKm(t.km)}</span>${bar(t)}</button>`})).join("")
-    +`<div class="p-act"><button type="button" class="go" id="p-start">${ids.length?"Démarrer à nouveau":"Démarrer ce plan"}</button><button type="button" class="p-ghost" id="p-view">Voir les semaines</button></div>`;
+  const p=PLANS.find(x=>x.id===vp),ids=pastRuns(vp);
+  box.innerHTML=`<div class="page-h"><h1>${p.name}</h1></div><p class="p-l">${TYPE[p.type]} · ${p.weeks.length} semaines</p>
+    <div class="p-act"><button type="button" class="go" id="p-start">${ids.length?"Démarrer à nouveau":"Démarrer ce plan"}</button><button type="button" class="p-ghost" id="p-view">Voir les semaines</button></div>`
+    +(ids.length?`<h2 class="p-lab">Revoir</h2><div class="p-rv">${ids.map(id=>`<button type="button" data-run="${id}">${runDates(id)}<span class="p-chev" aria-hidden="true">›</span></button>`).join("")}</div>`:"");
 }
 function openPlan(id){if(id===vp)return;vp=id;step({v:"plans",w:vw,p:id});renderPlans();window.scrollTo(0,0)}
 // Affiche une réalisation (ou un aperçu) dans les écrans habituels
@@ -1450,7 +1454,7 @@ function calcStart(){
 if(!RO){
   $("plans-in").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.plan)openPlan(b.dataset.plan);
+    if(b.dataset.plan){const a=activeId(),r=runOf(a);if(r.plan===b.dataset.plan&&!isOver(r))openRun(a,"plan");else openPlan(b.dataset.plan)} // en cours : directement le Suivi
     else if(b.dataset.run)openRun(b.dataset.run,"plan");
     else if(b.id==="p-view")openRun("plan:"+vp,"plan");
     else if(b.id==="p-start"){

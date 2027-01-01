@@ -121,11 +121,17 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   ok("année affichée hors année en cours",n(`[fmtR(${dt(an,2,1)},${dt(an,2,7)}),fmtR(${dt(an-1,2,1)},${dt(an-1,2,7)}),fmtR(${dt(an,11,28)},${dt(an+1,0,3)}),fmtY(${dt(an-1,11,29)})].join("|")`)===`1 mars → 7 mars|1 mars → 7 mars ${an-1}|28 déc. ${an} → 3 janv. ${an+1}|29 déc. ${an-1}`);
   // Menu Plans au doigt, avec le bouton retour
   const at=()=>n("[view,vp,vr].join()"),back=async()=>{n("goBack()");await wait(120)};
-  n("show('week');show('plans');document.querySelector('[data-plan]').click()");const p1=at();
-  n(`document.querySelector('[data-run="${run}"]').click()`);const p2=at(),bar1=!n("$('run-bar').hidden");
-  await back();const p3=at();await back();const p4=at();await back();const p5b=at();
-  ok("menu Plans : ouverture et retour",J([p1,p2,p3,p4,p5b])===J(["plans,trail-74,base","plan,,"+run,"plans,trail-74,base","plans,,base","week,,base"])&&bar1&&n("$('run-bar').hidden"),[p1,p2,p3,p4,p5b,bar1]);
-  n("show('plans');document.querySelector('[data-plan]').click();$('p-start').click()");
+  {n("show('week');show('plans')");const card=()=>n("document.querySelector('[data-plan]').innerText.replace(/\\s+/g,' ')"),c0=card(),b0=n("!!document.querySelector('#plans-in .done-bar')");n("document.querySelector('[data-plan]').click()");const p1=at(),lk=n("LOCK");
+  ok("menu Plans : en cours, dates et badge seulement",/^Trail 74 km ?×1 En cours 28 déc\. 2026 → 4 juil\.( 2027)?$/.test(c0)&&!b0,c0);
+  await back();ok("menu Plans : en cours, ouvre le Suivi, retour à la liste",J([p1,at()])===J(["plan,,base","plans,,base"])&&!lk,[p1,at()]);
+  n("openPlan('trail-74')");const p0=at(),tx=n("$('plans-in').innerText");ok("menu Plans : plus de « Réalisations », liste à revoir",!/Réalisation|%|séance/.test(tx)&&/Revoir/.test(tx)&&n("document.querySelectorAll('.p-rv [data-run]').length")===1,tx);
+  n(`document.querySelector('[data-run="${run}"]').click()`);const p2=at(),bar1=!n("$('run-bar').hidden")&&n("LOCK")&&!n("$('v-plan').hidden");
+  await back();const p3=at();await back();const p4=at();
+  ok("menu Plans : revoir un plan passé, sans le modifier, et retour",J([p0,p2,p3,p4])===J(["plans,trail-74,base","plan,,"+run,"plans,trail-74,base","plans,,base"])&&bar1&&n("$('run-bar').hidden"),[p0,p2,p3,p4,bar1]);
+  const five=n(`(()=>{const k=JSON.stringify(runs),q=D,v=vp;vp=null;const g=()=>{renderPlans();return document.querySelector('[data-plan]').innerText.replace(/\\s+/g,' ')};
+    runs=Object.fromEntries([...Array(5)].map((_,i)=>[i?"z"+i:"base",{plan:"trail-74",start:"20"+(20+i)+"-01-06",closed:1,at:i}]));runs.base.start=dkey(Date.parse("2019-01-07")/DAY);D={...D};for(let i=1;i<5;i++)D["z"+i]={mods:{},tt:{},swaps:{},done:{0:{thu:1}}};
+    const a=g();vp="trail-74";renderPlans();const r=document.querySelectorAll('.p-rv [data-run]').length,s=$('p-start').textContent;runs=JSON.parse(k);D=q;vp=v;renderPlans();return [a,r,s].join("|")})()`);ok("menu Plans : terminé cinq fois",/^Trail 74 km ?×5 › Trail · 27 semaines\|5\|Démarrer à nouveau$/.test(five),five);}
+  n("show('week');show('plans');openPlan('trail-74');$('p-start').click()");
   const d=v=>{n("$('ps-d').value='"+v+"';calcStart()");return n("$('ps-ok').disabled+'|'+$('ps-s').textContent+'|'+$('ps-w').textContent")};
   const ds=[d("2028-07-02"),d("2028-07-05"),d("2020-01-05"),d("")];
   ok("démarrage : dates vérifiées",/^false\|Lun. 27 décembre 2027\|.*archivé/.test(ds[0])&&ds.slice(1).every(x=>x.startsWith("true")),ds);
