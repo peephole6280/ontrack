@@ -67,7 +67,6 @@ input:focus-visible{outline:2px solid var(--pine);outline-offset:1px}
 #wk-send{flex:none;width:44px;height:44px;min-height:0;margin:-4px 0 -4px auto;padding:0;display:grid;place-items:center;color:var(--ko)}#wk-send svg{width:31px;height:31px}
 #wk-send[hidden]{display:none}
 #wk-send:disabled{opacity:.45}
-.wk-nav{display:flex;justify-content:space-between;margin-top:8px;border-top:1px solid var(--line);padding:6px 0 14px}.wk-nav button{min-height:48px;padding:0 6px;border:0;background:none;color:var(--muted);font-weight:600;font-size:1.05rem;cursor:pointer}.wk-nav #wk-next{margin-left:auto}.wk-nav [hidden]{display:none}
 .wk-dates{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
 .days{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .day{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 10px 12px 14px;transition:background .12s}
@@ -573,7 +572,6 @@ h1,h2,h3{letter-spacing:-.025em}
   <p class="swap-bar" id="wk-swap" aria-live="polite" hidden><span>Jours modifiés.</span><button type="button" class="link-btn" id="swap-undo">Rétablir l'ordre</button></p>
   <ol class="days" id="days"></ol>
   <button type="button" class="x-add" id="x-add" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" stroke-dasharray="4.2 4.18" stroke-linecap="butt"/><path d="M17 11.5v11M11.5 17h11"/></svg>Ajouter une séance</button>
-  <div class="wk-nav" id="wk-nav"><button type="button" id="wk-prev"></button><button type="button" id="wk-next"></button></div>
 </section>
 
 <section id="v-plan" class="view" aria-label="Plan" hidden>
@@ -1236,7 +1234,6 @@ function renderWeek(){
   const ro=RO||LOCK;$("site-b").hidden=ro;renderBar();
   const ch=$("wk-type");ch.className="chip "+(w.choc?"R":w.t);ch.textContent=lbl(w);
   $("wk-sum").hidden=RO||PREVIEW;$("wk-sum").innerHTML=RO||PREVIEW?"":sumCols(i);
-  for(const [id,j,t] of [["wk-prev",i-1,`‹ Semaine ${i}`],["wk-next",i+1,`Semaine ${i+2} ›`]]){$(id).hidden=j<0||j>=W.length;$(id).textContent=t}
   $("prev").disabled=i===0;$("next").disabled=i===W.length-1;
   const tw=daysOf(i),lay=layout(i),tips=[];
   if(moving&&moving.i!==i)moving=null;
@@ -1806,7 +1803,6 @@ if(!RO){
 // Événements : semaine
 $("prev").onclick=()=>turnWeek(-1);
 $("next").onclick=()=>turnWeek(1);
-for(const [id,d] of [["wk-prev",-1],["wk-next",1]])$(id).onclick=()=>{turnWeek(d);window.scrollTo(0,0)};
 const days=$("days");
 const srcOf=li=>li.dataset.src;
 function swapDays(a,b){

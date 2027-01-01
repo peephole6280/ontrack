@@ -388,10 +388,10 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   // Ma semaine : la semaine en cours seulement. Les autres s'ouvrent depuis Suivi.
   {
   localStorage.clear();n=await app("new.html");n("sync.run=()=>{}");const at=()=>n("view+vw+[...document.querySelectorAll('.tab')].find(t=>t.getAttribute('aria-selected')==='true').dataset.v"),bk=async()=>{n("goBack()");await wait(120)},H=n("home");
-  ok("ma semaine : flèches en haut, semaines voisines en bas",at()==="week"+H+"week"&&n("getComputedStyle($('next')).display")!=="none"&&n("$('prev').disabled")===(H===0)&&n("$('wk-prev').hidden")===(H===0)&&n("$('wk-next').textContent")==="Semaine "+(H+2)+" ›",at());
+  ok("ma semaine : flèches en haut, rien en bas",at()==="week"+H+"week"&&n("getComputedStyle($('next')).display")!=="none"&&n("$('prev').disabled")===(H===0)&&!n("document.getElementById('wk-next')"),at());
   n("$('next').click()");const a1=at(),h1=n("$('wk-send').hidden");n("$('prev').click()");const a2=at(),h2=n("$('wk-send').hidden||!!LOCK||!icuWant().length");n("goBack()");await wait(120);ok("ma semaine : flèche, montre absente puis de retour, bouton retour",a1==="one"+(H+1)+"week"&&h1&&a2==="one"+H+"week"&&h2===n("$('wk-send').hidden")&&at()==="week"+H+"week",[a1,h1,a2,h2,at()]);
-  n("$('wk-next').click()");ok("ma semaine : ouvre la semaine suivante",at()==="one"+(H+1)+"week"&&n("$('wk-prev').textContent")==="‹ Semaine "+(H+1),at());
-  n("$('wk-next').click()");const s2=at();n("$('wk-prev').click()");ok("semaines en bas : avance puis recule",s2==="one"+(H+2)+"week"&&at()==="one"+(H+1)+"week",[s2,at()]);
+  n("$('next').click()");ok("ma semaine : ouvre la semaine suivante",at()==="one"+(H+1)+"week",at());
+  n("$('next').click()");const s2=at();n("$('prev').click()");ok("flèches : avance puis recule",s2==="one"+(H+2)+"week"&&at()==="one"+(H+1)+"week",[s2,at()]);
   await bk();ok("ma semaine : retour",at()==="week"+H+"week",at());
   n("show('plan');$('plan-list').querySelector('[data-i=\"9\"]').click()");ok("suivi : une semaine s'ouvre, onglet Suivi gardé",at()==="one9plan"&&n("getComputedStyle($('prev')).display")!=="none",at());
   n("$('next').click();$('next').click();$('prev').click()");ok("suivi : flèches avant et arrière",at()==="one10plan"&&n("$('wk-name').textContent")==="Semaine 11",at());
