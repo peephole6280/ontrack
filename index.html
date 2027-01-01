@@ -533,7 +533,8 @@ h1,h2,h3{letter-spacing:-.025em}
 .day{padding-left:46px;padding-bottom:16px}.day::before{left:15px}.day::after{left:7px}.day:has(>.check)::after{display:none}.day .d-row{align-items:center}
 .day>.check{position:absolute;left:0;top:10px;width:34px;height:34px;padding:0;z-index:1;background:var(--bg);border-width:2px}.day>.check::after{content:"";position:absolute;inset:-7px -6px}.day>.check svg{width:19px;height:19px}.day>.check[aria-pressed=false] svg{opacity:0}.day>.check[aria-pressed=true]{background:var(--pine)}.day.today>.check[aria-pressed=false]{border-color:var(--ink)}.day.race>.check{border-color:var(--race)}
 .day .go-r{margin:0;gap:8px;flex-wrap:nowrap}.day .go-r .go{width:44px;height:44px;min-height:0;padding:0;justify-content:center}.day .go-r .go svg{width:24px;height:24px}
-.day.pre{padding-bottom:12px}.day.sub>.check{top:-2px}.day.sub{padding-top:0}.day.sub::after{left:10px;top:5px;width:6px;height:6px}.day.sub .d-top{min-height:0;margin-bottom:2px}.days .day.sub:last-child::before{height:12px}
+.day.pre{padding-bottom:12px}.day.sub>.check{top:-3px}
+.day .d-what{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.day .d-kind{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:8px;background:var(--off);color:var(--ink);font-weight:700;font-size:1.02rem;letter-spacing:0;text-transform:none;white-space:nowrap}.day .d-kind svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.day .res{margin-top:7px}.day.sub{padding-top:0}.day.sub::after{left:10px;top:5px;width:6px;height:6px}.day.sub .d-top{min-height:0;margin-bottom:2px}.days .day.sub:last-child::before{height:12px}
 .x-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin:4px 0 20px;border:1.5px dashed var(--node);border-radius:10px;background:none;color:var(--pine);font-weight:700;font-size:1.1rem;cursor:pointer}.x-add span{font-size:1.5rem;line-height:1}.x-add[hidden]{display:none}
 .x-del{justify-self:start;min-height:44px;padding:0 12px 0 0;border:0;background:none;color:var(--ko);font-weight:700;font-size:1rem;cursor:pointer}
 #xa-form{gap:14px}#xa-form h2{font-size:1.4rem}#xa-in{display:grid;gap:10px}#xa-in h3{margin:4px 0 -4px;font-size:1rem;font-weight:600;color:var(--muted);font-family:inherit}
@@ -1271,9 +1272,9 @@ function renderWeek(){
       <div class="d-main">
         <div class="d-row">
           <div class="d-txt">
-            <div class="d-top">${top}<span class="d-kind">${s.kind}</span></div>
+            ${top?`<div class="d-top">${top}</div>`:""}
             <button type="button" class="d-head"${!canEdit?" disabled":x?' aria-haspopup="dialog"':` aria-expanded="${isOpen}"`}>
-              <span class="d-what">${s.what}</span>
+              <span class="d-what"><span class="d-kind"><svg viewBox="0 0 24 24" aria-hidden="true">${SP_ICON[s.kind==="Renfo"?"renfo":isBike(i,src)?"bike":"run"]}</svg>${s.kind}</span><span>${s.what.replace(/^Vélo /,"")}</span></span>
               ${s.was?`<span class="was">✎ ${s.was}</span>`:""}
             </button>
             ${resLine(i,src)}${x&&free?'<button type="button" class="x-del">Supprimer</button>':""}
