@@ -513,8 +513,8 @@ h1,h2,h3{letter-spacing:-.025em}
 .chip.C{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--node)}.chip{border-radius:5px;font-weight:600}
 .site-b button{border:0;background:var(--off);color:var(--muted);font-size:.92rem;letter-spacing:0}.site-b.mini button{font-size:.92rem}
 .site-b button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-#wk-send,#wk-send.ok{background:none}#wk-send.ok{color:var(--sent)}
-.r-w{flex:none;width:54px;height:54px;padding:0;display:grid;place-items:center;border:1.5px solid;border-radius:10px;background:none;color:var(--ko);cursor:pointer}.r-w.ok{color:var(--sent)}.r-w:disabled{opacity:.45}.r-w svg{width:36px;height:36px}
+#wk-send.ok{color:var(--sent)}#wk-send,#wk-send.ok,.r-w{border:0;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent)}
+.r-w{flex:none;width:54px;height:54px;padding:0;display:grid;place-items:center;color:var(--ko);cursor:pointer}.r-w.ok{color:var(--sent)}.r-w:disabled{opacity:.45}.r-w svg{width:36px;height:36px}
 .r-c{gap:8px;padding-right:12px}.r-c .r-o{padding-left:14px}.r-c b{font-size:1.2rem}.r-c span{font-size:.88rem;letter-spacing:-.01em}.r-play{width:54px;height:54px}
 
 .days{gap:0}
@@ -565,7 +565,7 @@ h1,h2,h3{letter-spacing:-.025em}
 </section>
 <section id="v-week" class="view mine" aria-label="Semaine">
   <header class="top">
-    <button type="button" class="btn" id="wk-send" hidden><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.2 6.6 9 2.5h6l.8 4.1M8.2 17.4 9 21.5h6l.8-4.1"/><circle cx="12" cy="12" r="6.6"/><path d="M12 15V9.2M9.5 11.6 12 9.1l2.5 2.5"/></svg></button>
+    <button type="button" class="btn" id="wk-send" hidden><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.3 5.1 9 1.6h6l.7 3.5M8.3 18.9 9 22.4h6l.7-3.5"/><circle cx="12" cy="12" r="7.8"/><path d="M8.03 10.63A4.2 4.2 0 0 1 15.97 10.63M14.05 9.78l1.92.85.15-2.09M15.97 13.37A4.2 4.2 0 0 1 8.03 13.37M9.95 14.22l-1.92-.85-.15 2.09"/></svg></button>
     <div class="top-row">
       <button type="button" class="nav-btn" id="prev" aria-label="Semaine précédente">‹</button>
       <div class="wk-title"><h1 id="wk-name"></h1><span class="wk-dates" id="wk-dates"></span></div>
