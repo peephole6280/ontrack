@@ -362,12 +362,12 @@ const has=(a,b)=>b&&typeof b==="object"&&!Array.isArray(b)?Object.keys(b).every(
   const R=n(`(()=>{const sv=JSON.stringify(done),vw0=vw,o={};try{
     for(const k in done)delete done[k];
     const i=5,l=layout(i).filter(x=>x&&!slotInfo(W[i],x).rest),b=l.find(x=>isBike(i,x)),rs=renfoSrc(i),e=l.filter(x=>!isBike(i,x)&&x!==rs);
-    const txt=()=>[...document.querySelectorAll('#wk-sum .ws-r')].map(r=>[...r.children].slice(1).map(c=>c.textContent.replace(/\\s/g,' ')).join('|'));
+    const txt=()=>[...document.querySelectorAll('#wk-sum .wc')].map(r=>['.sr','.wc-t','.wc-k','b'].map(c=>(r.querySelector(c)?.textContent||'').replace('–','').replace(/\\s/g,' ')).join('|'));
     vw=i;renderWeek();o.vide=txt();o.nr=l.filter(x=>!isBike(i,x)).length;
     done[i]={[b]:[45,20.5],[e[0]]:[62,10.2],[e[1]]:[70,11]};
     if(rs!==b)done[i][rs]=[60,10,30];else done[i][b]=[45,20.5,30];
     renderWeek();o.plein=txt();o.rsb=rs===b;
-    renderPlan();o.suivi=[...document.querySelectorAll('.pw[data-i="'+i+'"] .wc')].length;o.futur=document.querySelectorAll('.pw[data-i="20"] .wc').length;{const q=(e,c)=>(e.querySelector(c)?.textContent||"").replace(/–/,"");o.pareil=[...document.querySelectorAll('.pw[data-i="'+i+'"] .wc')].map(e=>[q(e,".sr"),q(e,".wc-t"),q(e,".wc-k"),q(e,"b")].join("|")).join()===[...(d=>{d.innerHTML=sumRows(i);return d})(document.createElement("div")).querySelectorAll(".ws-r")].map(e=>[q(e,".ws-n"),q(e,".ws-t"),q(e,".ws-k"),q(e,"b")].join("|")).join()}
+    renderPlan();o.suivi=[...document.querySelectorAll('.pw[data-i="'+i+'"] .wc')].length;o.futur=document.querySelectorAll('.pw[data-i="20"] .wc').length;o.pareil=document.querySelector('.pw[data-i="'+i+'"] .wcs').innerHTML===$('wk-sum').innerHTML;
   }finally{for(const k in done)delete done[k];Object.assign(done,JSON.parse(sv));vw=vw0;redraw()}return JSON.stringify(o)})()`),r=JSON.parse(R);
   ok("semaine : trois activités, rien de fait "+R,r.vide.length===3&&r.vide[0]===`Course|||0/${r.nr}`&&r.vide[1]==="Vélo|||0/1"&&r.vide[2]==="Renfo|||0/1");
   ok("semaine : durée, km et séances de course",r.plein[0]===(r.rsb?`Course|2 h 12|21.2 km|2/${r.nr}`:`Course|3 h 12|31.2 km|3/${r.nr}`));
