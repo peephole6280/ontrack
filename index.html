@@ -462,12 +462,13 @@ button.set-r{cursor:pointer}
 .w-rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .w-rg button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:var(--f-display);font-weight:600;font-size:1.2rem;cursor:pointer}
 .w-rg button[aria-pressed="true"]{background:var(--c,var(--pine));border-color:var(--c,var(--pine));color:var(--surface)}
-.w-plot{position:relative}
+.w-plot{position:relative}button.w-plot{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}button.w-plot:disabled{cursor:default}
+#lsheet{max-height:80vh;max-height:80dvh;overflow:hidden}#lsheet[open]{display:flex;flex-direction:column}.lv-h{flex:none;display:grid;padding:10px 20px 12px;border-bottom:1px solid var(--line)}.lv-h>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.lv-h h2{font-size:1.5rem;line-height:1.5}.lv-h p{line-height:1.5}.lv-h p{margin:0;font-size:1.5rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.lv-h small{font-size:1rem;margin-left:4px}.lv-h div span{display:block;letter-spacing:normal;line-height:1.4;font-size:1rem;font-weight:400;color:var(--muted)}
+.lv{outline:0;list-style:none;margin:0;padding:0 20px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}.lv li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;padding:4px 0;border-top:1px solid var(--line);font-size:1.05rem}.lv li:first-child{border-top:0}.lv time,.lv small{color:var(--muted)}.lv b{text-align:right;font-variant-numeric:tabular-nums}.lv small{font-weight:400;font-size:.9rem}.lv small.m{display:block}
 .w-plot svg{display:block;width:100%;height:160px;touch-action:pan-y}
 .w-line{fill:none;stroke:var(--c);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .w-dot{fill:var(--muted);opacity:.5}
 .w-end{fill:var(--c);stroke:var(--surface);stroke-width:2}
-.w-cross{stroke:var(--muted);stroke-width:1}
 .pc-r{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;width:100%;min-height:74px;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .pc-r:first-child{border-top:0}
 .pc-r b{font-size:1.25rem;overflow-wrap:anywhere}
@@ -489,8 +490,6 @@ button.set-r{cursor:pointer}
 #pc-ren,#pc-ga{box-sizing:border-box;width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--pine);cursor:pointer}
 #pc-ren svg,#pc-ga svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .pc-up{display:grid;place-items:center;min-height:56px;font-size:1.15rem;font-weight:600;color:var(--pine)}
-.w-tip{position:absolute;top:0;display:grid;gap:1px;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:1rem;line-height:1.3;white-space:nowrap;pointer-events:none}
-.w-tip b{font-size:1.15rem}
 .w-sw{width:9px;height:9px;border-radius:50%;background:var(--muted);opacity:.6}
 .w-sw.l{width:18px;height:3px;border-radius:2px;background:var(--pine);opacity:1}
 .wheels.one{grid-template-columns:minmax(0,1fr)}
@@ -742,6 +741,10 @@ h1,h2,h3{letter-spacing:-.025em}
   </form>
 </dialog>
 
+<dialog id="lsheet" class="sheet" aria-labelledby="lv-t">
+  <div class="lv-h" id="lv-top"><span class="grab" aria-hidden="true"></span><div id="lv-h"></div></div>
+  <ol class="lv" id="lv" tabindex="0" aria-label="Valeurs"></ol>
+</dialog>
 <dialog id="wsheet" class="sheet" aria-labelledby="ws-t">
   <form method="dialog" id="ws-form">
     <div class="sh-head" id="ws-head"><span class="grab" aria-hidden="true"></span><div class="ws-d"><button type="button" class="nav-btn" id="ws-p" aria-label="Jour précédent">‹</button><h2 id="ws-t" aria-live="polite"></h2><button type="button" class="nav-btn" id="ws-n" aria-label="Jour suivant">›</button></div></div>
@@ -2074,6 +2077,7 @@ function renderWeight(){
   const n0=k=>Math.min(TD-6,Math.max(ls[k][0]?.n??TD,TD-wRange+1));
   $("fo-in").innerHTML=Object.keys(FO).filter(k=>FO[k].mine||foOn()).map(k=>foCard(k,ls[k],n0(k))).join("")+(foOn()?"":foRow());
   if(view==="weight"&&!$("fo-corps").hidden)for(const k in FO)if(FO[k].mine||ls[k].length)drawCurve(k,ls[k],n0(k));
+  if($("lsheet").open)drawValues();
 }
 const foRow=()=>GNAT&&NAT.garminLire?'<div class="w-box set fo-r"><button type="button" class="set-r" data-go="garmin">FC et VO2 max<span class="dim">Connecter Garmin ›</span></button></div>'
   :`<div class="w-box set fo-r"><a class="set-r" href="${APK}" target="_blank" rel="noopener">FC et VO2 max<span class="dim">Installer la 1.10 ›</span></a></div>`;
@@ -2083,7 +2087,7 @@ function foCard(k,l,n0){
   // Gros chiffre : moyenne de la période affichée, chaque jour compte autant. VO2 max : dernière valeur
   const per=l.filter(p=>p.n>=n0),mean=f=>per.reduce((a,p)=>a+p[f],0)/per.length,big=o.step?last:per.length&&{v:mean("v"),v2:mean("v2")};
   const sub=!last?(foBusy&&!o.mine?"Lecture en cours":!o.mine&&foErr||"Pas de mesure"):foErr&&!o.mine?foErr:!o.step?(per.length?"Moyenne":"Pas de mesure sur la période"):d===null?"":(d>0?"+":d<0?"−":"")+o.fmt(Math.abs(d))+" depuis le "+fmtY(dnDate(ref.n));
-  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}${o.mine?"":`<button type="button" class="fo-re" data-re="${k}" aria-label="Actualiser : ${o.name}"${foBusy?" disabled":""}${foBusy===true||foBusy===k?' aria-busy="true"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4.500v4.900h-4.900"/></svg></button>`}</h2>${big?`<p>${o.fmt(big.v)}${o.duo?"/"+o.fmt(big.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:last?"<p></p>":""}<span>${sub}</span></div>${last||o.mine?'<div class="w-plot"><svg role="img"></svg><div class="w-tip" hidden></div></div>':""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n!==TD?"Saisir "+o.mine:o.duo?"Ajouter une mesure":"Modifier "+o.mine}</button>`:""}</div>`;
+  return `<div class="w-box fo-c" data-k="${k}" style="--c:var(--${o.c})${o.c2?`;--c2:var(--${o.c2})`:""}"><div class="fo-h"><h2><svg viewBox="0 0 24 24" aria-hidden="true">${o.ic}</svg>${o.name}${o.mine?"":`<button type="button" class="fo-re" data-re="${k}" aria-label="Actualiser : ${o.name}"${foBusy?" disabled":""}${foBusy===true||foBusy===k?' aria-busy="true"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4.500v4.900h-4.900"/></svg></button>`}</h2>${big?`<p>${o.fmt(big.v)}${o.duo?"/"+o.fmt(big.v2):""}${o.unit?`<small>${o.unit}</small>`:""}</p>`:last?"<p></p>":""}<span>${sub}</span></div>${last||o.mine?`<button type="button" class="w-plot" data-l="${k}" aria-haspopup="dialog" aria-label="${o.name} : voir les valeurs"${last?"":" disabled"}><svg aria-hidden="true"></svg></button>`:""}${o.duo&&last?'<div class="fo-l"><span><i></i>Systolique</span><span><i class="b"></i>Minimale</span></div>':""}${o.mine?`<button type="button" class="${last?.n===TD?"btn":"go"}" data-in="${k}">${last?.n!==TD?"Saisir "+o.mine:o.duo?"Ajouter une mesure":"Modifier "+o.mine}</button>`:""}</div>`;
 }
 // Les mesures de l'onglet Forme. Points : valeurs du jour ; ligne : moyenne des 7 derniers jours, ou escalier pour la VO2 max.
 const FO={
@@ -2117,18 +2121,17 @@ function drawCurve(k,l,n0){
   }
   const e=p.at(-1);if(e)el("circle",{cx:x(o.step?TD:e.n),cy:y(e.avg),r:5,class:"w-end"});
   svg.pts=p.map(q=>({...q,x:x(q.at??q.n)}));
-  svg.cross=el("line",{y1:T,y2:B,class:"w-cross",visibility:"hidden"});
   svg.setAttribute("aria-label",`${o.name} du ${fmtY(dnDate(n0))} au ${fmtD(today)}`);
 }
-function pointCurve(svg,cx){
-  const o=FO[svg.closest("[data-k]").dataset.k],t=svg.parentNode.querySelector(".w-tip"),b=svg.getBoundingClientRect(),px=cx-b.left;if(!svg.pts?.length)return;
-  hideTips(svg);
-  const q=o.step?svg.pts.filter(c=>c.x<=px).at(-1)||svg.pts[0]:svg.pts.reduce((a,c)=>Math.abs(c.x-px)<Math.abs(a.x-px)?c:a),u=o.unit?" "+o.unit:"";
-  svg.cross.setAttribute("x1",q.x);svg.cross.setAttribute("x2",q.x);svg.cross.setAttribute("visibility","visible");
-  t.innerHTML=`<span>${o.step?"Depuis le ":""}${fmtY(dnDate(q.n))}${q.m?.length>1?` · ${q.m.length} mesures`:""}</span><b>${o.fmt(q.v)}${o.duo?"/"+o.fmt(q.v2):""}${u}</b>${o.step?"":`<span>moy. ${o.fmt(q.avg)}${o.duo?"/"+o.fmt(q.avg2):""}</span>`}`;t.hidden=false;
-  t.style.left=(q.x>b.width/2?q.x-t.offsetWidth-10:q.x+10)+"px";
+// Toucher une courbe : la liste des valeurs de la période, la plus récente en haut
+let lvK="";
+function drawValues(){
+  const o=FO[lvK],l=o.list(),n0=TD-wRange+1,per=l.filter(p=>p.n>=n0),row=o.step&&!per.length?l.slice(-1):per,mean=f=>per.reduce((a,p)=>a+p[f],0)/per.length;
+  const big=o.step?l.at(-1):per.length&&{v:mean("v"),v2:mean("v2")},val=q=>o.fmt(q.v)+(o.duo?"/"+o.fmt(q.v2):"")+(o.unit?`<small>${o.unit}</small>`:"");
+  $("lv-h").innerHTML=`<h2 id="lv-t">${o.name}<span>${wRange===7?"Semaine":wRange===30?"Mois":"Année"}</span></h2>${big?`<p>${val(big)}<span>${o.step?"Dernière valeur":"Moyenne"}</span></p>`:""}`;
+  $("lv").innerHTML=row.slice().reverse().map(q=>{const d=dnDate(q.n);return `<li><time datetime="${dkey(q.n)}">${d.toLocaleDateString("fr-FR",{weekday:"short"})} ${fmtY(d)}</time><b>${val(q).replace("<small>"," <small>")}${q.m?.length>1?`<small class="m">${q.m.map(a=>a[0]+"/"+a[1]).join(" · ")}</small>`:""}</b></li>`}).join("")||"<li><time>Pas de mesure sur la période</time></li>";
 }
-const hideTips=not=>$("fo-in").querySelectorAll(".w-plot svg").forEach(s=>{if(s===not)return;s.parentNode.querySelector(".w-tip").hidden=true;s.cross?.setAttribute("visibility","hidden")});
+function openValues(k){lvK=k;drawValues();$("lsheet").showModal();$("lv").scrollTop=0}
 
 // FC au repos et VO2 max lues chez Garmin. Elles restent sur le téléphone et ne font pas partie des saisies : elles peuvent être relues à tout moment.
 // from et to : premier et dernier jour déjà lus. day : les résumés ne donnent pas la FC au repos, elle est lue jour par jour.
@@ -2337,24 +2340,26 @@ if(!RO){
   $("ws-p").onclick=()=>openWeight(wDay-1,wKind);
   $("ws-m").addEventListener("click",e=>{const b=e.target.closest("button");if(b)openWeight(wDay,"ta",+b.dataset.m===wNo?-1:+b.dataset.m)});
   $("ws-n").onclick=()=>openWeight(wDay+1,wKind);
-  $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in],[data-re]");if(b)b.dataset.re?foLoad(true,b.dataset.re):b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
+  $("fo-in").addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-in],[data-re],[data-l]");if(b)b.dataset.l?openValues(b.dataset.l):b.dataset.re?foLoad(true,b.dataset.re):b.dataset.in?openWeight(TD,b.dataset.in):show(b.dataset.go)});
   const foGo=t=>{
     if(t===foTab||!foOn())return;
     foTab=t;renderWeight();window.scrollTo(0,0);
     const p=$(t==="parc"?"f-parc":"fo-corps");if(!matchMedia("(prefers-reduced-motion:reduce)").matches)p.animate?.([{transform:`translateX(${t==="parc"?40:-40}px)`,opacity:0},{transform:"none",opacity:1}],{duration:180,easing:"ease-out"});
   };
   $("fo-tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)foGo(b.dataset.fo)});
-  // Glisser du doigt : vers la gauche, Parcours ; vers la droite, Corps. Les bords de l'écran restent au geste « retour » du téléphone, les courbes à la lecture des valeurs.
+  // Glisser du doigt : vers la gauche, Parcours ; vers la droite, Corps. Les bords de l'écran restent au geste « retour » du téléphone.
   {let s=null;const v=$("v-weight");
-  v.addEventListener("touchstart",e=>{const t=e.touches[0];s=e.touches.length===1&&!e.target.closest(".w-plot")&&t.clientX>28&&t.clientX<innerWidth-28?{x:t.clientX,y:t.clientY,at:Date.now()}:null},{passive:true});
+  v.addEventListener("touchstart",e=>{const t=e.touches[0];s=e.touches.length===1&&t.clientX>28&&t.clientX<innerWidth-28?{x:t.clientX,y:t.clientY,at:Date.now()}:null},{passive:true});
   v.addEventListener("touchcancel",()=>{s=null});
   v.addEventListener("touchend",e=>{
     const a=s,t=e.changedTouches[0];s=null;if(!a||e.touches.length)return;
     const dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)>=50&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-a.at<800)foGo(dx<0?"parc":"corps");
   })}
   $("w-rg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wRange=+b.dataset.r;renderWeight()}});
-  ["pointerdown","pointermove"].forEach(t=>$("fo-in").addEventListener(t,e=>{const v=e.target.closest(".w-plot svg");v?pointCurve(v,e.clientX):hideTips()}));
-  $("fo-in").addEventListener("pointerleave",()=>hideTips());
+  $("lsheet").addEventListener("click",e=>{if(e.target===$("lsheet"))$("lsheet").close()});
+  {let y=null;const h=$("lv-top");
+  h.addEventListener("touchstart",e=>{y=e.touches[0].clientY},{passive:true});
+  h.addEventListener("touchend",e=>{if(y!==null&&e.changedTouches[0].clientY-y>50)$("lsheet").close();y=null},{passive:true})}
   $("ws-form").addEventListener("submit",e=>{
     e.preventDefault();
     if(wKind==="ta"){const a=colGet($("w-sy"))+70,b=colGet($("w-di"))+30;if(b>=a)$("ws-err").textContent="La systolique doit être plus haute que la minimale.";else closeWeight([a,b]);return}
